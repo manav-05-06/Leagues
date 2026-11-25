@@ -51,6 +51,7 @@
   letter-spacing: 0.8px;
 }
 
+.scout-hero-header h1,
 .scout-hero-header h2 {
   font-family: var(--font-athletic);
   font-size: 2.2rem;
@@ -86,6 +87,7 @@
 
 .search-input {
   width: 100%;
+  box-sizing: border-box;
   padding: 1.1rem 3rem 1.1rem 3.4rem;
   font-size: 1.05rem;
   font-family: var(--font-sans);
@@ -96,6 +98,12 @@
   outline: none;
   transition: all 0.25s ease;
   box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.5);
+}
+
+.search-input::placeholder {
+  color: var(--text-muted);
+  opacity: 0.85;
+  text-overflow: ellipsis;
 }
 
 .search-input:focus {
@@ -340,4 +348,48 @@
   font-size: 2.5rem;
   animation: spin 1s linear infinite;
 }
+
+@media (max-width: 767px) {
+  .player-search-container {
+    padding: 0.5rem 0 2rem 0;
+    gap: 1.5rem;
+  }
+
+  .scout-hero-header {
+    padding: 1.5rem 1rem;
+    border-radius: 16px;
+    gap: 0.75rem;
+  }
+
+  .scout-hero-header h1,
+  .scout-hero-header h2 {
+    font-size: 1.5rem;
+  }
+
+  .scout-hero-header p {
+    font-size: 0.88rem;
+  }
+
+  .search-input-wrapper {
+    margin-top: 0.5rem;
+    max-width: 100%;
+  }
+
+  .search-icon {
+    left: 1rem;
+    width: 18px;
+    height: 18px;
+  }
+
+  .search-input {
+    padding: 0.85rem 2.5rem 0.85rem 2.75rem;
+    font-size: 0.95rem;
+    border-radius: 12px;
+  }
+
+  .clear-search-btn {
+    right: 0.85rem;
+  }
+}
+
 

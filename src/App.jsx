@@ -1,34 +1,42 @@
 import { useState, useEffect, useMemo, useRef, lazy, Suspense } from "react";
 import { Routes, Route, useParams, useSearchParams, useNavigate } from "react-router-dom";
 import { Toaster, toast } from "react-hot-toast";
-import Header from "./components/Header";
+import TopBar from "./components/layout/TopBar";
+import BottomTabs from "./components/layout/BottomTabs";
 import MatchList from "./components/MatchList";
+import StatusFilter from "./components/matches/StatusFilter.jsx";
+import FeaturedMatch from "./components/matches/FeaturedMatch.jsx";
+import EmptyDay from "./components/matches/EmptyDay.jsx";
+import { pickFeatured } from "./ui/matchFormat.js";
+import LeagueChips from "./components/layout/LeagueChips.jsx";
+import LeaguePickerSheet from "./components/layout/LeaguePickerSheet.jsx";
 import LeagueTable from "./components/LeagueTable";
 import PlayerSearch from "./components/PlayerSearch";
-import DayNavigator from "./components/DayNavigator";
+import DateStrip from "./components/layout/DateStrip.jsx";
+import { toIsoDateKey, shiftDate, parseDate } from "./ui/dateStrip.js";
+import { isTodayKey } from "./api.js";
 import SiteFooter from "./components/SiteFooter";
 import NotFound from "./components/NotFound";
+import LivePage from "./pages/LivePage";
 import { useMatches, useTodayMatches, useFavoriteMatches } from "./hooks/useMatches";
-import { Radio, Calendar, CheckCircle2, Clock, Star, Search } from "lucide-react";
+import { Star } from "lucide-react";
 import SkeletonCard from "./components/SkeletonCard";
 import { useAppStore } from './store';
 import { useShallow } from 'zustand/react/shallow';
 import { fromUrlName, LEAGUE_SEO_DATA } from './seo/leagues.js';
+import { ALL_LEAGUES } from './constants/leagues.js';
 import { useDocumentHead } from './hooks/useDocumentHead.js';
-import { getTodayDateKey } from './api.js';
 
 const MatchDetailModal = lazy(() => import("./components/MatchDetailModal"));
 const PlayerProfileModal = lazy(() => import("./components/PlayerProfileModal"));
-const LiveMatchesModal = lazy(() => import("./components/LiveMatchesModal"));
-const TeamSidePanel = lazy(() => import("./components/TeamSidePanel"));
 const ReplayPage = lazy(() => import("./components/replay/ReplayPage"));
 const TacticsBoard = lazy(() => import("./components/tactics/TacticsBoard"));
 const TeamPage = lazy(() => import("./pages/TeamPage"));
 const AboutPage = lazy(() => import("./pages/AboutPage"));
-
 function MatchesLayout({
   matches,
   loading,
+  isPlaceholderData,
   isError,
   error,
   refetch,
@@ -37,14 +45,39 @@ function MatchesLayout({
   selectedSeason,
   selectedDate,
   onDateChange,
-  activeTab,
-  favoriteMatches,
-  loadingFavorites,
+  onSeasonChange,
   onMatchSelect,
-  onPlayerSelect,
 }) {
-  const [teamSearchQuery, setTeamSearchQuery] = useState("");
-  const [selectedTeamFilter, setSelectedTeamFilter] = useState("all");
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const setSelectedSeason = useAppStore((s) => s.setSelectedSeason);
+  const touchStartRef = useRef(null);
+
+  const handlePointerDown = (e) => {
+    if (selectedLeague !== 'all' || !onDateChange) return;
+    if (e.target.closest('.league-chips-container, .date-strip-container, input, button, select, a, textarea')) {
+      return;
+    }
+    touchStartRef.current = { x: e.clientX, y: e.clientY };
+  };
+
+  const handlePointerUp = (e) => {
+    if (!touchStartRef.current || selectedLeague !== 'all' || !onDateChange) return;
+    const deltaX = e.clientX - touchStartRef.current.x;
+    const deltaY = e.clientY - touchStartRef.current.y;
+    touchStartRef.current = null;
+
+    if (Math.abs(deltaX) > 60 && Math.abs(deltaX) > 1.5 * Math.abs(deltaY)) {
+      if (deltaX < 0) {
+        onDateChange(shiftDate(selectedDate, 1));
+      } else {
+        onDateChange(shiftDate(selectedDate, -1));
+      }
+    }
+  };
+
+  const handlePointerCancel = () => {
+    touchStartRef.current = null;
+  };
   const { statusFilter, setStatusFilter } = useAppStore(
     useShallow((s) => ({
       statusFilter: s.statusFilter,
@@ -52,97 +85,36 @@ function MatchesLayout({
     }))
   );
 
-  useEffect(() => {
-    setSelectedTeamFilter("all");
-    setTeamSearchQuery("");
-  }, [selectedLeague, selectedSeason, selectedDate]);
-
-  const uniqueTeams = useMemo(() => {
-    const teams = new Map();
-    matches.forEach((m) => {
-      if (m.homeTeam?.name) teams.set(m.homeTeam.name, m.homeTeam.name);
-      if (m.awayTeam?.name) teams.set(m.awayTeam.name, m.awayTeam.name);
-    });
-    return Array.from(teams.values()).sort();
-  }, [matches]);
+  const currentLeague = useMemo(() => {
+    if (selectedLeague === 'all') return null;
+    return (
+      ALL_LEAGUES.find((l) => l.id === selectedLeague) || {
+        id: selectedLeague,
+        name: LEAGUE_SEO_DATA[selectedLeague]?.name || selectedLeague,
+        logo: null,
+      }
+    );
+  }, [selectedLeague]);
 
   const filteredMatches = useMemo(() => {
-    let result = matches;
     if (statusFilter !== "all") {
-      result = result.filter((m) => m.status === statusFilter);
+      return matches.filter((m) => m.status === statusFilter);
     }
-    if (selectedTeamFilter !== "all") {
-      result = result.filter(
-        (m) =>
-          m.homeTeam?.name === selectedTeamFilter ||
-          m.awayTeam?.name === selectedTeamFilter
-      );
-    }
-    if (teamSearchQuery.trim() !== "") {
-      const query = teamSearchQuery.toLowerCase();
-      result = result.filter(
-        (m) =>
-          m.homeTeam?.name?.toLowerCase().includes(query) ||
-          m.awayTeam?.name?.toLowerCase().includes(query)
-      );
-    }
-    return result;
-  }, [matches, statusFilter, selectedTeamFilter, teamSearchQuery]);
+    return matches;
+  }, [matches, statusFilter]);
 
-  const upcomingMatchesCount = useMemo(
-    () => matches.filter((m) => m.status === "upcoming").length,
-    [matches]
-  );
-  const finishedMatchesCount = useMemo(
-    () => matches.filter((m) => m.status === "finished").length,
-    [matches]
-  );
+  const statusCounts = useMemo(() => ({
+    all: matches.length,
+    live: matches.filter((m) => m.status === "live").length,
+    upcoming: matches.filter((m) => m.status === "upcoming").length,
+    finished: matches.filter((m) => m.status === "finished").length,
+  }), [matches]);
 
-  if (activeTab === "favorites") {
-    return (
-      <div className="content-layout">
-        <div className="filter-pills-bar">
-          <div className="filter-pills-group">
-            <h2 style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', margin: 0, fontSize: '1.2rem' }}>
-              <Star size={20} fill="#ffd700" color="#ffd700" /> 
-              My Favorite Matches
-            </h2>
-          </div>
-          <div className="match-results-counter">
-            Showing <span>{favoriteMatches.length}</span> saved matches
-          </div>
-        </div>
-
-        {loadingFavorites ? (
-          <div className="match-grid">
-            {[...Array(4)].map((_, i) => (
-              <SkeletonCard key={i} />
-            ))}
-          </div>
-        ) : favoriteMatches.length === 0 ? (
-          <div className="no-matches" style={{ padding: '3rem 1rem', textAlign: 'center' }}>
-            <p>No favorite matches saved yet. Click the star icon on any match card to save it here.</p>
-          </div>
-        ) : (
-          <MatchList
-            matches={favoriteMatches}
-            onMatchClick={onMatchSelect}
-            groupByLeague={false}
-          />
-        )}
-      </div>
-    );
-  }
-
-  if (activeTab === "search") {
-    return (
-      <PlayerSearch
-        onPlayerSelect={(id, teamId, leagueSlug) =>
-          onPlayerSelect({ id, teamId, leagueSlug })
-        }
-      />
-    );
-  }
+  // One big card at the top of the day view (G5.6); not in league view.
+  const featuredMatch = useMemo(() => {
+    if (selectedLeague !== 'all' || statusFilter !== 'all') return null;
+    return pickFeatured(matches, new Date());
+  }, [matches, selectedLeague, statusFilter]);
 
   if (loading) {
     return (
@@ -234,121 +206,98 @@ function MatchesLayout({
         </div>
       )}
 
-      {/* Day Navigator (only for All Matches view) */}
+      {/* One <h1> per page: the day view's heading is visually hidden */}
       {selectedLeague === 'all' && (
-        <DayNavigator selectedDate={selectedDate} onDateChange={onDateChange} />
+        <h1 className="sr-only">
+          Football matches on{' '}
+          {parseDate(selectedDate).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}
+        </h1>
       )}
 
-      {/* Match Filter Pills Bar */}
-      <div className="filter-pills-bar">
-        <div className="filter-pills-group">
-          <button
-            className={`filter-pill ${statusFilter === "all" ? "active" : ""}`}
-            onClick={() => setStatusFilter("all")}
-          >
-            <Calendar size={15} /> All Fixtures
-            <span className="match-count-badge">
-              {matches.length}
-            </span>
-          </button>
-          <button
-            className={`filter-pill ${statusFilter === "live" ? "active" : ""}`}
-            onClick={() => setStatusFilter("live")}
-          >
-            <Radio size={15} color="var(--accent-danger)" /> Live Now
-            <span className="match-count-badge">
-              {matches.filter((m) => m.status === "live").length}
-            </span>
-          </button>
-          <button
-            className={`filter-pill ${statusFilter === "upcoming" ? "active" : ""}`}
-            onClick={() => setStatusFilter("upcoming")}
-          >
-            <Clock size={15} /> Upcoming
-            <span className="match-count-badge">
-              {upcomingMatchesCount}
-            </span>
-          </button>
-          <button
-            className={`filter-pill ${statusFilter === "finished" ? "active" : ""}`}
-            onClick={() => setStatusFilter("finished")}
-          >
-            <CheckCircle2 size={15} /> Results
-            <span className="match-count-badge">
-              {finishedMatchesCount}
-            </span>
-          </button>
-        </div>
-        <div className="match-results-counter">
-          Showing <span>{filteredMatches.length}</span> of{" "}
-          {matches.length} matches
-        </div>
-      </div>
+      {/* League Chips */}
+      <LeagueChips onMoreClick={() => setPickerOpen(true)} />
+      {/* Date Strip (only for All Matches view) */}
+      {selectedLeague === 'all' && (
+        <DateStrip
+          selectedDate={selectedDate}
+          onDateChange={onDateChange}
+          isPlaceholderData={isPlaceholderData}
+        />
+      )}
+      {/* League Picker Sheet */}
+      <LeaguePickerSheet isOpen={pickerOpen} onClose={() => setPickerOpen(false)} />
 
-      {/* Team Search and Dropdown Filter */}
-      <div className="team-filter-bar">
-        <div className="team-search-wrapper">
-          <Search size={16} className="team-search-icon" />
-          <input 
-            type="text" 
-            placeholder="Search for a team..." 
-            value={teamSearchQuery}
-            onChange={(e) => setTeamSearchQuery(e.target.value)}
-            className="team-search-input"
-          />
-        </div>
-        <select 
-          value={selectedTeamFilter} 
-          onChange={(e) => setSelectedTeamFilter(e.target.value)}
-          className="team-select"
-        >
-          <option value="all">All Teams</option>
-          {uniqueTeams.map(team => (
-            <option key={team} value={team}>{team}</option>
-          ))}
-        </select>
-        {selectedTeamFilter !== "all" && (
-          <div className="active-team-pill">
-            <span>🛡️ <strong>{selectedTeamFilter}</strong> Hub</span>
-            <button 
-              type="button" 
-              onClick={() => setSelectedTeamFilter("all")}
-              className="clear-team-btn"
-              title="Clear team selection"
-            >
-              ✕ Clear
-            </button>
-          </div>
-        )}
-      </div>
-
-      <div className={`matches-view-layout ${selectedTeamFilter !== "all" ? "has-side-panel" : ""}`}>
-        <div className="matches-main-column">
-          <MatchList
-            matches={filteredMatches}
-            onMatchClick={onMatchSelect}
-            onTeamClick={(team) => setSelectedTeamFilter(team)}
-            groupByLeague={selectedLeague === 'all'}
-          />
-        </div>
-
-        {selectedTeamFilter !== "all" && (
-          <aside className="team-side-column">
-            <Suspense fallback={null}>
-              <TeamSidePanel
-                teamName={selectedTeamFilter}
-                allMatches={matches}
-                selectedLeague={selectedLeague}
-                selectedSeason={selectedSeason}
-                onClose={() => setSelectedTeamFilter("all")}
-                onMatchClick={onMatchSelect}
-                onPlayerClick={(id, teamId, leagueSlug) =>
-                  onPlayerSelect({ id, teamId, leagueSlug })
-                }
+      {/* League Header (League View Only) */}
+      {selectedLeague !== 'all' && currentLeague && (
+        <div className="league-page-header">
+          <div className="league-page-header-info">
+            {currentLeague.logo ? (
+              <img
+                src={currentLeague.logo}
+                alt=""
+                className="league-page-header-logo"
+                width={28}
+                height={28}
+                loading="lazy"
               />
-            </Suspense>
-          </aside>
-        )}
+            ) : (
+              <span className="league-page-header-icon" aria-hidden="true">
+                {currentLeague.icon || '🏆'}
+              </span>
+            )}
+            <h1 className="league-page-header-title">{currentLeague.name}</h1>
+          </div>
+          <div className="league-page-header-actions">
+            <select
+              value={selectedSeason}
+              onChange={(e) =>
+                onSeasonChange ? onSeasonChange(e.target.value) : setSelectedSeason(e.target.value)
+              }
+              className="season-select-styled"
+              aria-label="Select season"
+            >
+              <option value="2026">2026-27 Season</option>
+              <option value="2025">2025-26 Season</option>
+              <option value="2024">2024-25 Season</option>
+              <option value="2023">2023-24 Season</option>
+              <option value="2022">2022-23 Season</option>
+            </select>
+          </div>
+        </div>
+      )}
+
+      {/* Segmented Status Filter (G5) */}
+      <StatusFilter
+        statusFilter={statusFilter}
+        onStatusChange={setStatusFilter}
+        counts={statusCounts}
+      />
+
+      <div
+        className={`matches-view-layout ${isPlaceholderData ? "is-loading-day" : ""}`}
+        onPointerDown={handlePointerDown}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerCancel}
+      >
+        <div className="matches-main-column">
+          {featuredMatch && (
+            <FeaturedMatch match={featuredMatch} onMatchClick={onMatchSelect} />
+          )}
+          {filteredMatches.length === 0 ? (
+            <EmptyDay
+              mode={selectedLeague === 'all' ? 'day' : 'league'}
+              statusFilter={statusFilter}
+              selectedDate={selectedDate}
+              onDateChange={selectedLeague === 'all' ? onDateChange : undefined}
+            />
+          ) : (
+            <MatchList
+              matches={filteredMatches}
+              onMatchClick={onMatchSelect}
+              groupByLeague={selectedLeague === 'all'}
+            />
+          )}
+        </div>
       </div>
     </div>
   );
@@ -373,13 +322,14 @@ function HomeRoute(props) {
   useDocumentHead({ kind: 'home', hasDateQuery: Boolean(dateParam) });
 
   const handleDateChange = (newDate) => {
-    setSelectedDate(newDate);
-    if (newDate === getTodayDateKey()) {
+    const isoDate = toIsoDateKey(newDate);
+    setSelectedDate(isoDate);
+    if (isTodayKey(isoDate)) {
       const next = new URLSearchParams(searchParams);
       next.delete('date');
       setSearchParams(next, { replace: true });
     } else {
-      setSearchParams({ date: newDate }, { replace: true });
+      setSearchParams({ date: isoDate }, { replace: true });
     }
   };
 
@@ -395,7 +345,7 @@ function HomeRoute(props) {
 // 2. League Matches Route (/league/:leagueName)
 function LeagueMatchesRoute(props) {
   const { leagueName } = useParams();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const setSelectedLeague = useAppStore((s) => s.setSelectedLeague);
   const setSelectedSeason = useAppStore((s) => s.setSelectedSeason);
   const setActiveTab = useAppStore((s) => s.setActiveTab);
@@ -424,6 +374,13 @@ function LeagueMatchesRoute(props) {
       : null
   );
 
+  const handleSeasonChange = (season) => {
+    setSelectedSeason(season);
+    const next = new URLSearchParams(searchParams);
+    next.set('season', season);
+    setSearchParams(next, { replace: true });
+  };
+
   if (!espnSlug) {
     return <NotFound />;
   }
@@ -432,6 +389,7 @@ function LeagueMatchesRoute(props) {
     <MatchesLayout
       {...props}
       selectedLeague={espnSlug}
+      onSeasonChange={handleSeasonChange}
     />
   );
 }
@@ -566,14 +524,97 @@ function ReplayRoute() {
   );
 }
 
+// 7. Live Route (/live)
+function LiveRoute() {
+  const setActiveTab = useAppStore((s) => s.setActiveTab);
+  useEffect(() => {
+    setActiveTab('live');
+  }, [setActiveTab]);
+
+  return <LivePage />;
+}
+
+// 8. Players Route (/players)
+function PlayersRoute({ onPlayerSelect }) {
+  const setActiveTab = useAppStore((s) => s.setActiveTab);
+  useEffect(() => {
+    setActiveTab('players');
+  }, [setActiveTab]);
+
+  useDocumentHead({ kind: 'static', page: 'players' });
+
+  return (
+    <div className="content-layout">
+      <PlayerSearch
+        onPlayerSelect={(id, teamId, leagueSlug) =>
+          onPlayerSelect({ id, teamId, leagueSlug })
+        }
+      />
+    </div>
+  );
+}
+
+// 9. Saved Route (/saved)
+function SavedRoute({ favoriteMatches, loadingFavorites, onMatchSelect }) {
+  const setActiveTab = useAppStore((s) => s.setActiveTab);
+  useEffect(() => {
+    setActiveTab('saved');
+  }, [setActiveTab]);
+
+  useDocumentHead({ kind: 'static', page: 'saved' });
+
+  return (
+    <div className="content-layout" style={{ padding: '2rem 1rem' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '10px' }}>
+        <h1 style={{ display: 'flex', alignItems: 'center', gap: '8px', margin: 0, fontSize: '1.5rem', fontWeight: 700 }}>
+          <Star size={22} fill="#ffd700" color="#ffd700" />
+          Saved matches
+        </h1>
+        <div style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>
+          Showing <span style={{ color: 'var(--text-main)', fontWeight: 600 }}>{favoriteMatches.length}</span> saved {favoriteMatches.length === 1 ? 'match' : 'matches'}
+        </div>
+      </div>
+
+      {loadingFavorites ? (
+        <div className="match-grid">
+          {[...Array(4)].map((_, i) => (
+            <SkeletonCard key={i} />
+          ))}
+        </div>
+      ) : favoriteMatches.length === 0 ? (
+        <div style={{
+          textAlign: 'center',
+          padding: '3rem 1.5rem',
+          background: 'var(--pitch-card, #1a1a24)',
+          borderRadius: 'var(--radius-m)',
+          border: '1px solid var(--glass-border-subtle)'
+        }}>
+          <p style={{ color: 'var(--text-main)', fontSize: '1.1rem', fontWeight: 600, marginBottom: '0.5rem' }}>
+            No saved matches yet.
+          </p>
+          <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', margin: 0 }}>
+            Click the star icon on any match to save it here.
+          </p>
+        </div>
+      ) : (
+        <MatchList
+          matches={favoriteMatches}
+          onMatchClick={onMatchSelect}
+          isFlat={true}
+        />
+      )}
+    </div>
+  );
+}
+
 function App() {
   const navigate = useNavigate();
 
   // 1. Get our UI state from Zustand with shallow selector
   const {
     selectedLeague, selectedSeason, selectedDate, selectedPlayer,
-    activeTab, showLiveModal, favorites,
-    setSelectedDate, setSelectedPlayer, setShowLiveModal,
+    activeTab, favorites,
+    setSelectedDate, setSelectedPlayer, setSelectedMatch,
   } = useAppStore(
     useShallow((state) => ({
       selectedLeague: state.selectedLeague,
@@ -581,16 +622,15 @@ function App() {
       selectedDate: state.selectedDate,
       selectedPlayer: state.selectedPlayer,
       activeTab: state.activeTab,
-      showLiveModal: state.showLiveModal,
       favorites: state.favorites,
       setSelectedDate: state.setSelectedDate,
       setSelectedPlayer: state.setSelectedPlayer,
-      setShowLiveModal: state.setShowLiveModal,
+      setSelectedMatch: state.setSelectedMatch,
     }))
   );
 
   // 2. Fetch matches using centralized React Query hooks
-  const { data: matchesData, isLoading: loading, isError, error, refetch } = useMatches({
+  const { data: matchesData, isLoading: loading, isPlaceholderData, isError, error, refetch } = useMatches({
     league: selectedLeague,
     season: selectedSeason,
     dateKey: selectedDate,
@@ -669,6 +709,7 @@ function App() {
   const commonProps = {
     matches,
     loading,
+    isPlaceholderData,
     isError,
     error,
     refetch,
@@ -686,10 +727,7 @@ function App() {
   return (
     <div className="app-container">
       <Toaster position="top-right" reverseOrder={false} />
-      <Header
-        liveCount={liveMatchesCount}
-        totalCount={matches.length}
-      />
+      <TopBar liveCount={liveMatchesCount} />
 
       <main className="main-content">
         <Routes>
@@ -716,6 +754,18 @@ function App() {
           />
           <Route path="/team/:id" element={<TeamPage />} />
           <Route path="/team/:id/:slug" element={<TeamPage />} />
+          <Route path="/live" element={<LiveRoute />} />
+          <Route path="/players" element={<PlayersRoute onPlayerSelect={setSelectedPlayer} />} />
+          <Route
+            path="/saved"
+            element={
+              <SavedRoute
+                favoriteMatches={favoriteMatches}
+                loadingFavorites={loadingFavorites}
+                onMatchSelect={setSelectedMatch}
+              />
+            }
+          />
           <Route path="/tactics" element={<TacticsRoute />} />
           <Route path="/replay" element={<ReplayRoute />} />
           <Route path="/about" element={<AboutPage />} />
@@ -724,6 +774,7 @@ function App() {
       </main>
 
       <SiteFooter />
+      <BottomTabs liveCount={liveMatchesCount} />
 
       <Suspense fallback={null}>
         {selectedPlayer && (
@@ -733,13 +784,6 @@ function App() {
             leagueSlug={selectedPlayer.leagueSlug}
             season={selectedSeason}
             onClose={() => setSelectedPlayer(null)}
-          />
-        )}
-
-        {showLiveModal && (
-          <LiveMatchesModal
-            onClose={() => setShowLiveModal(false)}
-            onMatchClick={() => setShowLiveModal(false)}
           />
         )}
       </Suspense>

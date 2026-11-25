@@ -28,17 +28,17 @@ export default function PlayerSearch({ onPlayerSelect }) {
       <div className="scout-hero-header">
         <div className="scout-badge">
           <Compass size={16} color="var(--accent-primary)" />
-          <span>GLOBAL PLAYER SCOUT</span>
+          <span>Players</span>
         </div>
-        <h2>Search Any Player in World Football</h2>
-        <p>Scout live season statistics, match ratings, and player profiles across European leagues</p>
+        <h1>Find a player</h1>
+        <p>Club, position and season stats for players across world football.</p>
 
         <div className="search-input-wrapper">
           <Search className="search-icon" size={22} />
           <input
             type="text"
             className="search-input"
-            placeholder="Search by player name (e.g. Haaland, Bellingham, Mbappé)..."
+            placeholder="Search player (e.g. Haaland, Mbappé)..."
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             autoFocus
@@ -50,7 +50,7 @@ export default function PlayerSearch({ onPlayerSelect }) {
 
         {/* Quick Scout Suggestions */}
         <div className="quick-suggestions-bar">
-          <span className="suggestions-label"><Sparkles size={14} /> Quick Scout:</span>
+          <span className="suggestions-label"><Sparkles size={14} /> Try:</span>
           <div className="suggestions-pills">
             {QUICK_SCOUT_SUGGESTIONS.map((name) => (
               <button
@@ -70,7 +70,7 @@ export default function PlayerSearch({ onPlayerSelect }) {
         {loading && (
           <div className="search-status">
             <div className="scout-spinner">⚽</div>
-            <p>Scanning European Club Rosters & Scouting DB...</p>
+            <p>Searching players…</p>
           </div>
         )}
         

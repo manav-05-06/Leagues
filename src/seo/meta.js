@@ -336,6 +336,24 @@ export function buildHead(page, siteUrl = resolveSiteUrl()) {
       title = `${ogTitle} | ${brand}`;
       description = 'Where our data comes from, how expected goals and win chances are calculated, and how accurate our predictions have been.';
       imagePath = `${base}/og/site/default.png`;
+    } else if (page.page === 'live') {
+      canonicalPath = paths.live();
+      ogTitle = 'Live football scores now';
+      title = `${ogTitle} | ${brand}`;
+      description = 'Every match being played right now, plus kick-offs in the next two hours and recent results.';
+      imagePath = `${base}/og/site/default.png`;
+    } else if (page.page === 'players') {
+      canonicalPath = paths.players();
+      ogTitle = 'Search football players';
+      title = `${ogTitle} | ${brand}`;
+      description = 'Find any player and see their club, position and season stats.';
+      imagePath = `${base}/og/site/default.png`;
+    } else if (page.page === 'saved') {
+      canonicalPath = paths.saved();
+      ogTitle = 'Your saved matches';
+      title = `${ogTitle} | ${brand}`;
+      description = 'Matches you have saved on this device.';
+      imagePath = `${base}/og/site/default.png`;
     }
   } else if (page.kind === 'notfound') {
     canonicalPath = '/404';

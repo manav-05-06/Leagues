@@ -14,6 +14,9 @@ const ROUTE_PATTERNS = [
   '/tactics',
   '/replay',
   '/about',
+  '/live',
+  '/players',
+  '/saved',
 ];
 
 function routeFor(pathname) {

@@ -67,4 +67,7 @@ export const paths = {
   tactics: () => '/tactics',
   replay: () => '/replay',
   about: () => '/about',
+  live: () => '/live',
+  players: () => '/players',
+  saved: () => '/saved',
 };
