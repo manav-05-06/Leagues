@@ -1,4 +1,4 @@
-import { useQuery, useQueries } from '@tanstack/react-query';
+import { useQuery, useQueries, keepPreviousData } from '@tanstack/react-query';
 import {
   fetchDayMatches,
   fetchLeagueSeason,
@@ -21,6 +21,7 @@ export function useDayMatches(dateKey, options = {}) {
   return useQuery({
     queryKey: ['matches', 'day', key],
     queryFn: () => fetchDayMatches(key),
+    placeholderData: keepPreviousData,
     staleTime: isPast ? Infinity : 30 * 1000,
     refetchInterval: (query) => {
       if (isPast) return false;

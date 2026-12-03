@@ -1,208 +1,131 @@
-import { User, Trophy } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { usePlayerProfile } from '../hooks/useMatches';
+import { fetchPlayerPhoto } from '../api';
+import { playerCard, birthYear, initials } from '../ui/playerCard.js';
+import { paths } from '../routes.js';
 import Modal from './Modal';
 import './PlayerProfileModal.css';
-import './FutCard.css';
-import { BarChart, Bar, XAxis, Tooltip, ResponsiveContainer, Cell } from 'recharts';
 
+/**
+ * Player card. ESPN rarely has soccer headshots, so the photo falls back to
+ * Wikipedia, then to initials.
+ */
 export default function PlayerProfileModal({ playerId, teamId, leagueSlug, season, onClose }) {
-  const { data, isLoading: loading, error: queryError } = usePlayerProfile(playerId, teamId, leagueSlug, season);
-  const profile = data?.profile;
-  const seasonStats = data?.seasonStats;
-  const error = queryError ? "Failed to load player scouting profile." : null;
-
-  const renderContent = () => {
-    if (loading) {
-      return (
-        <div className="modal-loading">
-          <div className="fut-card-spinner">⚽</div>
-          <p>Generating Elite Football Scouting Card...</p>
-        </div>
-      );
-    }
-
-    if (error || !profile) {
-      return (
-        <div className="modal-loading">
-          <p style={{color: 'var(--accent-danger)'}}>{error || "Profile not available"}</p>
-        </div>
-      );
-    }
-
-    const headshot = profile.headshot?.href;
-    const name = profile.displayName || profile.fullName;
-    const position = profile.position?.displayName || 'Forward';
-    
-    let goals = '0';
-    let assists = '0';
-    let shots = '0';
-    let saves = '0';
-
-    if (seasonStats) {
-      goals = seasonStats.goals || '0';
-      assists = seasonStats.assists || '0';
-      shots = seasonStats.shots || '0';
-      saves = seasonStats.saves || '0';
-    } else if (profile?.statsSummary?.statistics) {
-      const stats = profile.statsSummary.statistics;
-      const getStat = (abbrev) => stats.find(s => s.abbreviation === abbrev)?.displayValue || '0';
-      goals = getStat('G');
-      assists = getStat('A');
-      shots = getStat('SHOT');
-      saves = getStat('SV');
-    }
-
-    // Determine position abbreviation (e.g., ST, MID, DEF, GK)
-    let posAbbrev = 'FWD';
-    if (position.toLowerCase().includes('keeper') || position.toLowerCase().includes('goalkeeper')) posAbbrev = 'GK';
-    else if (position.toLowerCase().includes('midfield')) posAbbrev = 'MID';
-    else if (position.toLowerCase().includes('defender') || position.toLowerCase().includes('back')) posAbbrev = 'DEF';
-    else if (position.toLowerCase().includes('striker') || position.toLowerCase().includes('forward') || position.toLowerCase().includes('winger')) posAbbrev = 'ST';
-
-    // Calculate dynamic overall rating based on player ID, position, and performance
-    const calculateOvrRating = () => {
-      let hash = 0;
-      const str = String(playerId || name || 'player');
-      for (let i = 0; i < str.length; i++) {
-        hash = (hash * 31 + str.charCodeAt(i)) % 1000;
-      }
-      const baseSeed = 75 + (hash % 10); // 75 - 84 base
-
-      const g = parseInt(goals) || 0;
-      const a = parseInt(assists) || 0;
-      const sh = parseInt(shots) || 0;
-      const sv = parseInt(saves) || 0;
-
-      let statBonus = 0;
-      if (posAbbrev === 'GK') {
-        statBonus = Math.min(13, Math.round(sv * 0.15));
-      } else if (posAbbrev === 'MID') {
-        statBonus = Math.min(14, Math.round(a * 0.8 + g * 0.5 + sh * 0.05));
-      } else if (posAbbrev === 'DEF') {
-        statBonus = Math.min(12, Math.round(g * 0.8 + a * 0.8));
-      } else {
-        statBonus = Math.min(14, Math.round(g * 0.6 + a * 0.4 + sh * 0.05));
-      }
-
-      return Math.min(96, Math.max(72, baseSeed + statBonus));
-    };
-
-    const ovrRating = calculateOvrRating();
-
-    const chartData = posAbbrev === 'GK'
-      ? [{ name: 'Saves', value: parseInt(saves, 10) || 0, color: '#ef4444' }]
-      : [
-          { name: 'Goals', value: parseInt(goals, 10) || 0, color: '#3b82f6' },
-          { name: 'Assists', value: parseInt(assists, 10) || 0, color: '#10b981' },
-          { name: 'Shots', value: parseInt(shots, 10) || 0, color: '#f59e0b' }
-        ];
-
-    return (
-      <div className="fut-card-container">
-        <div className="fut-card">
-          <div className="fut-card-header">
-            <div className="fut-rating" title="Fun rating">
-              <span>{ovrRating}</span>
-              <span className="fut-position">{posAbbrev}</span>
-              <span className="fun-rating-sub">Fun rating</span>
-            </div>
-            <div className="fut-player-image-wrapper">
-              {headshot ? (
-                <img src={headshot} alt={name} className="fut-player-image" />
-              ) : (
-                <div style={{width:'100%', height:'100%', display:'flex', justifyContent:'center', alignItems:'center'}}>
-                  <User size={100} color="rgba(255,255,255,0.5)" />
-                </div>
-              )}
-            </div>
-          </div>
-          
-          <div className="fut-card-body">
-            <div className="fut-name">{name}</div>
-            <div className="fut-divider"></div>
-            <div className="fut-stats-grid">
-              <div className="fut-stat-row">
-                <span className="fut-stat-val">{goals}</span>
-                <span className="fut-stat-label">GLS</span>
-              </div>
-              <div className="fut-stat-row">
-                <span className="fut-stat-val">{assists}</span>
-                <span className="fut-stat-label">AST</span>
-              </div>
-              <div className="fut-stat-row">
-                <span className="fut-stat-val">{shots}</span>
-                <span className="fut-stat-label">SHT</span>
-              </div>
-              <div className="fut-stat-row">
-                <span className="fut-stat-val">{saves}</span>
-                <span className="fut-stat-label">SAV</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Season Live Performance Stats */}
-        <div className="fut-stats-block">
-          <div className="fut-stats-header">
-            <Trophy size={16} color="var(--accent-gold)" />
-            <span>{seasonStats ? `${season} SEASON STATS` : 'CAREER PERFORMANCE'}</span>
-          </div>
-          <div className="fut-stats-pills">
-            <div className="stat-glow-card">
-              <span className="stat-glow-num">{goals}</span>
-              <span className="stat-glow-label">⚽ GOALS</span>
-            </div>
-            <div className="stat-glow-card">
-              <span className="stat-glow-num">{assists}</span>
-              <span className="stat-glow-label">🎯 ASSISTS</span>
-            </div>
-            {posAbbrev === 'GK' ? (
-              <div className="stat-glow-card">
-                <span className="stat-glow-num">{saves}</span>
-                <span className="stat-glow-label">🧤 SAVES</span>
-              </div>
-            ) : (
-              <div className="stat-glow-card">
-                <span className="stat-glow-num">{shots}</span>
-                <span className="stat-glow-label">🚀 SHOTS</span>
-              </div>
-            )}
-          </div>
-
-          <div className="chart-container">
-            <h3 className="chart-title">Season Performance</h3>
-            <ResponsiveContainer width="100%" height={200}>
-              <BarChart data={chartData}>
-                <XAxis dataKey="name" stroke="#a0aec0" />
-                <Tooltip 
-                  cursor={{fill: 'rgba(255, 255, 255, 0.1)'}} 
-                  contentStyle={{ backgroundColor: '#1e1e24', border: 'none', borderRadius: '8px' }}
-                />
-                <Bar dataKey="value" radius={[4, 4, 0, 0]}>
-                  {chartData.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={entry.color} />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-
-        </div>
-
-      </div>
-    );
-  };
+  const { data, isLoading, error, refetch } = usePlayerProfile(playerId, teamId, leagueSlug, season);
+  const card = useMemo(() => playerCard(data?.profile, data?.seasonStats, season), [data, season]);
 
   return (
     <Modal
-      isOpen={true}
+      isOpen
       onClose={onClose}
-      className="fut-card-modal"
+      className="pc"
       overlayStyle={{ zIndex: 1100 }}
-      title="Player Profile"
+      title={card?.name ? `${card.name}: player card` : 'Player card'}
     >
-      {renderContent()}
+      {isLoading && (
+        <div className="pc-loading" aria-busy="true">
+          <span className="sr-only">Loading player…</span>
+          <div className="pc-skel pc-skel-photo" />
+          <div className="pc-skel" />
+          <div className="pc-skel pc-skel-short" />
+        </div>
+      )}
+      {!isLoading && (error || !card) && (
+        <div className="pc-empty">
+          <p>Couldn&apos;t load this player.</p>
+          <button type="button" className="pc-btn" onClick={() => refetch()}>Try again</button>
+        </div>
+      )}
+      {!isLoading && card && <PlayerCard card={card} year={birthYear(data?.profile)} onClose={onClose} />}
     </Modal>
   );
 }
 
+function PlayerCard({ card, year, onClose }) {
+  const [espnFailed, setEspnFailed] = useState(false);
+  const [wikiFailed, setWikiFailed] = useState(false);
+  const needWiki = !card.photo || espnFailed;
+  const { data: wikiPhoto } = useQuery({
+    queryKey: ['playerPhoto', card.name, year],
+    queryFn: () => fetchPlayerPhoto(card.name, year),
+    enabled: needWiki && Boolean(card.name),
+    staleTime: Infinity,
+    gcTime: 24 * 60 * 60 * 1000,
+    retry: 1,
+  });
+  const photo = !needWiki ? card.photo : (!wikiFailed && wikiPhoto) || '';
+
+  const kit = card.team?.color || 'var(--surface-2)';
+
+  return (
+    <article className="pc-card" style={{ '--kit': kit }}>
+      <header className="pc-head">
+        <div className="pc-photo">
+          {photo ? (
+            <img
+              src={photo}
+              alt=""
+              onError={() => (needWiki ? setWikiFailed(true) : setEspnFailed(true))}
+            />
+          ) : (
+            <span className="pc-initials" aria-hidden="true">{initials(card.name)}</span>
+          )}
+          {card.jersey && <span className="pc-number" aria-label={`Shirt number ${card.jersey}`}>{card.jersey}</span>}
+        </div>
+
+        <div className="pc-id">
+          {card.first && card.last && card.first !== card.last ? (
+            <h2 className="pc-name">
+              <span className="pc-first">{card.first}</span>
+              <span className="pc-last">{card.last}</span>
+            </h2>
+          ) : (
+            <h2 className="pc-name"><span className="pc-last">{card.name}</span></h2>
+          )}
+          <p className="pc-role">
+            {card.posShort && <span className="pc-pos">{card.posShort}</span>}
+            {card.position}
+          </p>
+          {card.team && (
+            <Link className="pc-club" to={paths.team({ id: card.team.id, name: card.team.name })} onClick={onClose}>
+              {card.team.logo && <img src={card.team.logo} alt="" width="20" height="20" />}
+              {card.team.name}
+            </Link>
+          )}
+        </div>
+      </header>
+
+      <dl className="pc-facts">
+        {card.nationality && (
+          <div>
+            <dt>Nationality</dt>
+            <dd>
+              {card.flag && <img src={card.flag} alt="" width="18" height="12" className="pc-flag" />}
+              {card.nationality}
+            </dd>
+          </div>
+        )}
+        {card.age && <div><dt>Age</dt><dd>{card.age}</dd></div>}
+        {card.height && <div><dt>Height</dt><dd>{card.height}</dd></div>}
+      </dl>
+
+      <section className="pc-stats" aria-labelledby="pc-stats-h">
+        <h3 id="pc-stats-h" className="pc-h">{card.statsTitle}</h3>
+        {card.stats.length > 0 ? (
+          <dl className="pc-stat-grid">
+            {card.stats.map((s) => (
+              <div key={s.label} className="pc-stat">
+                <dd>{s.value}</dd>
+                <dt>{s.label}</dt>
+              </div>
+            ))}
+          </dl>
+        ) : (
+          <p className="pc-note">No stats from ESPN for this season yet.</p>
+        )}
+      </section>
+    </article>
+  );
+}

@@ -1,0 +1,466 @@
+/* ==========================================================================
+   StatusFilter Component (G5)
+   ========================================================================== */
+.status-filter-container {
+  width: 100%;
+  margin: var(--space-2) 0 var(--space-3) 0;
+}
+
+.status-filter {
+  display: inline-flex;
+  align-items: center;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--glass-border-subtle, rgba(255, 255, 255, 0.08));
+  border-radius: var(--radius-pill);
+  padding: 3px;
+  gap: 2px;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.status-filter-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: var(--radius-pill);
+  background: none;
+  border: none;
+  color: var(--text-muted, #94a89d);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 0.15s ease, background 0.15s ease;
+}
+
+.status-filter-btn:hover {
+  color: var(--text-main, #f8fafc);
+}
+
+.status-filter-btn.active {
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--text-main, #f8fafc);
+  font-weight: 700;
+}
+
+.status-filter-btn:focus-visible {
+  outline: 2px solid var(--accent-primary, #00ff87);
+  outline-offset: 1px;
+}
+
+.status-filter-count {
+  font-size: 0.78rem;
+  opacity: 0.75;
+  background: rgba(255, 255, 255, 0.08);
+  padding: 1px 6px;
+  border-radius: 999px;
+}
+
+.status-filter-btn.active .status-filter-count {
+  opacity: 1;
+  background: rgba(255, 255, 255, 0.16);
+}
+
+/* ==========================================================================
+   MatchGroup & MatchRow (G5.4 - G5.5)
+   ========================================================================== */
+.match-groups-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+}
+
+.match-group-section {
+  width: 100%;
+}
+
+.match-group-header {
+  position: sticky;
+  top: var(--topbar-h);
+  z-index: 20;
+  width: 100%;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 14px;
+  background: rgba(14, 28, 20, 0.95);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--glass-border-subtle, rgba(255, 255, 255, 0.08));
+  border-radius: var(--radius-s);
+  color: var(--text-main, #f8fafc);
+  font-family: inherit;
+  font-size: 0.92rem;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: left;
+  margin-bottom: 4px;
+  transition: background 0.15s ease;
+}
+
+.match-group-header:hover {
+  background: rgba(20, 38, 28, 0.98);
+}
+
+.match-group-header:focus-visible {
+  outline: 2px solid var(--accent-primary, #00ff87);
+  outline-offset: 2px;
+}
+
+.match-group-header-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow: hidden;
+}
+
+.match-group-logo {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.match-group-title {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  letter-spacing: -0.01em;
+}
+
+.match-group-header-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.match-group-live-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: rgba(255, 77, 79, 0.15);
+  border: 1px solid rgba(255, 77, 79, 0.35);
+  color: var(--live, #ff4d4f);
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+.match-group-count {
+  font-size: 0.8rem;
+  color: var(--text-muted, #94a89d);
+}
+
+.match-group-chevron {
+  color: var(--text-muted, #94a89d);
+  transition: transform 0.2s ease;
+}
+
+.match-group-chevron.is-collapsed {
+  transform: rotate(-90deg);
+}
+
+.match-group-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  background: var(--pitch-card, rgba(10, 28, 19, 0.72));
+  border: 1px solid var(--glass-border-subtle, rgba(255, 255, 255, 0.08));
+  border-radius: var(--radius-m);
+  overflow: hidden;
+}
+
+.match-row-item {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.match-row-item:last-child {
+  border-bottom: none;
+}
+
+.match-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 48px 1fr 64px 1fr 44px;
+  align-items: center;
+  height: var(--row-h, 56px);
+  padding: 0 4px 0 8px;
+  transition: background 0.15s ease;
+}
+
+.match-row:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.match-row.is-live {
+  background: rgba(255, 77, 79, 0.04);
+}
+
+.match-row-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.match-row-overlay:focus-visible {
+  outline: 2px solid var(--accent-primary, #00ff87);
+  outline-offset: -2px;
+}
+
+.match-row-col {
+  position: relative;
+  z-index: 0;
+  display: flex;
+  align-items: center;
+  /* Clicks pass through to the full-row match link underneath... */
+  pointer-events: none;
+}
+
+/* ...except the controls that do their own thing */
+.match-row-col .team-crest-link,
+.match-row-col .match-save-btn {
+  pointer-events: auto;
+}
+
+.match-row-status {
+  justify-content: center;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-muted, #94a89d);
+}
+
+.match-status-text.live {
+  color: var(--live, #ff4d4f);
+}
+
+.match-row-home {
+  justify-content: flex-end;
+  gap: 8px;
+  overflow: hidden;
+  padding-right: 4px;
+}
+
+.match-row-away {
+  justify-content: flex-start;
+  gap: 8px;
+  overflow: hidden;
+  padding-left: 4px;
+}
+
+/* Scoped to rows: a global .team-name rule (uppercase, display font) is still used by the replay page */
+.match-row .team-name {
+  min-width: 0;
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--text-main, #f8fafc);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.match-row-home.is-winner .home-name,
+.match-row-away.is-winner .away-name {
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.team-crest-link {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  text-decoration: none;
+  transition: transform 0.15s ease;
+}
+
+.team-crest-link:hover {
+  transform: scale(1.15);
+}
+
+.team-crest-link:focus-visible {
+  outline: 2px solid var(--accent-primary, #00ff87);
+  outline-offset: 2px;
+}
+
+.team-crest-img {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+}
+
+.team-crest-fallback {
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.match-row-score {
+  justify-content: center;
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--text-main, #f8fafc);
+  letter-spacing: 0.05em;
+}
+
+.match-row-score.live {
+  color: var(--live, #ff4d4f);
+}
+
+.match-row-save {
+  justify-content: center;
+}
+
+.match-save-btn {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  background: none;
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.match-save-btn:hover {
+  background: rgba(255, 255, 255, 0.08);
+  transform: scale(1.1);
+}
+
+.match-save-btn:focus-visible {
+  outline: 2px solid var(--accent-primary, #00ff87);
+  outline-offset: -2px;
+}
+
+/* Single league pagination button */
+.show-more-btn {
+  padding: 0.65rem 1.8rem;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--glass-border-subtle, rgba(255, 255, 255, 0.12));
+  color: var(--text-main, #f8fafc);
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.show-more-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.25);
+}
+
+/* ==========================================================================
+   Empty states (G5.8, G5.9)
+   ========================================================================== */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-6) var(--space-4);
+  margin: var(--space-2) 0;
+  text-align: center;
+  border-radius: var(--radius-m);
+  border: 1px solid var(--glass-border-subtle, rgba(255, 255, 255, 0.08));
+  background: var(--pitch-card, #0a1c13);
+}
+
+.empty-state-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text-main, #f8fafc);
+}
+
+.empty-state-text {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--text-muted, #94a89d);
+}
+
+.empty-state-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+.empty-state-btn {
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--glass-border-subtle, rgba(255, 255, 255, 0.12));
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-main, #f8fafc);
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.empty-state-btn:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.empty-state-btn:focus-visible {
+  outline: 2px solid var(--accent-primary, #00ff87);
+  outline-offset: 2px;
+}
+
+/* ==========================================================================
+   /live page sections (G5.9)
+   ========================================================================== */
+.live-page {
+  padding: var(--space-4) 0;
+}
+
+.live-page-title {
+  margin: 0 0 var(--space-4) 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.live-section {
+  margin-bottom: var(--space-6);
+}
+
+.live-section-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-2) 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-main, #f8fafc);
+}
+
+.live-section-count {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-muted, #94a89d);
+}

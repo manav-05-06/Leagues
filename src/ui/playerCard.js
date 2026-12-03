@@ -1,0 +1,139 @@
+/**
+ * Player card helpers: turn ESPN's athlete profile (+ roster season stats)
+ * into what the card shows, and pick a photo from Wikipedia when ESPN has none.
+ */
+
+const POS_SHORT = { G: 'GK', D: 'DEF', M: 'MID', F: 'FWD' };
+
+function hex(c) {
+  if (!c) return null;
+  const s = String(c).replace(/^#/, '');
+  return /^[0-9a-f]{6}$/i.test(s) ? `#${s}` : null;
+}
+
+/** Birth year from ESPN's "3/5/2003" or "2003-05-03T07:00Z". */
+export function birthYear(profile) {
+  const s = String(profile?.dateOfBirth || profile?.displayDOB || '');
+  const m = s.match(/\b(19|20)\d{2}\b/);
+  return m ? Number(m[0]) : null;
+}
+
+/** ESPN's 5' 9" -> 1.75 m (the site's readers are mostly outside the US). */
+export function metricHeight(display) {
+  const m = String(display || '').match(/(\d+)'\s*(\d+)?/);
+  if (!m) return '';
+  const cm = (Number(m[1]) * 12 + Number(m[2] || 0)) * 2.54;
+  return `${(cm / 100).toFixed(2)} m`;
+}
+
+/**
+ * What the card shows.
+ * @returns {{ id, name, first, last, jersey, position, posShort, isKeeper, team, nationality, flag,
+ *   age, height, statsTitle, stats: {label, value}[], photo }}
+ */
+export function playerCard(profile, seasonStats, season) {
+  if (!profile) return null;
+  const name = profile.displayName || profile.fullName || '';
+  const position = profile.position?.displayName || profile.position?.name || '';
+  const abbr = String(profile.position?.abbreviation || '').charAt(0).toUpperCase();
+  const isKeeper = abbr === 'G' || /keeper/i.test(position);
+  const t = profile.team || {};
+
+  const hasSeason = seasonStats?.appearances != null;
+  const summary = {};
+  (profile.statsSummary?.statistics || []).forEach((s) => { summary[s.name] = s.displayValue; });
+  const apps = seasonStats?.appearances ?? (summary['starts-subIns'] ? summary['starts-subIns'].replace(/\s*\(.*$/, '') : null);
+
+  const pick = (key, fallbackKey) => seasonStats?.[key] ?? summary[fallbackKey] ?? null;
+  const stats = [
+    { label: 'Apps', value: apps },
+    ...(isKeeper
+      ? [
+          { label: 'Saves', value: pick('saves') },
+          { label: 'Conceded', value: pick('goalsConceded') },
+        ]
+      : [
+          { label: 'Goals', value: pick('goals', 'totalGoals') },
+          { label: 'Assists', value: pick('assists', 'goalAssists') },
+          { label: 'Shots', value: pick('shots', 'totalShots') },
+          { label: 'On target', value: pick('shotsOnTarget') },
+        ]),
+    { label: 'Yellow cards', value: pick('yellowCards') },
+    { label: 'Red cards', value: pick('redCards') },
+  ]
+    .filter((s) => s.value != null && s.value !== '')
+    // A red card count of 0 is noise; show it only when there is one.
+    .filter((s) => s.label !== 'Red cards' || Number(s.value) > 0);
+
+  const statsTitle = hasSeason
+    ? `${season ? `${season}–${String(Number(season) + 1).slice(-2)} ` : ''}season`
+    : (profile.statsSummary?.displayName || 'This season').replace(/\s*stats$/i, '');
+
+  return {
+    id: profile.id != null ? String(profile.id) : '',
+    name,
+    first: profile.firstName || '',
+    last: profile.lastName || name,
+    jersey: profile.jersey || '',
+    position,
+    posShort: POS_SHORT[abbr] || (isKeeper ? 'GK' : ''),
+    isKeeper,
+    team: t.id
+      ? {
+          id: String(t.id),
+          name: t.displayName || t.name || '',
+          logo: t.logos?.[0]?.href || t.logo || '',
+          color: hex(t.color),
+          altColor: hex(t.alternateColor),
+        }
+      : null,
+    nationality: profile.citizenship || profile.citizenshipCountry?.name || '',
+    flag: profile.flag?.href || '',
+    age: profile.age != null ? String(profile.age) : '',
+    height: metricHeight(profile.displayHeight),
+    statsTitle,
+    stats,
+    photo: profile.headshot?.href || seasonStats?.headshot || '',
+  };
+}
+
+/** Lower case, no accents, no punctuation: "Víctor Muñoz" -> "victor munoz". */
+export function nameKey(text) {
+  return String(text || '')
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/\([^)]*\)/g, '')
+    .replace(/[^a-z0-9 ]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/**
+ * Pick the player's page from a Wikipedia search ("<name> footballer").
+ * Only pages described as a footballer whose title shares the surname count;
+ * if we know the birth year, it must match the "(born 2003)" in the description.
+ * @returns {string} image URL or ''
+ */
+export function pickWikiPhoto(pages, name, year) {
+  const want = nameKey(name).split(' ');
+  const surname = want[want.length - 1];
+  const list = [...(pages || [])].sort((a, b) => (a.index ?? 0) - (b.index ?? 0));
+  for (const p of list) {
+    const desc = String(p.description || '');
+    if (!/footballer/i.test(desc)) continue; // not managers, lists or disambiguation pages
+    const title = nameKey(p.title).split(' ');
+    if (!surname || !title.includes(surname)) continue;
+    // Without a birth year (search results) only an exact full-name match is safe.
+    if (!year && title.join(' ') !== want.join(' ')) continue;
+    const born = desc.match(/born (?:[A-Za-z]+ )?(\d{4})/);
+    if (year && born && Number(born[1]) !== year) continue;
+    const src = p.thumbnail?.source;
+    if (src) return src;
+  }
+  return '';
+}
+
+export function initials(name = '') {
+  return String(name).split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
+}

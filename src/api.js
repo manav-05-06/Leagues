@@ -1,3 +1,4 @@
+import { pickWikiPhoto } from './ui/playerCard.js';
 import { ALL_LEAGUES, SUPPORTED_LEAGUES } from './constants/leagues.js';
 
 export function formatKickoff(dateStr) {
@@ -142,6 +143,8 @@ export function mapEvent(event, defaultLeagueInfo = {}) {
     homeTeam: {
       id: homeCompetitor?.team?.id,
       name: homeCompetitor?.team?.displayName || homeCompetitor?.team?.name || 'Unknown',
+      shortName: homeCompetitor?.team?.shortDisplayName || null,
+      abbr: homeCompetitor?.team?.abbreviation || null,
       logoUrl: homeLogoUrl,
       logo: homeLogoUrl,
       color: homeColor,
@@ -150,6 +153,8 @@ export function mapEvent(event, defaultLeagueInfo = {}) {
     awayTeam: {
       id: awayCompetitor?.team?.id,
       name: awayCompetitor?.team?.displayName || awayCompetitor?.team?.name || 'Unknown',
+      shortName: awayCompetitor?.team?.shortDisplayName || null,
+      abbr: awayCompetitor?.team?.abbreviation || null,
       logoUrl: awayLogoUrl,
       logo: awayLogoUrl,
       color: awayColor,
@@ -364,20 +369,25 @@ export async function fetchPlayerSeasonStats(teamId, season, leagueSlug, playerI
     }
 
     const athlete = athletesArray.find(a => String(a.id) === String(playerId));
-    if (athlete && athlete.statistics?.splits?.categories) {
-      const off = athlete.statistics.splits.categories.find(c => c.name === 'offensive') || { stats: [] };
-      const gk = athlete.statistics.splits.categories.find(c => c.name === 'goalKeeping') || { stats: [] };
-
-      const getStat = (arr, name) => arr.find(s => s.name === name)?.displayValue || '0';
-
-      return {
-        goals: getStat(off.stats, 'totalGoals'),
-        assists: getStat(off.stats, 'goalAssists'),
-        shots: getStat(off.stats, 'totalShots'),
-        saves: getStat(gk.stats, 'saves'),
-      };
-    }
-    return null;
+    if (!athlete) return null;
+    const cats = athlete.statistics?.splits?.categories || [];
+    const all = {};
+    cats.forEach((c) => (c.stats || []).forEach((st) => { all[st.name] = st.displayValue; }));
+    const headshot = athlete.headshot?.href || '';
+    if (!cats.length) return headshot ? { headshot } : null;
+    const get = (name) => all[name] ?? '0';
+    return {
+      appearances: get('appearances'),
+      goals: get('totalGoals'),
+      assists: get('goalAssists'),
+      shots: get('totalShots'),
+      shotsOnTarget: get('shotsOnTarget'),
+      yellowCards: get('yellowCards'),
+      redCards: get('redCards'),
+      saves: get('saves'),
+      goalsConceded: get('goalsConceded'),
+      headshot,
+    };
   } catch (err) {
     console.error('Error fetching season stats:', err);
     return null;
@@ -394,6 +404,23 @@ export async function fetchFullPlayerProfile(playerId, teamId, leagueSlug = 'eng
     seasonStats = await fetchPlayerSeasonStats(targetTeamId, season, slug, playerId);
   }
   return { profile, seasonStats };
+}
+
+/**
+ * A player photo from Wikipedia, for when ESPN has none (most soccer players).
+ * Wikipedia's API allows browser requests (origin=*). Returns '' if no match.
+ */
+export async function fetchPlayerPhoto(name, year) {
+  if (!name) return '';
+  const params = new URLSearchParams({
+    action: 'query', format: 'json', formatversion: '2', origin: '*',
+    generator: 'search', gsrsearch: `${name} footballer`, gsrlimit: '3',
+    prop: 'pageimages|description', piprop: 'thumbnail', pithumbsize: '400',
+  });
+  const res = await fetch(`https://en.wikipedia.org/w/api.php?${params}`);
+  if (!res.ok) return '';
+  const data = await res.json();
+  return pickWikiPhoto(data?.query?.pages, name, year);
 }
 
 export async function searchPlayers(query) {
@@ -484,18 +511,59 @@ export async function fetchLeagueStandings(leagueSlug = 'eng.1', season) {
  * Tactics Board Fetchers
  */
 
-export async function fetchLeagueTeams(slug) {
-  if (!slug) return [];
-  const url = `https://site.api.espn.com/apis/site/v2/sports/soccer/${slug}/teams`;
-  const res = await fetch(url);
+/**
+ * Teams in a league's current season, for the tactics board picker.
+ * ESPN's `{league}/teams` sends no CORS header (browsers block it), so this
+ * reads the core API: a list of team links, then each team (colours, logo).
+ */
+const leagueTeamsCache = new Map();
+
+export function fetchLeagueTeams(slug) {
+  if (!slug) return Promise.resolve([]);
+  if (!leagueTeamsCache.has(slug)) {
+    const p = loadLeagueTeams(slug);
+    leagueTeamsCache.set(slug, p);
+    p.catch(() => leagueTeamsCache.delete(slug)); // let a failed load be retried
+  }
+  return leagueTeamsCache.get(slug);
+}
+
+async function loadLeagueTeams(slug) {
+  // 1. Exact current-season team ids.
+  // 2. Names, colours and logos from this year's and last year's scoreboards.
+  // All three requests run at once.
+  const listUrl = `https://sports.core.api.espn.com/v2/sports/soccer/leagues/${slug}/teams?limit=300`;
+  const year = new Date().getFullYear();
+  const [res, ...boards] = await Promise.all([
+    fetch(listUrl),
+    ...[year, year - 1].map((y) =>
+      fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/${slug}/scoreboard?dates=${y}&limit=1000`)
+        .then((r) => (r.ok ? r.json() : null))
+        .catch(() => null)),
+  ]);
   if (!res.ok) {
     throw new Error(`ESPN API returned ${res.status}`);
   }
   const data = await res.json();
-  const rawTeams = data.sports?.[0]?.leagues?.[0]?.teams || [];
+  const refs = (data.items || []).map((i) => httpsUrl(i.$ref)).filter(Boolean);
+  const idOf = (ref) => ref.match(/\/teams\/(\d+)/)?.[1];
 
-  const teams = rawTeams.map((t) => {
-    const team = t.team || t;
+  const known = new Map();
+  boards.forEach((b) => (b?.events || []).forEach((e) =>
+    (e.competitions?.[0]?.competitors || []).forEach((c) => {
+      if (c.team?.id && !known.has(String(c.team.id))) known.set(String(c.team.id), c.team);
+    })));
+
+  // 3. Any team the scoreboards missed: fetch it on its own.
+  const missing = refs.filter((r) => !known.has(idOf(r)));
+  const extra = await mapLimit(missing, 12, async (url) => {
+    const r = await fetch(url);
+    return r.ok ? r.json() : null;
+  });
+  extra.forEach((t) => { if (t?.id) known.set(String(t.id), t); });
+
+  const ids = refs.length ? refs.map(idOf) : [...known.keys()];
+  const teams = ids.map((id) => known.get(id)).filter((t) => t?.id).map((team) => {
     const color = team.color ? (team.color.startsWith('#') ? team.color : `#${team.color}`) : '#00ff87';
     const altColor = team.alternateColor ? (team.alternateColor.startsWith('#') ? team.alternateColor : `#${team.alternateColor}`) : null;
     return {
@@ -504,12 +572,31 @@ export async function fetchLeagueTeams(slug) {
       short: team.abbreviation || team.shortDisplayName || '',
       color,
       altColor,
-      logo: team.logos?.[0]?.href || '',
+      logo: team.logo || team.logos?.[0]?.href || '',
     };
   });
 
   teams.sort((a, b) => a.name.localeCompare(b.name));
   return teams;
+}
+
+/** ESPN core links come as http://; the browser blocks those on an https page. */
+export function httpsUrl(url) {
+  return String(url || '').replace(/^http:\/\//, 'https://');
+}
+
+/** Run `fn` over `items` with at most `limit` at once; failed items become null. */
+export async function mapLimit(items, limit, fn) {
+  const out = new Array(items.length).fill(null);
+  let next = 0;
+  const worker = async () => {
+    while (next < items.length) {
+      const i = next++;
+      try { out[i] = await fn(items[i], i); } catch { out[i] = null; }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  return out;
 }
 
 export async function fetchTeamSquad(slug, teamId) {
@@ -552,6 +639,10 @@ export async function fetchTeamSquad(slug, teamId) {
       shortName,
       jersey: athlete.jersey != null ? String(athlete.jersey) : '',
       pos,
+      age: athlete.age != null ? String(athlete.age) : '',
+      nationality: athlete.citizenship || '',
+      flag: athlete.flag?.href || '',
+      injured: Array.isArray(athlete.injuries) && athlete.injuries.length > 0,
     };
   });
 }
@@ -684,30 +775,48 @@ export async function fetchMatchLineups(eventId) {
   };
 }
 
+/**
+ * Team page data. ESPN's `soccer/all/teams/{id}` sends no CORS header, so
+ * browsers block it; the team's schedule endpoint is allowed and carries the
+ * team itself plus every competition's events (the league slug comes from them).
+ */
 export async function fetchFullTeamDetails(teamId) {
   if (!teamId) return null;
-  const teamUrl = `https://site.api.espn.com/apis/site/v2/sports/soccer/all/teams/${teamId}`;
-  const teamRes = await fetch(teamUrl);
-  if (!teamRes.ok) return null;
-  const teamData = await teamRes.json();
-  const rawTeam = teamData.team || teamData;
+  const base = `https://site.api.espn.com/apis/site/v2/sports/soccer/all/teams/${teamId}/schedule`;
+  const getJson = async (url) => {
+    const res = await fetch(url);
+    if (res.status === 404 || res.status === 400) return null; // no such team: "Team not found"
+    if (!res.ok) throw new Error(`ESPN API returned ${res.status}`);
+    return res.json();
+  };
+  const [sched, fix] = await Promise.all([getJson(base), getJson(`${base}?fixture=true`).catch(() => ({ events: [] }))]);
+  const t = sched?.team || fix?.team;
+  if (!t?.id) return null;
 
-  const leagueSlug = rawTeam.defaultLeague?.slug || 'eng.1';
-  const schedUrl = `https://site.api.espn.com/apis/site/v2/sports/soccer/${leagueSlug}/teams/${teamId}/schedule`;
-  const [schedRes, fixRes, squad] = await Promise.all([
-    fetch(schedUrl).catch(() => null),
-    fetch(`${schedUrl}?fixture=true`).catch(() => null),
-    fetchTeamSquad(leagueSlug, teamId).catch(() => []),
-  ]);
-
-  const schedData = schedRes && schedRes.ok ? await schedRes.json() : { events: [] };
-  const fixData = fixRes && fixRes.ok ? await fixRes.json() : { events: [] };
-
-  const allEvents = [...(schedData.events || []), ...(fixData.events || [])];
+  const leagueSlug = teamLeagueSlug(sched?.events, fix?.events);
+  const squad = await fetchTeamSquad(leagueSlug, teamId).catch(() => []);
+  const rawTeam = {
+    ...t,
+    logos: t.logo ? [{ href: t.logo }] : [],
+    defaultLeague: { slug: leagueSlug },
+  };
   return {
     team: rawTeam,
     leagueSlug,
-    schedule: { events: allEvents },
+    schedule: { events: [...(sched?.events || []), ...(fix?.events || [])] },
     squad,
   };
+}
+
+/** The team's main competition: the most common league in its schedule, ignoring friendlies. */
+export function teamLeagueSlug(events = [], fixtures = []) {
+  const count = (list) => {
+    const n = new Map();
+    (list || []).forEach((e) => {
+      const slug = e?.league?.slug;
+      if (slug && !/friendly/.test(slug)) n.set(slug, (n.get(slug) || 0) + 1);
+    });
+    return [...n.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
+  };
+  return count(events) || count(fixtures) || 'eng.1';
 }

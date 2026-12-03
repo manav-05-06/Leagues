@@ -8,7 +8,7 @@ export default function PlayerToken({
   player,
   side,
   teamName,
-  color = '#00ff87',
+  color = '#f5d90a',
   isSelected = false,
   isDragging = false,
   onPointerDown,
@@ -61,7 +61,7 @@ export default function PlayerToken({
           cy={svgY}
           r={3.4}
           fill="none"
-          stroke="var(--accent-primary, #00ff87)"
+          stroke="var(--text-2)"
           strokeWidth={0.8}
         />
       )}

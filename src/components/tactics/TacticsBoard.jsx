@@ -241,10 +241,10 @@ export default function TacticsBoard() {
       return;
     }
 
-    // Default: Al Ahli vs Al Nassr (Saudi Pro League ksa.1)
+    // Default: Arsenal v Chelsea (Premier League): both have ESPN squads and distinct kits.
     if (!handled && !state.teams.a.teamId) {
-      loadTeamData('a', 'ksa.1', '816', { name: 'Al Ahli', color: '#00ff87' });
-      loadTeamData('b', 'ksa.1', '817', { name: 'Al Nassr', color: '#f7f316' });
+      loadTeamData('a', 'eng.1', '359', { name: 'Arsenal', color: '#ef0107' });
+      loadTeamData('b', 'eng.1', '363', { name: 'Chelsea', color: '#034694' });
     }
   }, [tacticsSeed, setTacticsSeed, loadTeamData, loadFromCode, state.teams.a.teamId]);
 

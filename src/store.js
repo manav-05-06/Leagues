@@ -15,7 +15,6 @@ export const useAppStore = create(
       selectedPlayer: null,
       activeTab: 'matches',
       statusFilter: 'all',
-      showLiveModal: false,
       tacticsSeed: null,
 
       // --- Favorites State (Saved to LocalStorage) ---
@@ -33,7 +32,6 @@ export const useAppStore = create(
       setSelectedPlayer: (player) => set({ selectedPlayer: player }),
       setActiveTab: (tab) => set({ activeTab: tab }),
       setStatusFilter: (filter) => set({ statusFilter: filter }),
-      setShowLiveModal: (show) => set({ showLiveModal: show }),
       setTacticsSeed: (seed) => set({ tacticsSeed: seed }),
 
       // Toggle favorite action (adds if missing, removes if exists)

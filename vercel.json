@@ -18,6 +18,9 @@
     { "source": "/tactics", "destination": "/api/seo/page?kind=static&page=tactics" },
     { "source": "/replay", "destination": "/api/seo/page?kind=static&page=replay" },
     { "source": "/about", "destination": "/api/seo/page?kind=static&page=about" },
+    { "source": "/live", "destination": "/api/seo/page?kind=static&page=live" },
+    { "source": "/players", "destination": "/api/seo/page?kind=static&page=players" },
+    { "source": "/saved", "destination": "/api/seo/page?kind=static&page=saved" },
     { "source": "/((?!api/|assets/).*)", "destination": "/api/seo/page?kind=notfound" }
   ]
 }

@@ -50,7 +50,7 @@ export default function SquadPanel({
                 width: '10px',
                 height: '10px',
                 borderRadius: '50%',
-                backgroundColor: team.color || '#00ff87',
+                backgroundColor: team.color || '#f5d90a',
                 display: 'inline-block',
                 flexShrink: 0,
               }}
@@ -102,7 +102,7 @@ export default function SquadPanel({
                   >
                     {p.jersey ? <span className="squad-chip-jersey">#{p.jersey}</span> : null}
                     <span>{p.shortName || p.name}</span>
-                    {isOnPitch && <span style={{ color: 'var(--accent-primary, #00ff87)', fontSize: '10px' }}>✓</span>}
+                    {isOnPitch && <span style={{ color: 'var(--text-2)', fontSize: '10px' }}>✓</span>}
                   </button>
                 );
               })}
