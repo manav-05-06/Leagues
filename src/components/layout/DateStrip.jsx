@@ -1,6 +1,6 @@
 import { useRef, useEffect } from 'react';
 import { Calendar } from 'lucide-react';
-import { stripDays, dayLabel, toIsoDateKey, getTodayIsoKey } from '../../ui/dateStrip.js';
+import { stripDays, dayParts, toIsoDateKey, getTodayIsoKey } from '../../ui/dateStrip.js';
 
 export default function DateStrip({ selectedDate, onDateChange, isPlaceholderData }) {
   const dateInputRef = useRef(null);
@@ -52,16 +52,18 @@ export default function DateStrip({ selectedDate, onDateChange, isPlaceholderDat
             ref={activeBtnRef}
             className="date-strip-cell active is-outside"
             aria-pressed="true"
+            aria-label={dayParts(currentKey, todayKey).aria}
             onClick={() => onDateChange(currentKey)}
           >
-            <span className="date-strip-label">{dayLabel(currentKey, todayKey)}</span>
+            <span className="date-strip-top" aria-hidden="true">{dayParts(currentKey, todayKey).top}</span>
+            <span className="date-strip-num tabular-nums" aria-hidden="true">{dayParts(currentKey, todayKey).num}</span>
           </button>
         )}
 
         {days.map((dateKey) => {
           const isActive = dateKey === currentKey;
           const isToday = dateKey === todayKey;
-          const label = dayLabel(dateKey, todayKey);
+          const parts = dayParts(dateKey, todayKey);
 
           return (
             <button
@@ -70,10 +72,11 @@ export default function DateStrip({ selectedDate, onDateChange, isPlaceholderDat
               ref={isActive ? activeBtnRef : null}
               className={`date-strip-cell ${isActive ? 'active' : ''} ${isToday ? 'is-today' : ''}`}
               aria-pressed={isActive}
+              aria-label={parts.aria}
               onClick={() => onDateChange(dateKey)}
             >
-              <span className="date-strip-label">{label}</span>
-              {isToday && <span className="date-strip-today-dot" aria-hidden="true" />}
+              <span className="date-strip-top" aria-hidden="true">{parts.top}</span>
+              <span className="date-strip-num tabular-nums" aria-hidden="true">{parts.num}</span>
             </button>
           );
         })}
@@ -85,13 +88,15 @@ export default function DateStrip({ selectedDate, onDateChange, isPlaceholderDat
             ref={activeBtnRef}
             className="date-strip-cell active is-outside"
             aria-pressed="true"
+            aria-label={dayParts(currentKey, todayKey).aria}
             onClick={() => onDateChange(currentKey)}
           >
-            <span className="date-strip-label">{dayLabel(currentKey, todayKey)}</span>
+            <span className="date-strip-top" aria-hidden="true">{dayParts(currentKey, todayKey).top}</span>
+            <span className="date-strip-num tabular-nums" aria-hidden="true">{dayParts(currentKey, todayKey).num}</span>
           </button>
         )}
 
-        {/* 📅 Date picker button */}
+        {/* Date picker button */}
         <div className="date-strip-picker-wrapper">
           <button
             type="button"

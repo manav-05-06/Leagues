@@ -83,3 +83,21 @@ export function dayLabel(dateKey, todayKey, { includeMonth = false } = {}) {
 
   return `${weekday} ${day}`;
 }
+
+/**
+ * Parts for a Terrace date block: a small top label and the big day number.
+ * Today's block says "TODAY"; other days show the weekday ("WED").
+ * The aria label keeps the friendly wording ("Yesterday, Wed 25 Nov").
+ */
+export function dayParts(dateKey, todayKey) {
+  const d = parseDate(dateKey);
+  const diff = diffInDays(dateKey, todayKey);
+  const weekday = WEEKDAYS[d.getDay()];
+  const full = `${weekday} ${d.getDate()} ${MONTHS[d.getMonth()]}`;
+  const relative = diff === 0 ? 'Today' : diff === -1 ? 'Yesterday' : diff === 1 ? 'Tomorrow' : null;
+  return {
+    top: diff === 0 ? 'TODAY' : weekday.toUpperCase(),
+    num: String(d.getDate()),
+    aria: relative ? `${relative}, ${full}` : full,
+  };
+}

@@ -45,3 +45,11 @@ test('dayLabel produces correct relative and absolute labels', () => {
   assert.equal(dayLabel('2026-11-29', '2026-11-23'), 'Sun 29');
   assert.equal(dayLabel('2026-11-29', '2026-11-23', { includeMonth: true }), 'Sun 29 Nov');
 });
+
+test('dayParts: TODAY block, weekday blocks and friendly aria labels', async () => {
+  const { dayParts } = await import('./dateStrip.js');
+  assert.deepEqual(dayParts('2026-11-26', '2026-11-26'), { top: 'TODAY', num: '26', aria: 'Today, Thu 26 Nov' });
+  assert.deepEqual(dayParts('2026-11-25', '2026-11-26'), { top: 'WED', num: '25', aria: 'Yesterday, Wed 25 Nov' });
+  assert.deepEqual(dayParts('2026-11-29', '2026-11-26'), { top: 'SUN', num: '29', aria: 'Sun 29 Nov' });
+  assert.deepEqual(dayParts('2027-01-01', '2026-12-31'), { top: 'FRI', num: '1', aria: 'Tomorrow, Fri 1 Jan' });
+});

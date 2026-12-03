@@ -3,6 +3,10 @@ import { Star } from 'lucide-react';
 import { paths } from '../../routes.js';
 import { statusCell, winnerSide, countdown } from '../../ui/matchFormat.js';
 import { useAppStore } from '../../store.js';
+import { visible } from '../../utils/teamColors.js';
+
+// Kit colour for the row's edge bar; neutral grey when ESPN has no colour.
+const kitColor = (team) => (team?.color ? visible(team.color) : '#6e6e73');
 
 export default function MatchRow({ match, onMatchClick }) {
   const favorites = useAppStore((s) => s.favorites);
@@ -38,6 +42,7 @@ export default function MatchRow({ match, onMatchClick }) {
   return (
     <li className="match-row-item">
       <div className={`match-row ${match.status === 'live' ? 'is-live' : ''}`}>
+        <span className="kit-bar" style={{ '--kit': kitColor(home) }} aria-hidden="true" />
         {/* Full-row match link overlay */}
         <Link
           to={paths.match(match)}
@@ -60,7 +65,7 @@ export default function MatchRow({ match, onMatchClick }) {
         {/* Column 2: Home Team */}
         <div className={`match-row-col match-row-home ${winner === 'home' ? 'is-winner' : ''}`}>
           <span className="team-name home-name" title={home.name}>
-            {home.name || 'Home'}
+            {home.shortName || home.name || 'Home'}
           </span>
           {home.id ? (
             <Link
@@ -80,11 +85,11 @@ export default function MatchRow({ match, onMatchClick }) {
                   loading="lazy"
                 />
               ) : (
-                <span className="team-crest-fallback">🛡️</span>
+                <span className="team-crest-fallback" aria-hidden="true" />
               )}
             </Link>
           ) : (
-            <span className="team-crest-fallback">🛡️</span>
+            <span className="team-crest-fallback" aria-hidden="true" />
           )}
         </div>
 
@@ -113,18 +118,18 @@ export default function MatchRow({ match, onMatchClick }) {
                   loading="lazy"
                 />
               ) : (
-                <span className="team-crest-fallback">🛡️</span>
+                <span className="team-crest-fallback" aria-hidden="true" />
               )}
             </Link>
           ) : (
-            <span className="team-crest-fallback">🛡️</span>
+            <span className="team-crest-fallback" aria-hidden="true" />
           )}
           <span className="team-name away-name" title={away.name}>
-            {away.name || 'Away'}
+            {away.shortName || away.name || 'Away'}
           </span>
         </div>
 
-        {/* Column 5: Save Star */}
+        {/* Column 5: Save Star (the away kit bar follows) */}
         <div className="match-row-col match-row-save">
           <button
             type="button"
@@ -136,12 +141,13 @@ export default function MatchRow({ match, onMatchClick }) {
           >
             <Star
               size={18}
-              fill={isSaved ? '#ffd700' : 'none'}
-              color={isSaved ? '#ffd700' : 'var(--text-muted)'}
+              fill={isSaved ? 'var(--accent)' : 'none'}
+              color={isSaved ? 'var(--accent)' : 'var(--text-2)'}
               aria-hidden="true"
             />
           </button>
         </div>
+        <span className="kit-bar" style={{ '--kit': kitColor(away) }} aria-hidden="true" />
       </div>
     </li>
   );
