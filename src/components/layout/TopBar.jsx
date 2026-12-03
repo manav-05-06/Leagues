@@ -1,4 +1,5 @@
 import { Link, useLocation } from 'react-router-dom';
+import LogoMark from '../icons/LogoMark.jsx';
 import { Search } from 'lucide-react';
 import { paths } from '../../routes.js';
 import { useAppStore } from '../../store.js';
@@ -24,7 +25,7 @@ export default function TopBar({ liveCount = 0 }) {
     <header className="topbar">
       {/* Brand Section */}
       <Link to={paths.home()} className="topbar-brand" aria-label="Matchday Arena Home">
-        <span className="topbar-brand-icon" aria-hidden="true">⚽</span>
+        <span className="topbar-brand-icon"><LogoMark size={24} /></span>
         <span className="topbar-brand-name">Matchday Arena</span>
       </Link>
 

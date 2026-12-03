@@ -224,6 +224,14 @@
   z-index: 0;
   display: flex;
   align-items: center;
+  /* Clicks pass through to the full-row match link underneath... */
+  pointer-events: none;
+}
+
+/* ...except the controls that do their own thing */
+.match-row-col .team-crest-link,
+.match-row-col .match-save-btn {
+  pointer-events: auto;
 }
 
 .match-row-status {
@@ -365,131 +373,6 @@
 .show-more-btn:hover {
   background: rgba(255, 255, 255, 0.14);
   border-color: rgba(255, 255, 255, 0.25);
-}
-
-/* ==========================================================================
-   FeaturedMatch (G5.6): one big card, team colours at the edges
-   ========================================================================== */
-.featured-match {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  max-height: 150px;
-  margin: 0 0 var(--space-4) 0;
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-m);
-  border: 1px solid var(--glass-border-subtle, rgba(255, 255, 255, 0.08));
-  background: var(--pitch-card, #0a1c13); /* fallback when color-mix() isn't supported */
-  background:
-    linear-gradient(90deg, color-mix(in srgb, var(--home) 22%, transparent), transparent 45%, transparent 55%, color-mix(in srgb, var(--away) 22%, transparent)),
-    var(--pitch-card, #0a1c13);
-  color: var(--text-main, #f8fafc);
-  text-decoration: none;
-  overflow: hidden;
-}
-
-.featured-match:hover {
-  border-color: rgba(255, 255, 255, 0.16);
-}
-
-.featured-match:focus-visible {
-  outline: 2px solid var(--accent-primary, #00ff87);
-  outline-offset: 2px;
-}
-
-.featured-kicker {
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--text-muted, #94a89d);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.featured-body {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-.featured-team {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-1);
-  min-width: 0;
-  text-align: center;
-}
-
-.featured-crest {
-  width: 48px;
-  height: 48px;
-  object-fit: contain;
-}
-
-.featured-crest-fallback {
-  display: inline-block;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.08);
-}
-
-.featured-team-name {
-  max-width: 100%;
-  font-size: 0.875rem;
-  font-weight: 600;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.featured-centre {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-1);
-}
-
-.featured-score {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 0.35em;
-  font-family: var(--font-athletic, sans-serif);
-  font-size: 2.25rem;
-  font-weight: 800;
-  line-height: 1;
-}
-
-.featured-score.live {
-  color: var(--live);
-}
-
-.featured-score-sep {
-  opacity: 0.6;
-}
-
-.featured-ko {
-  font-size: 1.75rem;
-}
-
-.featured-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: var(--text-muted, #94a89d);
-  white-space: nowrap;
-}
-
-.featured-status.live {
-  color: var(--live);
-}
-
-@media (max-width: 480px) {
-  .featured-crest { width: 40px; height: 40px; }
-  .featured-score { font-size: 2rem; }
 }
 
 /* ==========================================================================

@@ -34,7 +34,7 @@ test('pickFeatured: soonest covered upcoming within 24 hours', () => {
 test('pickFeatured: null when nothing qualifies or list empty', () => {
   assert.equal(pickFeatured([], NOW), null);
   assert.equal(pickFeatured(undefined, NOW), null);
-  assert.equal(pickFeatured([mk('a', 'finished', 'eng.1', at(12)), mk('b', 'upcoming', 'ksa.1', at(15))], NOW), null);
+  assert.equal(pickFeatured([mk('a', 'finished', 'ksa.1', at(12)), mk('b', 'upcoming', 'ksa.1', at(15))], NOW), null);
   const past = mk('p', 'upcoming', 'eng.1', at(13));
   assert.equal(pickFeatured([past], NOW), null);
 });
@@ -57,4 +57,24 @@ test('liveSections: live, next two hours, last four hours, and next kick-off', (
   assert.deepEqual(s.soon.map((m) => m.id), ['soon']);
   assert.deepEqual(s.finished.map((m) => m.id), ['recent2', 'recent']);
   assert.equal(s.next.id, 'soon');
+});
+
+test('pickFeatured: finished day features the covered big result (most goals, then latest)', () => {
+  const fin = (id, league, h, a, kick) => ({ ...mk(id, 'finished', league, kick), score: { home: String(h), away: String(a) } });
+  const list = [
+    fin('psg-roma', 'uefa.champions', 2, 2, at(20)),
+    fin('sabah-barca', 'uefa.champions', 1, 4, at(17, 45)),
+    fin('lille-bayern', 'uefa.champions', 2, 1, at(20)),
+    fin('saudi', 'ksa.1', 5, 3, at(18)),
+  ];
+  assert.equal(pickFeatured(list, NOW).id, 'sabah-barca');
+  const tie = [fin('early', 'eng.1', 1, 1, at(12)), fin('late', 'eng.1', 2, 0, at(17))];
+  assert.equal(pickFeatured(tie, NOW).id, 'late');
+});
+
+test('scarfColor: known leagues get their colour, unknown get neutral', async () => {
+  const { scarfColor, NEUTRAL_SCARF } = await import('./leagueColors.js');
+  assert.equal(scarfColor('uefa.champions'), '#2346c4');
+  assert.equal(scarfColor('nope'), NEUTRAL_SCARF);
+  assert.equal(scarfColor(undefined), NEUTRAL_SCARF);
 });

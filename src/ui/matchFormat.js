@@ -204,7 +204,9 @@ const earliestFirst = (list) => [...list].sort((a, b) => kickoffTime(a) - kickof
  * 1. a live match in a covered league (earliest kick-off first)
  * 2. otherwise any live match
  * 3. otherwise the soonest upcoming covered-league match kicking off within 24 hours
- * 4. otherwise null
+ * 4. otherwise (a finished day) the "big result": the covered-league finished match
+ *    with the most goals, then the latest kick-off
+ * 5. otherwise null
  */
 export function pickFeatured(matches = [], now = new Date()) {
   if (!Array.isArray(matches) || matches.length === 0) return null;
@@ -226,7 +228,13 @@ export function pickFeatured(matches = [], now = new Date()) {
       return t > nowMs && t - nowMs <= dayMs;
     })
   );
-  return soon[0] || null;
+  if (soon[0]) return soon[0];
+
+  const goals = (m) => (Number(m.score?.home) || 0) + (Number(m.score?.away) || 0);
+  const finished = matches
+    .filter((m) => m.status === 'finished' && isCovered(m))
+    .sort((a, b) => goals(b) - goals(a) || kickoffTime(b) - kickoffTime(a));
+  return finished[0] || null;
 }
 
 /** Matches for the /live page, split into its three sections. */
@@ -251,5 +259,19 @@ export function liveSections(matches = [], now = new Date()) {
       })
     ).reverse(),
     next: earliestFirst(list.filter((m) => m.status === 'upcoming' && kickoffTime(m) > nowMs))[0] || null,
+  };
+}
+
+/**
+ * Saved matches split for the saved page: live first, then upcoming
+ * (soonest first), then finished (newest first).
+ */
+export function savedSections(matches = []) {
+  const list = Array.isArray(matches) ? matches : [];
+  const t = (m) => new Date(m.kickoff).getTime() || 0;
+  return {
+    live: list.filter((m) => m.status === 'live'),
+    upcoming: list.filter((m) => m.status === 'upcoming' || m.status === 'postponed').sort((a, b) => t(a) - t(b)),
+    finished: list.filter((m) => m.status === 'finished').sort((a, b) => t(b) - t(a)),
   };
 }

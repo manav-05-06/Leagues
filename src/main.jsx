@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import './index.css';
 import './styles/shell.css';
 import './styles/matches.css';
+import './styles/terrace.css';
 import App from './App.jsx';
 import VisitorStats from './components/VisitorStats.jsx';
 
