@@ -6,7 +6,7 @@ import {
 } from '../../analyticsApi';
 import ReplayCanvas from './ReplayCanvas';
 import ReplayControls from './ReplayControls';
-import { Radio, Shield, Users, Info, ChevronDown } from 'lucide-react';
+import { Shield, Users, Info, ChevronDown } from 'lucide-react';
 import './Replay.css';
 
 export default function ReplayPage({ initialMatchId = null }) {
@@ -229,9 +229,8 @@ export default function ReplayPage({ initialMatchId = null }) {
       {/* Header Bar: Match Selector & Score */}
       <div className="replay-header-panel">
         <div className="replay-title-wrap">
-          <div className="replay-live-badge">
-            <Radio size={14} className="pulse-icon" /> REPLAY DEMO
-          </div>
+          <h1 className="replay-title">Replay</h1>
+          <span className="replay-sample-tag">Sample data</span>
           <div className="match-selector-dropdown-wrap">
             <select
               value={selectedMatchId || ''}
@@ -326,7 +325,7 @@ export default function ReplayPage({ initialMatchId = null }) {
             <div className="telemetry-card home-team">
               <div className="card-header">
                 <Shield size={16} color={meta?.home_team?.jersey_color} />
-                <span>{meta?.home_team?.short_name || 'Home'} Shape</span>
+                <span>{meta?.home_team?.short_name || 'Home'} shape</span>
               </div>
               <div className="stats-row">
                 <div className="stat-item">
@@ -338,7 +337,7 @@ export default function ReplayPage({ initialMatchId = null }) {
                   <span className="stat-val">{activeShape?.home?.width ?? '--'}m</span>
                 </div>
                 <div className="stat-item">
-                  <span className="stat-label">Def Line</span>
+                  <span className="stat-label">Def line</span>
                   <span className="stat-val">{activeShape?.home?.defensive_line_x ?? '--'}m</span>
                 </div>
                 <div className="stat-item">
@@ -352,7 +351,7 @@ export default function ReplayPage({ initialMatchId = null }) {
             <div className="telemetry-card away-team">
               <div className="card-header">
                 <Shield size={16} color={meta?.away_team?.jersey_color} />
-                <span>{meta?.away_team?.short_name || 'Away'} Shape</span>
+                <span>{meta?.away_team?.short_name || 'Away'} shape</span>
               </div>
               <div className="stats-row">
                 <div className="stat-item">
@@ -364,7 +363,7 @@ export default function ReplayPage({ initialMatchId = null }) {
                   <span className="stat-val">{activeShape?.away?.width ?? '--'}m</span>
                 </div>
                 <div className="stat-item">
-                  <span className="stat-label">Def Line</span>
+                  <span className="stat-label">Def line</span>
                   <span className="stat-val">{activeShape?.away?.defensive_line_x ?? '--'}m</span>
                 </div>
                 <div className="stat-item">
@@ -378,7 +377,7 @@ export default function ReplayPage({ initialMatchId = null }) {
             <div className="telemetry-card player-info-card">
               <div className="card-header">
                 <Users size={16} />
-                <span>{selectedPlayer ? 'Player Spotlight' : 'Interactive Scout'}</span>
+                <span>Player</span>
               </div>
               {selectedPlayer ? (
                 <div className="selected-player-details">
@@ -389,13 +388,13 @@ export default function ReplayPage({ initialMatchId = null }) {
                   </div>
                   <div className="player-card-sub">
                     <span>{selectedPlayer.team_id === meta?.home_team?.id ? meta?.home_team?.short_name : meta?.away_team?.short_name}</span>
-                    {selectedPlayer.goal > 0 && <span className="stat-pill goal">⚽ {selectedPlayer.goal} Goal</span>}
-                    {selectedPlayer.yellow_card > 0 && <span className="stat-pill card">🟨 Card</span>}
+                    {selectedPlayer.goal > 0 && <span className="stat-pill goal">{selectedPlayer.goal === 1 ? '1 goal' : `${selectedPlayer.goal} goals`}</span>}
+                    {selectedPlayer.yellow_card > 0 && <span className="stat-pill card">Booked</span>}
                   </div>
                 </div>
               ) : (
                 <div className="empty-player-hint">
-                  <p>Click any player dot on the pitch to track individual positioning and tactical role.</p>
+                  <p>Tap a player on the pitch to follow them.</p>
                 </div>
               )}
             </div>
@@ -413,3 +412,4 @@ export default function ReplayPage({ initialMatchId = null }) {
     </div>
   );
 }
+

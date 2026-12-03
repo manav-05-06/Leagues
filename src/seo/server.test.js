@@ -92,6 +92,28 @@ test('pageHandler renders server-rendered HTML shell for static, league, table, 
   assert.match(resTactics.getBody(), /<h1>Football Tactics Board<\/h1>/);
   assert.ok(!resTactics.getBody().includes('<!--seo-body-->'));
 
+  // 1b. Static live, players, saved pages
+  const resLive = createMockRes();
+  await pageHandler({ query: { kind: 'static', page: 'live' } }, resLive);
+  assert.equal(resLive.getStatusCode(), 200);
+  assert.match(resLive.getBody(), /<title>Live football scores now \| Matchday Arena<\/title>/);
+  assert.match(resLive.getBody(), /<meta name="robots" content="noindex,follow">/);
+  assert.match(resLive.getBody(), /<h1>Live football scores<\/h1>/);
+
+  const resPlayers = createMockRes();
+  await pageHandler({ query: { kind: 'static', page: 'players' } }, resPlayers);
+  assert.equal(resPlayers.getStatusCode(), 200);
+  assert.match(resPlayers.getBody(), /<title>Search football players \| Matchday Arena<\/title>/);
+  assert.match(resPlayers.getBody(), /<meta name="robots" content="noindex,follow">/);
+  assert.match(resPlayers.getBody(), /<h1>Search football players<\/h1>/);
+
+  const resSaved = createMockRes();
+  await pageHandler({ query: { kind: 'static', page: 'saved' } }, resSaved);
+  assert.equal(resSaved.getStatusCode(), 200);
+  assert.match(resSaved.getBody(), /<title>Your saved matches \| Matchday Arena<\/title>/);
+  assert.match(resSaved.getBody(), /<meta name="robots" content="noindex,follow">/);
+  assert.match(resSaved.getBody(), /<h1>Saved matches<\/h1>/);
+
   // 2. League page
   const resLeague = createMockRes();
   await pageHandler({ query: { kind: 'league', name: 'premier-league' } }, resLeague);

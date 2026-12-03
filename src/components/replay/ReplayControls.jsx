@@ -73,9 +73,10 @@ export default function ReplayControls({
                 className={`timeline-event-marker ${isGoal ? 'goal-marker' : 'shot-marker'}`}
                 style={{ left: `${posPercent}%` }}
                 onClick={() => onSeek(Math.max(0, evSec - 5))}
-                title={`${ev.minute}' ${isGoal ? '⚽ GOAL' : '🎯 Shot'}: ${ev.player_name || ''} (${ev.team_name || ''})`}
+                title={`${ev.minute}' ${isGoal ? 'Goal' : 'Shot'}: ${ev.player_name || ''} (${ev.team_name || ''})`}
+                aria-label={`${ev.minute}' ${isGoal ? 'goal' : 'shot'}, ${ev.player_name || ''}. Jump here`}
               >
-                <span>{isGoal ? '⚽' : '🎯'}</span>
+                <span aria-hidden="true" />
               </button>
             );
           })}
@@ -142,7 +143,7 @@ export default function ReplayControls({
             onClick={() => onToggleOverlay('defensiveLine')}
             title="Toggle team defensive line height"
           >
-            <Maximize2 size={15} /> Def Line
+            <Maximize2 size={15} /> Defensive line
           </button>
 
           <button
@@ -166,7 +167,7 @@ export default function ReplayControls({
             onClick={() => onToggleOverlay('voronoi')}
             title="Toggle Voronoi pitch space control"
           >
-            <Grid size={15} /> Pitch Control
+            <Grid size={15} /> Pitch control
           </button>
         </div>
       </div>

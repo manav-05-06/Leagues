@@ -20,6 +20,9 @@ test('isIndexable accurately follows all G4 rules', () => {
   assert.equal(isIndexable({ kind: 'static', page: 'tactics' }), true);
   assert.equal(isIndexable({ kind: 'static', page: 'replay' }), true);
   assert.equal(isIndexable({ kind: 'static', page: 'about' }), true);
+  assert.equal(isIndexable({ kind: 'static', page: 'live' }), false);
+  assert.equal(isIndexable({ kind: 'static', page: 'players' }), false);
+  assert.equal(isIndexable({ kind: 'static', page: 'saved' }), false);
 
   // NotFound
   assert.equal(isIndexable({ kind: 'notfound' }), false);
@@ -92,6 +95,25 @@ test('buildHead creates correct titles, canonicals, descriptions and escapes for
   const headPostponed = buildHead(postponedMatch, 'https://matchdayarena.com');
   assert.equal(headPostponed.title, 'Liverpool vs Arsenal (Postponed) | Matchday Arena');
   assert.match(headPostponed.description, /has been postponed/);
+
+  // New static routes (live, players, saved) - noindex,follow
+  const headLiveRoute = buildHead({ kind: 'static', page: 'live' }, 'https://matchdayarena.com');
+  assert.equal(headLiveRoute.title, 'Live football scores now | Matchday Arena');
+  assert.equal(headLiveRoute.canonical, 'https://matchdayarena.com/live');
+  assert.equal(headLiveRoute.robots, 'noindex,follow');
+  assert.match(headLiveRoute.description, /Every match being played right now/);
+
+  const headPlayersRoute = buildHead({ kind: 'static', page: 'players' }, 'https://matchdayarena.com');
+  assert.equal(headPlayersRoute.title, 'Search football players | Matchday Arena');
+  assert.equal(headPlayersRoute.canonical, 'https://matchdayarena.com/players');
+  assert.equal(headPlayersRoute.robots, 'noindex,follow');
+  assert.match(headPlayersRoute.description, /Find any player/);
+
+  const headSavedRoute = buildHead({ kind: 'static', page: 'saved' }, 'https://matchdayarena.com');
+  assert.equal(headSavedRoute.title, 'Your saved matches | Matchday Arena');
+  assert.equal(headSavedRoute.canonical, 'https://matchdayarena.com/saved');
+  assert.equal(headSavedRoute.robots, 'noindex,follow');
+  assert.match(headSavedRoute.description, /Matches you have saved on this device/);
 
   // Security: team name containing <script> is escaped
   const xssMatch = {
