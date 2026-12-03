@@ -17,9 +17,9 @@ import { toIsoDateKey, shiftDate, parseDate } from "./ui/dateStrip.js";
 import { isTodayKey } from "./api.js";
 import SiteFooter from "./components/SiteFooter";
 import NotFound from "./components/NotFound";
+import SavedPage from "./pages/SavedPage";
 import LivePage from "./pages/LivePage";
 import { useMatches, useTodayMatches, useFavoriteMatches } from "./hooks/useMatches";
-import { Star } from "lucide-react";
 import SkeletonCard from "./components/SkeletonCard";
 import { useAppStore } from './store';
 import { useShallow } from 'zustand/react/shallow';
@@ -395,7 +395,7 @@ function LeagueMatchesRoute(props) {
 }
 
 // 3. League Table Route (/league/:leagueName/table)
-function LeagueTableRoute({ matches }) {
+function LeagueTableRoute() {
   const { leagueName } = useParams();
   const [searchParams] = useSearchParams();
   const setSelectedLeague = useAppStore((s) => s.setSelectedLeague);
@@ -433,7 +433,7 @@ function LeagueTableRoute({ matches }) {
 
   return (
     <div className="content-layout">
-      <LeagueTable matches={matches} />
+      <LeagueTable />
     </div>
   );
 }
@@ -555,56 +555,13 @@ function PlayersRoute({ onPlayerSelect }) {
 }
 
 // 9. Saved Route (/saved)
-function SavedRoute({ favoriteMatches, loadingFavorites, onMatchSelect }) {
+function SavedRoute({ favoriteMatches, loadingFavorites }) {
   const setActiveTab = useAppStore((s) => s.setActiveTab);
   useEffect(() => {
     setActiveTab('saved');
   }, [setActiveTab]);
 
-  useDocumentHead({ kind: 'static', page: 'saved' });
-
-  return (
-    <div className="content-layout" style={{ padding: '2rem 1rem' }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '10px' }}>
-        <h1 style={{ display: 'flex', alignItems: 'center', gap: '8px', margin: 0, fontSize: '1.5rem', fontWeight: 700 }}>
-          <Star size={22} fill="#ffd700" color="#ffd700" />
-          Saved matches
-        </h1>
-        <div style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>
-          Showing <span style={{ color: 'var(--text-main)', fontWeight: 600 }}>{favoriteMatches.length}</span> saved {favoriteMatches.length === 1 ? 'match' : 'matches'}
-        </div>
-      </div>
-
-      {loadingFavorites ? (
-        <div className="match-grid">
-          {[...Array(4)].map((_, i) => (
-            <SkeletonCard key={i} />
-          ))}
-        </div>
-      ) : favoriteMatches.length === 0 ? (
-        <div style={{
-          textAlign: 'center',
-          padding: '3rem 1.5rem',
-          background: 'var(--pitch-card, #1a1a24)',
-          borderRadius: 'var(--radius-m)',
-          border: '1px solid var(--glass-border-subtle)'
-        }}>
-          <p style={{ color: 'var(--text-main)', fontSize: '1.1rem', fontWeight: 600, marginBottom: '0.5rem' }}>
-            No saved matches yet.
-          </p>
-          <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', margin: 0 }}>
-            Click the star icon on any match to save it here.
-          </p>
-        </div>
-      ) : (
-        <MatchList
-          matches={favoriteMatches}
-          onMatchClick={onMatchSelect}
-          isFlat={true}
-        />
-      )}
-    </div>
-  );
+  return <SavedPage matches={favoriteMatches} loading={loadingFavorites} />;
 }
 
 function App() {
@@ -614,7 +571,7 @@ function App() {
   const {
     selectedLeague, selectedSeason, selectedDate, selectedPlayer,
     activeTab, favorites,
-    setSelectedDate, setSelectedPlayer, setSelectedMatch,
+    setSelectedDate, setSelectedPlayer,
   } = useAppStore(
     useShallow((state) => ({
       selectedLeague: state.selectedLeague,
@@ -625,7 +582,6 @@ function App() {
       favorites: state.favorites,
       setSelectedDate: state.setSelectedDate,
       setSelectedPlayer: state.setSelectedPlayer,
-      setSelectedMatch: state.setSelectedMatch,
     }))
   );
 
@@ -733,7 +689,7 @@ function App() {
         <Routes>
           <Route path="/" element={<HomeRoute {...commonProps} />} />
           <Route path="/league/:leagueName" element={<LeagueMatchesRoute {...commonProps} />} />
-          <Route path="/league/:leagueName/table" element={<LeagueTableRoute matches={matches} />} />
+          <Route path="/league/:leagueName/table" element={<LeagueTableRoute />} />
           <Route
             path="/match/:id"
             element={
@@ -752,8 +708,8 @@ function App() {
               />
             }
           />
-          <Route path="/team/:id" element={<TeamPage />} />
-          <Route path="/team/:id/:slug" element={<TeamPage />} />
+          <Route path="/team/:id" element={<TeamPage onPlayerSelect={setSelectedPlayer} />} />
+          <Route path="/team/:id/:slug" element={<TeamPage onPlayerSelect={setSelectedPlayer} />} />
           <Route path="/live" element={<LiveRoute />} />
           <Route path="/players" element={<PlayersRoute onPlayerSelect={setSelectedPlayer} />} />
           <Route
@@ -762,7 +718,6 @@ function App() {
               <SavedRoute
                 favoriteMatches={favoriteMatches}
                 loadingFavorites={loadingFavorites}
-                onMatchSelect={setSelectedMatch}
               />
             }
           />

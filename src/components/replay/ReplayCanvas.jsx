@@ -393,7 +393,7 @@ export default function ReplayCanvas({
       if (isSelected) {
         ctx.beginPath();
         ctx.arc(cx, cy, 12, 0, Math.PI * 2);
-        ctx.strokeStyle = '#00ff87';
+        ctx.strokeStyle = '#f5d90a';
         ctx.lineWidth = 2.5;
         ctx.stroke();
       }

@@ -110,7 +110,7 @@ export default function TeamPicker({ isOpen, onClose, side, currentTeam, onSelec
             <h3 id="team-picker-title" className="tactics-modal-title">
               Choose Team {displaySide}
             </h3>
-            <span style={{ fontSize: '12px', color: 'var(--text-muted, #94a3b8)' }}>
+            <span style={{ fontSize: '12px', color: 'var(--text-muted, #b8b8bc)' }}>
               Select a team to load their squad and starting XI
             </span>
           </div>
@@ -203,7 +203,7 @@ export default function TeamPicker({ isOpen, onClose, side, currentTeam, onSelec
                   transform: 'translateY(-50%)',
                   background: 'transparent',
                   border: 'none',
-                  color: 'var(--text-muted, #94a3b8)',
+                  color: 'var(--text-muted, #b8b8bc)',
                   cursor: 'pointer',
                   fontSize: '16px',
                 }}
@@ -242,7 +242,7 @@ export default function TeamPicker({ isOpen, onClose, side, currentTeam, onSelec
                         width: '36px',
                         height: '36px',
                         borderRadius: '50%',
-                        backgroundColor: team.color || '#00ff87',
+                        backgroundColor: team.color || '#f5d90a',
                       }}
                     />
                   )}
@@ -265,7 +265,7 @@ export default function TeamPicker({ isOpen, onClose, side, currentTeam, onSelec
                   fontSize: '11px',
                   fontWeight: 700,
                   textTransform: 'uppercase',
-                  color: 'var(--accent-primary, #00ff87)',
+                  color: 'var(--text-2)',
                   padding: '8px 0 4px',
                   borderTop: '1px solid rgba(255, 255, 255, 0.1)',
                 }}
@@ -291,7 +291,7 @@ export default function TeamPicker({ isOpen, onClose, side, currentTeam, onSelec
                         width: '36px',
                         height: '36px',
                         borderRadius: '50%',
-                        backgroundColor: team.color || '#00ff87',
+                        backgroundColor: team.color || '#f5d90a',
                       }}
                     />
                   )}

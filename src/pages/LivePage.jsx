@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { paths } from '../routes.js';
 import { useDocumentHead } from '../hooks/useDocumentHead.js';
 import { useTodayMatches } from '../hooks/useMatches.js';
 import MatchGroup from '../components/matches/MatchGroup.jsx';
 import MatchRow from '../components/matches/MatchRow.jsx';
+import PageHead from '../components/layout/PageHead.jsx';
 import { groupByLeague, liveSections } from '../ui/matchFormat.js';
 
 // Re-check the sections once a minute (kick-offs move from "soon" to live).
@@ -23,10 +26,10 @@ function formatTime(iso) {
 
 function Section({ title, count, children }) {
   return (
-    <section className="live-section" aria-label={title}>
-      <h2 className="live-section-title">
+    <section className="page-section" aria-label={title}>
+      <h2 className="page-section-h">
         {title}
-        <span className="live-section-count tabular-nums">{count}</span>
+        <span className="page-section-count tabular-nums">{count}</span>
       </h2>
       {children}
     </section>
@@ -54,32 +57,42 @@ export default function LivePage() {
   const liveGroups = useMemo(() => groupByLeague(sections.live), [sections.live]);
 
   return (
-    <div className="content-layout live-page">
-      <h1 className="live-page-title">Live football scores</h1>
+    <div className="content-layout page-sections" style={{ paddingTop: 24, paddingBottom: 96 }}>
+      <PageHead
+        title="Live"
+        live={sections.live.length > 0}
+        sub={isLoading ? 'Checking today\u2019s matches…' : sections.live.length
+          ? `${sections.live.length} ${sections.live.length === 1 ? 'match' : 'matches'} in play · updates by itself`
+          : 'Nothing in play right now'}
+      />
 
       {isLoading ? (
-        <p className="empty-state-text" role="status">Loading matches…</p>
+        <div className="page-section" aria-busy="true">
+          <span className="sr-only">Loading matches…</span>
+          {Array.from({ length: 4 }, (_, i) => <div key={i} className="page-skel" />)}
+        </div>
       ) : (
         <>
-          <Section title="Live now" count={sections.live.length}>
-            {sections.live.length > 0 ? (
+          {sections.live.length > 0 ? (
+            <Section title="Live now" count={sections.live.length}>
               <div className="match-groups-wrapper">
                 {liveGroups.map((group) => (
                   <MatchGroup key={group.id} group={group} />
                 ))}
               </div>
-            ) : (
-              <div className="empty-state" role="status">
-                <p className="empty-state-title">No matches are live right now.</p>
-                {sections.next && (
-                  <p className="empty-state-text">
-                    Next: {sections.next.homeTeam?.name} vs {sections.next.awayTeam?.name} at{' '}
-                    {formatTime(sections.next.kickoff)}
-                  </p>
-                )}
-              </div>
-            )}
-          </Section>
+            </Section>
+          ) : (
+            <div className="page-empty" role="status">
+              <p className="page-empty-title">No matches are live right now</p>
+              {sections.next && (
+                <p>
+                  Next: {sections.next.homeTeam?.name} v {sections.next.awayTeam?.name} at{' '}
+                  {formatTime(sections.next.kickoff)}
+                </p>
+              )}
+              <Link to={paths.home()} className="page-btn">See today&apos;s matches</Link>
+            </div>
+          )}
 
           {sections.soon.length > 0 && (
             <Section title="Starting in the next 2 hours" count={sections.soon.length}>

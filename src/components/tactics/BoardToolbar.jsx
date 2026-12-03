@@ -54,12 +54,12 @@ export default function BoardToolbar({
                   width: '18px',
                   height: '18px',
                   borderRadius: '50%',
-                  backgroundColor: teamA.color || '#00ff87',
+                  backgroundColor: teamA.color || '#f5d90a',
                 }}
               />
             )}
             <span>{teamA.name || 'Select Team A'}</span>
-            <span style={{ fontSize: '11px', color: 'var(--accent-primary, #00ff87)' }}>▾</span>
+            <span style={{ fontSize: '11px', color: 'var(--text-2)' }}>▾</span>
           </button>
 
           {/* Team A Formation */}
@@ -76,7 +76,7 @@ export default function BoardToolbar({
             ))}
           </select>
 
-          <span className="tactics-vs-badge">vs</span>
+          <span className="tactics-vs-badge" style={{ textTransform: 'none' }}>v</span>
 
           {/* Team B Button */}
           <button
@@ -94,12 +94,12 @@ export default function BoardToolbar({
                   width: '18px',
                   height: '18px',
                   borderRadius: '50%',
-                  backgroundColor: teamB.color || '#00f2fe',
+                  backgroundColor: teamB.color || '#b8b8bc',
                 }}
               />
             )}
             <span>{teamB.name || 'Select Team B'}</span>
-            <span style={{ fontSize: '11px', color: 'var(--accent-secondary, #00f2fe)' }}>▾</span>
+            <span style={{ fontSize: '11px', color: 'var(--text-2)' }}>▾</span>
           </button>
 
           {/* Team B Formation */}
