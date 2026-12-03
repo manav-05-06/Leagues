@@ -1,4 +1,5 @@
-const BASE = import.meta.env.VITE_API_URL ?? '/api';
+// Dev goes through the Vite /api proxy (vite.config.js), which avoids CORS on localhost.
+const BASE = import.meta.env.DEV ? '/api' : (import.meta.env.VITE_API_URL ?? '/api');
 
 export async function fetchMatchAnalytics(eventId) {
   if (!eventId) throw new Error('Match event ID is required');
