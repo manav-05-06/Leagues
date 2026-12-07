@@ -113,3 +113,61 @@ export function Bench({ list, label = 'Substitutes' }) {
     </p>
   );
 }
+
+/** Last meetings between the two teams: wins, draws and goals, then each game. */
+export function HeadToHead({ h2h, home, away, kits }) {
+  const { games, wins, draws, goals } = h2h;
+  const total = games.length;
+  const hw = wins[home.id] || 0;
+  const aw = wins[away.id] || 0;
+  const pct = (v) => `${(v / total) * 100}%`;
+  const label = (t) => t.short || t.name;
+  return (
+    <section className="mc-section" aria-labelledby="mc-h2h">
+      <div className="mc-h-row">
+        <h3 id="mc-h2h" className="mc-h">Head-to-head</h3>
+        <span className="mc-legend">Last {total === 1 ? 'meeting' : `${total} meetings`}</span>
+      </div>
+      <div className="mc-h2h-box">
+        <dl className="mc-h2h-sum">
+          <div className="is-home">
+            <dd>{hw}</dd>
+            <dt>{label(home)} {hw === 1 ? 'win' : 'wins'}</dt>
+          </div>
+          <div className="is-draw">
+            <dd>{draws}</dd>
+            <dt>{draws === 1 ? 'Draw' : 'Draws'}</dt>
+          </div>
+          <div className="is-away">
+            <dd>{aw}</dd>
+            <dt>{label(away)} {aw === 1 ? 'win' : 'wins'}</dt>
+          </div>
+        </dl>
+        <span className="mc-h2h-bar" aria-hidden="true">
+          {hw > 0 && <span style={{ width: pct(hw), background: kits.home }} />}
+          {draws > 0 && <span className="is-draw" style={{ width: pct(draws) }} />}
+          {aw > 0 && <span style={{ width: pct(aw), background: kits.away }} />}
+        </span>
+        <p className="mc-h2h-goals">
+          Goals: {label(home)} {goals[home.id] || 0}, {label(away)} {goals[away.id] || 0}
+        </p>
+        <ul className="mc-h2h">
+          {games.map((g) => {
+            const date = g.date ? new Date(g.date).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+            return (
+              <li key={g.id || g.date} className="mc-h2h-row">
+                <span className="mc-h2h-when">
+                  <span className="mc-h2h-date">{date}</span>
+                  {g.competition && <span className="mc-h2h-comp">{g.competition}</span>}
+                </span>
+                <span className={`mc-h2h-team is-home ${g.winnerId === g.home.id ? 'is-win' : ''}`}>{g.home.short}</span>
+                <span className="mc-h2h-score">{g.home.score}–{g.away.score}</span>
+                <span className={`mc-h2h-team ${g.winnerId === g.away.id ? 'is-win' : ''}`}>{g.away.short}</span>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </section>
+  );
+}

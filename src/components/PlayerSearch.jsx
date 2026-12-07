@@ -1,7 +1,9 @@
 import { useState, useEffect, useRef } from 'react';
-import { Search, X, ChevronRight } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Search, X, ChevronRight, ArrowLeftRight } from 'lucide-react';
 import { usePlayerSearch } from '../hooks/useMatches';
 import PlayerPhoto from './PlayerPhoto';
+import { paths } from '../routes.js';
 import './PlayerSearch.css';
 
 const SUGGESTIONS = [
@@ -32,7 +34,12 @@ export default function PlayerSearch({ onPlayerSelect }) {
   return (
     <div className="ps">
       <header className="ps-head">
-        <h1 className="ps-title">Players</h1>
+        <div className="ps-title-row">
+          <h1 className="ps-title">Players</h1>
+          <Link to={paths.compare()} className="ps-compare">
+            <ArrowLeftRight size={16} aria-hidden="true" /> Compare two players
+          </Link>
+        </div>
         <p className="ps-sub">Find any footballer and open their card: club, position and this season&apos;s stats.</p>
 
         <div className="ps-search" role="search">

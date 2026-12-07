@@ -110,3 +110,66 @@ export function lineups(rosters) {
   });
   return out;
 }
+
+/** "2025-26 English Premier League" -> "English Premier League". */
+export function competitionName(text) {
+  return String(text || '').replace(/^\d{4}(?:[-/]\d{2,4})?\s+/, '').trim();
+}
+
+/**
+ * Head-to-head from `seasonseries` (ESPN's last meetings, newest first),
+ * counted from the point of view of this match's two teams.
+ * @returns {{ games: { id, date, competition, home, away, winnerId }[],
+ *   wins: { [teamId]: number }, draws: number, goals: { [teamId]: number } } | null}
+ *   home/away of a game: { id, name, short, score }
+ */
+export function headToHead(seasonseries, homeId, awayId) {
+  const list = Array.isArray(seasonseries) ? seasonseries : [];
+  const series = list.find((s) => s?.type === 'head-to-head') || list[0];
+  const ids = [String(homeId ?? ''), String(awayId ?? '')];
+  const games = (series?.events || [])
+    .filter((e) => e?.statusType?.completed !== false && (e?.status === 'post' || e?.statusType?.state === 'post'))
+    .map((e) => {
+      const side = (key) => {
+        const c = (e.competitors || []).find((x) => x?.homeAway === key);
+        if (!c?.team?.id) return null;
+        return {
+          id: String(c.team.id),
+          name: c.team.displayName || c.team.name || '',
+          short: c.team.abbreviation || c.team.displayName || '',
+          score: n(c.score),
+          winner: c.winner === true,
+        };
+      };
+      const home = side('home');
+      const away = side('away');
+      if (!home || !away || home.score == null || away.score == null) return null;
+      if (!ids.includes(home.id) || !ids.includes(away.id)) return null;
+      // ESPN marks the shoot-out winner even when the score is level.
+      let winnerId = null;
+      if (home.winner || away.winner) winnerId = home.winner ? home.id : away.id;
+      else if (home.score !== away.score) winnerId = home.score > away.score ? home.id : away.id;
+      return {
+        id: String(e.id ?? ''),
+        date: e.date || '',
+        competition: competitionName(e.competitionName),
+        home: { id: home.id, name: home.name, short: home.short, score: home.score },
+        away: { id: away.id, name: away.name, short: away.short, score: away.score },
+        winnerId,
+      };
+    })
+    .filter(Boolean)
+    .sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  if (!games.length) return null;
+
+  const wins = { [ids[0]]: 0, [ids[1]]: 0 };
+  const goals = { [ids[0]]: 0, [ids[1]]: 0 };
+  let draws = 0;
+  games.forEach((g) => {
+    if (g.winnerId) wins[g.winnerId] += 1;
+    else draws += 1;
+    goals[g.home.id] += g.home.score;
+    goals[g.away.id] += g.away.score;
+  });
+  return { games, wins, draws, goals };
+}
