@@ -271,7 +271,7 @@ export default function AnalyticsTab({ match, onPlayerClick }) {
 
       {/* SECTION: SUMMARY */}
       {activeSection === 'summary' && (
-        <section aria-label="Match Summary" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+        <section aria-label="Match Summary" className="analytics-section is-summary">
           {/* Match Story */}
           {analytics.story && analytics.story.length > 0 && (
             <MatchStory story={analytics.story} />
@@ -309,7 +309,7 @@ export default function AnalyticsTab({ match, onPlayerClick }) {
 
       {/* SECTION: SHOTS */}
       {activeSection === 'shots' && (
-        <section aria-label="Shots Analysis" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+        <section aria-label="Shots Analysis" className="analytics-section is-shots">
           {!hasShots ? (
             <div className="analytics-state-box">
               <p style={{ margin: 0, fontSize: '14px', color: 'var(--text-muted)' }}>
@@ -335,7 +335,7 @@ export default function AnalyticsTab({ match, onPlayerClick }) {
 
       {/* SECTION: PLAYERS */}
       {activeSection === 'players' && (
-        <section aria-label="Players and Formations" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+        <section aria-label="Players and Formations" className="analytics-section is-players">
           <LineupPitch
             rosters={analytics.rosters}
             match={effectiveMatch}

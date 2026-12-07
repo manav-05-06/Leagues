@@ -98,3 +98,75 @@ export function squadByPosition(squad) {
     .map((p) => ({ ...p, players: groups[p.key].sort((a, b) => num(a) - num(b) || a.name.localeCompare(b.name)) }))
     .filter((g) => g.players.length);
 }
+
+const LEADER_CATS = [
+  { key: 'goals', label: 'Goals', value: (s) => s.goals, unit: (n) => (n === 1 ? 'goal' : 'goals') },
+  { key: 'assists', label: 'Assists', value: (s) => s.assists, unit: (n) => (n === 1 ? 'assist' : 'assists') },
+  { key: 'apps', label: 'Appearances', value: (s) => s.apps, unit: (n) => (n === 1 ? 'game' : 'games') },
+  { key: 'cards', label: 'Cards', value: (s) => s.yellow + s.red * 3, unit: () => '', text: (s) => [s.yellow && `${s.yellow} yellow`, s.red && `${s.red} red`].filter(Boolean).join(', ') },
+];
+
+/**
+ * Season leaders from the squad's stats: [{ key, label, players: [{ id, name, jersey, value, text }] }].
+ * Ties go to fewer appearances (more per game), then shirt number. Empty categories are dropped.
+ */
+export function seasonLeaders(squad, top = 3) {
+  const list = (squad || []).filter((p) => p?.stats);
+  return LEADER_CATS.map((c) => ({
+    key: c.key,
+    label: c.label,
+    players: list
+      .map((p) => ({ p, v: c.value(p.stats) }))
+      .filter((x) => x.v > 0)
+      .sort((a, b) => b.v - a.v || (a.p.stats.apps - b.p.stats.apps) || (Number(a.p.jersey) || 99) - (Number(b.p.jersey) || 99))
+      .slice(0, top)
+      .map(({ p, v }) => ({ id: p.id, name: p.name, jersey: p.jersey, value: v, text: c.text ? c.text(p.stats) : `${v} ${c.unit(v)}` })),
+  })).filter((c) => c.players.length);
+}
+
+/**
+ * The team's row in its league table and the rows around it.
+ * @returns {{ entry, rows: [{ ...entry, isTeam }], total } | null}
+ */
+export function standingSlice(entries, teamId, around = 2) {
+  const list = (entries || []).slice().sort((a, b) => (a.rank ?? 99) - (b.rank ?? 99));
+  const i = list.findIndex((e) => String(e.team?.id) === String(teamId));
+  if (i < 0) return null;
+  let from = Math.max(0, i - around);
+  const to = Math.min(list.length, from + around * 2 + 1);
+  from = Math.max(0, to - (around * 2 + 1));
+  return {
+    entry: list[i],
+    total: list.length,
+    rows: list.slice(from, to).map((e) => ({ ...e, isTeam: String(e.team?.id) === String(teamId) })),
+  };
+}
+
+/** Last results summed up: { w, d, l, gf, ga }. */
+export function formSummary(results) {
+  return (results || []).reduce((s, m) => {
+    if (m.outcome === 'W') s.w += 1;
+    if (m.outcome === 'D') s.d += 1;
+    if (m.outcome === 'L') s.l += 1;
+    s.gf += m.gf || 0;
+    s.ga += m.ga || 0;
+    return s;
+  }, { w: 0, d: 0, l: 0, gf: 0, ga: 0 });
+}
+
+/** "Today 20:00", "Tomorrow 15:00", "Sat 13 Dec", plus "in 2h 10m" when under a day away. */
+export function kickoffText(date, now = Date.now()) {
+  const d = new Date(date);
+  if (Number.isNaN(d.getTime())) return { when: '', countdown: '' };
+  const time = d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+  const startOf = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const days = Math.round((startOf(d) - startOf(new Date(now))) / 86400000);
+  const when = days === 0 ? `Today ${time}` : days === 1 ? `Tomorrow ${time}`
+    : `${d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })} · ${time}`;
+  const mins = Math.round((d.getTime() - now) / 60000);
+  let countdown = '';
+  if (mins > 0 && mins < 60) countdown = `in ${mins} min`;
+  else if (mins >= 60 && mins < 24 * 60) countdown = `in ${Math.floor(mins / 60)}h ${mins % 60}m`;
+  else if (mins >= 24 * 60) countdown = `in ${Math.round(mins / 1440)} days`;
+  return { when, countdown };
+}

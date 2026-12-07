@@ -43,7 +43,7 @@ export default function OnTopCard({
   if (!bins || bins.length === 0) return null;
 
   return (
-    <div className="analytics-card">
+    <div className="analytics-card on-top-card">
       <div className="analytics-card-header">
         <h3 className="analytics-card-title">Who was on top</h3>
         <InfoButton text={INFO_TEXT} />
@@ -57,6 +57,7 @@ export default function OnTopCard({
       <div style={{ position: 'relative', width: '100%', height: '140px', marginTop: '6px' }}>
         <svg
           viewBox="0 0 540 120"
+          preserveAspectRatio="none"
           style={{ width: '100%', height: '100%', display: 'block', overflow: 'visible' }}
           role="img"
           aria-label="5-minute momentum bars"

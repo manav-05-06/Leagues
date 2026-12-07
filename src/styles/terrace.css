@@ -1,6 +1,6 @@
 /* ==========================================================================
    Terrace: the site's design direction (chosen 26 Nov 2026)
-   Black, signage yellow, condensed scoreboard numbers, kit colours, scarf stripes.
+   Black, signage yellow, condensed scoreboard numbers.
    Loaded last, so it sets the tokens every older stylesheet reads.
    ========================================================================== */
 
@@ -236,7 +236,7 @@ body {
   box-shadow: none;
 }
 
-/* ---------- Match groups: scarf stripe + condensed header ---------- */
+/* ---------- Match groups: condensed header ---------- */
 .match-group-section {
   margin-bottom: 20px;
   background: none;
@@ -244,14 +244,6 @@ body {
   border-radius: 0;
   box-shadow: none;
   overflow: visible;
-}
-
-.match-group-scarf {
-  display: block;
-  height: 6px;
-  border-radius: 1px;
-  background: var(--scarf);
-  background: repeating-linear-gradient(45deg, var(--scarf) 0 8px, #ffffff 8px 16px);
 }
 
 .match-group-header {
@@ -310,7 +302,7 @@ body {
 }
 
 .match-row {
-  grid-template-columns: 4px 40px minmax(0, 1fr) 58px minmax(0, 1fr) 40px 4px;
+  grid-template-columns: 52px minmax(0, 1fr) 58px minmax(0, 1fr) 44px;
   height: 52px;
   padding: 0;
   background: var(--surface);
@@ -327,15 +319,8 @@ body {
   box-shadow: inset 0 0 0 1px rgba(255, 69, 69, 0.35);
 }
 
-.kit-bar {
-  display: block;
-  width: 4px;
-  height: 100%;
-  background: var(--kit);
-}
-
 .match-row-status {
-  padding-left: 8px;
+  padding-left: 12px;
 }
 
 .match-status-text {
@@ -396,15 +381,16 @@ body {
   color: var(--text);
 }
 
-/* ---------- Featured match: split kit colours, scoreboard score ---------- */
+/* ---------- Featured match: scoreboard score ---------- */
 .featured-match {
   display: block;
   margin: 0 0 12px;
   border-radius: var(--radius-m);
   overflow: hidden;
   text-decoration: none;
-  color: #ffffff;
+  color: var(--text);
   background: var(--surface);
+  border: 1px solid var(--line);
 }
 
 .featured-match:hover .featured-band {
@@ -414,8 +400,7 @@ body {
 .featured-split {
   display: block;
   padding: 10px 14px 12px;
-  /* Kit colours come pre-darkened for white text (src/ui/kitColors.js) */
-  background: linear-gradient(100deg, var(--home) 0 50%, var(--away) 50% 100%);
+  background: var(--surface);
 }
 
 .featured-top {
@@ -511,6 +496,11 @@ body {
   }
 }
 
+/* Big screens: three results per row. */
+@media (min-width: 1440px) {
+  .match-group-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
 @media (min-width: 768px) {
   .featured-split { padding: 16px 24px 20px; }
   .featured-crest { width: 72px; height: 72px; }
@@ -604,4 +594,47 @@ body {
   .date-strip-cell {
     transition: none;
   }
+}
+
+/* ==========================================================================
+   Laptops and big screens (≥1024px). Phones are unchanged.
+   League groups pack into columns like cards, so a league with one match
+   no longer leaves a mostly empty full-width row.
+   ========================================================================== */
+@media (min-width: 1024px) {
+  .match-groups-wrapper {
+    display: block;
+    columns: 2;
+    column-gap: 24px;
+  }
+  .match-groups-wrapper > .match-group-section {
+    break-inside: avoid;
+    display: inline-block; /* keeps a group in one column in every browser */
+    width: 100%;
+    margin: 0 0 22px;
+  }
+  .match-groups-wrapper > .show-more-container { column-span: all; }
+  /* Inside a column, results stack in one list. */
+  .match-groups-wrapper .match-group-list { display: block; }
+  /* Sticky headers don't work inside columns. */
+  .match-groups-wrapper .match-group-header { position: static; }
+
+  /* Dates spread across the full width instead of stopping halfway. */
+  .date-strip { gap: 6px; }
+  .date-strip-cell { flex: 1 1 0; min-width: 52px; }
+  .date-strip-picker-btn { flex: none; }
+
+  /* Featured match: same identity, less height. Crest beside the name. */
+  .featured-split { padding: 12px 24px 14px; }
+  .featured-body { margin-top: 4px; gap: 24px; }
+  .featured-team { gap: 16px; }
+  .featured-team-home { flex-direction: row-reverse; justify-content: flex-start; } /* [name][crest] score */
+  .featured-team-away { flex-direction: row; justify-content: flex-start; }        /* score [crest][name] */
+  .featured-crest { width: 56px; height: 56px; }
+  .featured-score { font-size: 72px; padding: 0 12px; }
+  .featured-band { padding: 10px 24px; }
+}
+
+@media (min-width: 1440px) {
+  .match-groups-wrapper { columns: 3; }
 }

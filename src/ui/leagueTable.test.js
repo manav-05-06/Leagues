@@ -33,3 +33,20 @@ test('formatting helpers', () => {
   assert.equal(seasonLabel('2026'), '2026–27');
   assert.equal(gamesPlayed([{ entries: [row(1, null, '12'), row(2, null, '13')] }]), 13);
 });
+
+test('seasonGlance: leader with gap, best attack and defence, ties to the higher place', async () => {
+  const { seasonGlance } = await import('./leagueTable.js');
+  const row = (rank, name, s) => ({ rank, team: { name, shortName: name.slice(0, 3).toUpperCase() }, stats: s });
+  const g = seasonGlance([
+    row(2, 'City', { played: '14', wins: '8', draws: '3', losses: '3', goalsFor: '27', goalsAgainst: '17', points: '27' }),
+    row(1, 'Arsenal', { played: '14', wins: '9', draws: '4', losses: '1', goalsFor: '21', goalsAgainst: '11', points: '31' }),
+    row(3, 'Chelsea', { played: '14', wins: '7', draws: '1', losses: '6', goalsFor: '27', goalsAgainst: '24', points: '22' }),
+  ]);
+  const by = Object.fromEntries(g.map((x) => [x.key, x]));
+  assert.equal(by.leader.team.name, 'Arsenal');
+  assert.equal(by.leader.detail, '4 pts clear of CIT');
+  assert.equal(by.attack.team.name, 'City', 'tie on 27 goes to the higher-placed team');
+  assert.equal(by.defence.value, '11 conceded');
+  assert.equal(by.wins.team.name, 'Arsenal');
+  assert.deepEqual(seasonGlance([]), []);
+});
