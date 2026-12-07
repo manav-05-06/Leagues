@@ -129,9 +129,14 @@ export function teamFromEspn(teamJson, scheduleJson) {
     let outcome = 'D';
     if (scoreA > scoreB) outcome = 'W';
     else if (scoreA < scoreB) outcome = 'L';
+    const isHome = teamComp?.homeAway === 'home';
+    const usName = teamComp?.team?.displayName || teamComp?.team?.name || name;
+    const themName = oppComp?.team?.displayName || oppComp?.team?.name || '';
     return {
       id: String(e.id),
       date: e.date,
+      home: isHome ? usName : themName,
+      away: isHome ? themName : usName,
       opponent: oppComp?.team?.displayName || oppComp?.team?.name || 'Opponent',
       score: `${scoreA}-${scoreB}`,
       outcome,

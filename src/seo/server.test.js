@@ -89,7 +89,11 @@ test('pageHandler renders server-rendered HTML shell for static, league, table, 
   assert.equal(resTactics.getStatusCode(), 200);
   assert.match(resTactics.getBody(), /<title>Football tactics board: set up both teams/);
   assert.match(resTactics.getBody(), /<main class="seo-shell">/);
-  assert.match(resTactics.getBody(), /<h1>Football Tactics Board<\/h1>/);
+  assert.match(resTactics.getBody(), /<h1>Football tactics board<\/h1>/);
+  // Every server page links to every competition and its table.
+  assert.match(resTactics.getBody(), /href="\/league\/premier-league\/table"/);
+  assert.match(resTactics.getBody(), /href="\/league\/serie-a"/);
+  assert.ok(!resTactics.getBody().includes('<!--home-shell-->'));
   assert.ok(!resTactics.getBody().includes('<!--seo-body-->'));
 
   // 1b. Static live, players, saved pages
