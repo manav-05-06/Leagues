@@ -163,3 +163,55 @@ export function teamFromEspn(teamJson, scheduleJson) {
     upcoming5: upcoming.slice(0, 5),
   };
 }
+
+const POS_SHORT = { G: 'GK', D: 'DEF', M: 'MID', F: 'FWD' };
+
+/**
+ * A player page from ESPN's athlete profile (common/v3 .../athletes/{id}).
+ * Stats are the profile's statsSummary: the current season in the player's
+ * league ("2026-27 Premier League Stats").
+ */
+export function playerFromEspn(athlete) {
+  const a = athlete?.athlete || athlete;
+  if (!a?.id) return null;
+  const summary = {};
+  (a.statsSummary?.statistics || []).forEach((s) => { summary[s.name] = s.displayValue ?? s.value; });
+  const n = (v) => {
+    const x = Number(String(v ?? '').replace(/,/g, ''));
+    return v == null || v === '' || !Number.isFinite(x) ? null : x;
+  };
+  const apps = summary['starts-subIns'] != null
+    ? (String(summary['starts-subIns']).match(/\d+/g) || []).map(Number).reduce((x, y) => x + y, 0)
+    : null;
+  const abbr = String(a.position?.abbreviation || '').charAt(0).toUpperCase();
+  const t = a.team || {};
+  // "5/9/2001" (month/day/year) -> "2001-05-09"
+  const dob = String(a.displayDOB || '').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  return {
+    kind: 'player',
+    id: String(a.id),
+    name: a.displayName || a.fullName || '',
+    position: a.position?.displayName || a.position?.name || '',
+    posShort: POS_SHORT[abbr] || '',
+    isKeeper: abbr === 'G',
+    jersey: a.jersey || '',
+    age: a.age != null ? Number(a.age) : null,
+    birthDate: dob ? `${dob[3]}-${dob[1].padStart(2, '0')}-${dob[2].padStart(2, '0')}` : '',
+    nationality: a.citizenship || a.citizenshipCountry?.name || '',
+    photo: a.headshot?.href || '',
+    team: t.id ? { id: String(t.id), name: t.displayName || t.name || '', logo: t.logos?.[0]?.href || t.logo || '' } : null,
+    // "2026-27 Premier League Stats" -> "2026-27 Premier League"
+    statsLabel: String(a.statsSummary?.displayName || '').replace(/\s*stats$/i, '').trim(),
+    stats: {
+      apps,
+      goals: n(summary.totalGoals),
+      assists: n(summary.goalAssists),
+      shots: n(summary.totalShots),
+      onTarget: n(summary.shotsOnTarget),
+      yellow: n(summary.yellowCards),
+      red: n(summary.redCards),
+      saves: n(summary.saves),
+      conceded: n(summary.goalsConceded),
+    },
+  };
+}

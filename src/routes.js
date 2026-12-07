@@ -64,6 +64,17 @@ export const paths = {
     const urlName = toUrlName(espnSlug);
     return `/league/${urlName}/table`;
   },
+  /** Top scorers, assists and team stats for a league. */
+  stats: (espnSlug) => {
+    const urlName = toUrlName(espnSlug);
+    return `/league/${urlName}/stats`;
+  },
+  player: (p) => {
+    const id = p?.id;
+    if (!id) return '/players';
+    const slug = slugify(p.name || p.displayName || '');
+    return slug ? `/player/${id}/${slug}` : `/player/${id}`;
+  },
   tactics: () => '/tactics',
   replay: () => '/replay',
   about: () => '/about',
