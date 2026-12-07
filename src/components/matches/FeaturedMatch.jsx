@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { paths } from '../../routes.js';
 import { countdown, statusCell } from '../../ui/matchFormat.js';
-import { featuredKits } from '../../ui/kitColors.js';
 
 // Re-render once a minute so "Kick-off in 2h 15m" stays current.
 function useMinuteClock() {
@@ -31,7 +30,6 @@ export default function FeaturedMatch({ match, onMatchClick }) {
 
   const home = match.homeTeam || {};
   const away = match.awayTeam || {};
-  const colors = featuredKits(home, away);
   const status = statusCell(match);
   const isLive = match.status === 'live';
   const isFinished = match.status === 'finished';
@@ -57,7 +55,6 @@ export default function FeaturedMatch({ match, onMatchClick }) {
     <Link
       to={paths.match(match)}
       className={`featured-match ${isLive ? 'is-live' : ''}`}
-      style={{ '--home': colors.home, '--away': colors.away }}
       onClick={() => onMatchClick?.(match)}
       aria-label={`Featured match: ${scoreLabel}. ${match.league || ''}`}
     >

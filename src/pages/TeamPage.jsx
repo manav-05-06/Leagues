@@ -1,14 +1,15 @@
 import { useEffect, useMemo } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { CalendarDays, ClipboardList, ListOrdered } from 'lucide-react';
+import { CalendarDays, ClipboardList, ListOrdered, ChevronRight } from 'lucide-react';
 import { fetchFullTeamDetails } from '../api.js';
+import { useStandings } from '../hooks/useMatches.js';
+import FollowButton from '../components/alerts/FollowButton.jsx';
 import { teamFromEspn } from '../seo/normalize.js';
 import { useDocumentHead } from '../hooks/useDocumentHead.js';
 import { paths, slugify } from '../routes.js';
 import { useAppStore } from '../store.js';
-import { kitBackground } from '../ui/kitColors.js';
-import { teamSchedule, squadByPosition } from '../ui/teamPage.js';
+import { teamSchedule, squadByPosition, seasonLeaders, standingSlice, formSummary, kickoffText } from '../ui/teamPage.js';
 import './TeamPage.css';
 
 const OUTCOME = { W: 'Win', D: 'Draw', L: 'Loss' };
@@ -24,6 +25,7 @@ export default function TeamPage({ onPlayerSelect }) {
   const { id, slug } = useParams();
   const navigate = useNavigate();
   const setTacticsSeed = useAppStore((s) => s.setTacticsSeed);
+  const selectedSeason = useAppStore((s) => s.selectedSeason);
 
   const { data, isLoading, isError, refetch, isFetching } = useQuery({
     queryKey: ['team-page', id],
@@ -35,8 +37,20 @@ export default function TeamPage({ onPlayerSelect }) {
   const normalized = useMemo(() => (data?.team ? teamFromEspn(data.team, data.schedule) : null), [data]);
   useDocumentHead(normalized);
 
-  const schedule = useMemo(() => teamSchedule(data?.schedule?.events, id), [data, id]);
+  const schedule = useMemo(() => teamSchedule(data?.schedule?.events, id, { upcoming: 6, results: 6 }), [data, id]);
   const groups = useMemo(() => squadByPosition(data?.squad), [data]);
+  const leaders = useMemo(() => seasonLeaders(data?.squad), [data]);
+
+  // League position and the teams around it, from the table (cached with the Tables page).
+  const { data: standings } = useStandings(data?.leagueSlug, selectedSeason, { enabled: Boolean(data?.leagueSlug) });
+  const slice = useMemo(() => {
+    const groupsList = standings?.groups || [];
+    for (const g of groupsList) {
+      const found = standingSlice(g.entries, id);
+      if (found) return found;
+    }
+    return null;
+  }, [standings, id]);
 
   // Canonical slug redirect if the slug doesn't match
   useEffect(() => {
@@ -79,7 +93,6 @@ export default function TeamPage({ onPlayerSelect }) {
   const team = data.team;
   const logo = team.logos?.[0]?.href || team.logo;
   const leagueSlug = data.leagueSlug;
-  const kit = kitBackground(team.color);
   const squadCount = groups.reduce((n, g) => n + g.players.length, 0);
 
   const openTactics = () => {
@@ -92,132 +105,272 @@ export default function TeamPage({ onPlayerSelect }) {
   };
 
   const matchLink = (m) => paths.match({ id: m.id, home: m.homeTeam, away: m.awayTeam });
-  const fixtures = [schedule.live, ...schedule.upcoming].filter(Boolean);
+  const featured = schedule.live || schedule.upcoming[0] || null;
+  const fixtures = schedule.upcoming.filter((m) => m !== featured);
+  const form = formSummary(schedule.results);
+  const teamRef = { id: team.id, name: team.displayName, logo };
 
   return (
-    <div className="tp" style={{ '--kit': kit }}>
+    <div className="tp">
       <header className="tp-head">
         <div className="tp-crest">
           {logo ? <img src={logo} alt="" width="80" height="80" /> : <span aria-hidden="true">{team.abbreviation}</span>}
         </div>
         <div className="tp-id">
           <h1 className="tp-name">{team.displayName}</h1>
-          {team.standingSummary && <p className="tp-standing">{team.standingSummary}</p>}
+          <p className="tp-standing">
+            {[team.standingSummary, team.recordSummary && `W-D-L ${team.recordSummary}`].filter(Boolean).join(' · ')}
+          </p>
         </div>
         <nav className="tp-actions" aria-label="More for this team">
+          <FollowButton team={teamRef} />
           <Link to={paths.league(leagueSlug)} className="tp-btn">
-            <CalendarDays size={16} aria-hidden="true" /> League fixtures
+            <CalendarDays size={16} aria-hidden="true" /> Fixtures
           </Link>
           <Link to={paths.table(leagueSlug)} className="tp-btn">
             <ListOrdered size={16} aria-hidden="true" /> Table
           </Link>
           <button type="button" className="tp-btn" onClick={openTactics}>
-            <ClipboardList size={16} aria-hidden="true" /> Tactics board
+            <ClipboardList size={16} aria-hidden="true" /> Tactics
           </button>
         </nav>
       </header>
 
-      <div className="tp-grid">
-        <section className="tp-section" aria-labelledby="tp-next">
-          <h2 id="tp-next" className="tp-h">Next matches</h2>
-          {fixtures.length ? (
-            <ul className="tp-list">
-              {fixtures.map((m) => (
-                <li key={m.id}>
-                  <Link to={matchLink(m)} className="tp-row">
-                    <span className="tp-when">
-                      {m.state === 'in' ? (
-                        <span className="tp-live"><span className="tp-live-dot" aria-hidden="true" />Live</span>
-                      ) : (
-                        <>
+      {/* Laptops: main column and a side column. Phones: one column, in the order set by CSS. */}
+      <div className="tp-layout">
+        <div className="tp-main">
+          {featured && <NextMatch m={featured} team={teamRef} to={matchLink(featured)} />}
+
+          <div className="tp-grid tp-o-results">
+            <section className="tp-section" aria-labelledby="tp-form">
+              <div className="tp-h-row">
+                <h2 id="tp-form" className="tp-h">Recent results</h2>
+                {schedule.results.length > 0 && (
+                  <span className="tp-form" aria-label={`Form, newest first: ${schedule.results.map((m) => OUTCOME[m.outcome]).join(', ')}`}>
+                    {schedule.results.map((m) => (
+                      <span key={m.id} className={`tp-chip is-${m.outcome}`} aria-hidden="true">{m.outcome}</span>
+                    ))}
+                  </span>
+                )}
+              </div>
+              {schedule.results.length ? (
+                <>
+                  <ul className="tp-list">
+                    {schedule.results.map((m) => (
+                      <li key={m.id}>
+                        <Link to={matchLink(m)} className="tp-row">
+                          <span className="tp-when">
+                            <span>{day(m.date)}</span>
+                            <span className="tp-sub">{m.home ? 'Home' : 'Away'}</span>
+                          </span>
+                          <Opponent m={m} />
+                          <span className={`tp-score is-${m.outcome}`} title={OUTCOME[m.outcome]}>
+                            {m.gf}–{m.ga}
+                          </span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="tp-sub">
+                    Last {schedule.results.length}: {form.w}W {form.d}D {form.l}L · scored {form.gf}, conceded {form.ga}
+                  </p>
+                </>
+              ) : (
+                <p className="tp-note">No results yet this season.</p>
+              )}
+            </section>
+
+            <section className="tp-section" aria-labelledby="tp-next">
+              <h2 id="tp-next" className="tp-h">{featured ? 'After that' : 'Next matches'}</h2>
+              {fixtures.length ? (
+                <ul className="tp-list">
+                  {fixtures.map((m) => (
+                    <li key={m.id}>
+                      <Link to={matchLink(m)} className="tp-row">
+                        <span className="tp-when">
                           <span>{day(m.date)}</span>
                           <span className="tp-sub">{time(m.date)}</span>
-                        </>
-                      )}
-                    </span>
-                    <Opponent m={m} />
-                    <span className="tp-tag" title={m.home ? 'Home' : 'Away'}>{m.home ? 'H' : 'A'}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="tp-note">No fixtures scheduled yet.</p>
-          )}
-        </section>
-
-        <section className="tp-section" aria-labelledby="tp-form">
-          <div className="tp-h-row">
-            <h2 id="tp-form" className="tp-h">Recent results</h2>
-            {schedule.results.length > 0 && (
-              <span className="tp-form" aria-label={`Form, newest first: ${schedule.results.map((m) => OUTCOME[m.outcome]).join(', ')}`}>
-                {schedule.results.map((m) => (
-                  <span key={m.id} className={`tp-chip is-${m.outcome}`} aria-hidden="true">{m.outcome}</span>
-                ))}
-              </span>
-            )}
+                        </span>
+                        <Opponent m={m} />
+                        <span className="tp-tag" title={m.home ? 'Home' : 'Away'}>{m.home ? 'H' : 'A'}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="tp-note">{featured ? 'Nothing else scheduled yet.' : 'No fixtures scheduled yet.'}</p>
+              )}
+            </section>
           </div>
-          {schedule.results.length ? (
-            <ul className="tp-list">
-              {schedule.results.map((m) => (
-                <li key={m.id}>
-                  <Link to={matchLink(m)} className="tp-row">
-                    <span className="tp-when">
-                      <span>{day(m.date)}</span>
-                      <span className="tp-sub">{m.home ? 'Home' : 'Away'}</span>
-                    </span>
-                    <Opponent m={m} />
-                    <span className={`tp-score is-${m.outcome}`} title={OUTCOME[m.outcome]}>
-                      {m.gf}–{m.ga}
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="tp-note">No results yet this season.</p>
-          )}
-        </section>
-      </div>
 
-      <section className="tp-section" aria-labelledby="tp-squad">
-        <div className="tp-h-row">
-          <h2 id="tp-squad" className="tp-h">Squad</h2>
-          {squadCount > 0 && <span className="tp-sub">{squadCount} players · tap a player for their card</span>}
-        </div>
-        {groups.length ? (
-          groups.map((g) => (
-            <div key={g.key} className="tp-group">
-              <h3 className="tp-group-h">{g.label}</h3>
-              <ul className="tp-squad">
-                {g.players.map((p) => (
-                  <li key={p.id}>
-                    <button
-                      type="button"
-                      className="tp-player"
-                      onClick={() => onPlayerSelect?.({ id: p.id, teamId: team.id, leagueSlug })}
-                    >
-                      <span className="tp-num">{p.jersey || '–'}</span>
-                      <span className="tp-player-name">
-                        {p.name}
-                        {p.injured && <span className="tp-injured" title="Injured">Injured</span>}
-                      </span>
-                      <span className="tp-player-meta">
-                        {p.flag && <img src={p.flag} alt={p.nationality} title={p.nationality} width="18" height="12" loading="lazy" />}
-                        {p.age && <span title="Age">{p.age}</span>}
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
+          <section className="tp-section tp-o-squad" aria-labelledby="tp-squad">
+            <div className="tp-h-row">
+              <h2 id="tp-squad" className="tp-h">Squad</h2>
+              {squadCount > 0 && <span className="tp-sub">{squadCount} players · tap a player for their card</span>}
             </div>
-          ))
-        ) : (
-          <p className="tp-note">ESPN has no squad list for this team.</p>
-        )}
-      </section>
+            {groups.length ? (
+              <div className="tp-groups">
+                {groups.map((g) => (
+                  <div key={g.key} className="tp-group">
+                    <h3 className="tp-group-h">{g.label} <span className="tp-group-n">{g.players.length}</span></h3>
+                    <ul className="tp-squad">
+                      {g.players.map((p) => (
+                        <li key={p.id}>
+                          <button
+                            type="button"
+                            className="tp-player"
+                            onClick={() => onPlayerSelect?.({ id: p.id, teamId: team.id, leagueSlug })}
+                          >
+                            <span className="tp-num">{p.jersey || '–'}</span>
+                            <span className="tp-player-id">
+                              <span className="tp-player-name">
+                                <span className="tp-player-text">{p.name}</span>
+                                {p.injured && <span className="tp-injured" title="Injured">Injured</span>}
+                              </span>
+                              {(p.stats?.apps > 0 || p.stats?.goals > 0 || p.stats?.assists > 0) && (
+                                <span className="tp-player-sub">
+                                  {p.stats?.apps > 0 && <span className="tp-apps" title={`${p.stats.apps} appearances`}>{p.stats.apps} {p.stats.apps === 1 ? 'app' : 'apps'}</span>}
+                                  {p.stats?.goals > 0 && <span className="tp-stat" title={`${p.stats.goals} goals`}>{p.stats.goals} G</span>}
+                                  {p.stats?.assists > 0 && <span className="tp-stat" title={`${p.stats.assists} assists`}>{p.stats.assists} A</span>}
+                                </span>
+                              )}
+                            </span>
+                            <span className="tp-player-meta">
+                              {p.flag && <img src={p.flag} alt={p.nationality} title={p.nationality} width="18" height="12" loading="lazy" />}
+                            </span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="tp-note">ESPN has no squad list for this team.</p>
+            )}
+          </section>
+        </div>
+
+        <aside className="tp-side">
+          {slice && <Standing slice={slice} leagueSlug={leagueSlug} league={standings?.leagueName} />}
+          {leaders.length > 0 && (
+            <section className="tp-card tp-o-leaders" aria-labelledby="tp-leaders">
+              <h2 id="tp-leaders" className="tp-card-h">Season leaders</h2>
+              <div className="tp-leaders">
+                {leaders.map((c) => (
+                  <div key={c.key} className="tp-leader-cat">
+                    <h3 className="tp-group-h">{c.label}</h3>
+                    <ol className="tp-leader-list">
+                      {c.players.map((p, i) => (
+                        <li key={p.id}>
+                          <button type="button" className="tp-leader" onClick={() => onPlayerSelect?.({ id: p.id, teamId: team.id, leagueSlug })}>
+                            <span className="tp-leader-rank">{i + 1}</span>
+                            <span className="tp-leader-name">{p.name}</span>
+                            <span className="tp-leader-v">{p.text}</span>
+                          </button>
+                        </li>
+                      ))}
+                    </ol>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+        </aside>
+      </div>
     </div>
   );
+}
+
+/** The live or next match, big, with a countdown. */
+function NextMatch({ m, team, to }) {
+  const live = m.state === 'in';
+  const { when, countdown } = kickoffText(m.date);
+  const us = { name: team.name, logo: team.logo };
+  const them = { name: m.opponent.name, logo: m.opponent.logo };
+  const [left, right] = m.home ? [us, them] : [them, us];
+  return (
+    <Link to={to} className={`tp-next ${live ? 'is-live' : ''}`} aria-label={`${live ? 'Live now' : 'Next match'}: ${left.name} v ${right.name}, ${live ? m.detail : when}`}>
+      <span className="tp-next-top">
+        {live
+          ? <span className="tp-live"><span className="tp-live-dot" aria-hidden="true" />Live {m.detail}</span>
+          : <span className="tp-next-label">Next match</span>}
+        {m.competition && <span className="tp-sub">{m.competition}</span>}
+      </span>
+      <span className="tp-next-body">
+        <span className="tp-next-team is-left">
+          <span className="tp-next-name">{left.name}</span>
+          {left.logo ? <img src={left.logo} alt="" width="56" height="56" /> : <span className="tp-opp-blank" aria-hidden="true" />}
+        </span>
+        <span className="tp-next-mid">
+          {live
+            ? <span className="tp-next-score">{m.home ? `${m.gf ?? 0}–${m.ga ?? 0}` : `${m.ga ?? 0}–${m.gf ?? 0}`}</span>
+            : <>
+              <span className="tp-next-when">{when}</span>
+              {countdown && <span className="tp-next-count">{countdown}</span>}
+            </>}
+        </span>
+        <span className="tp-next-team is-right">
+          {right.logo ? <img src={right.logo} alt="" width="56" height="56" /> : <span className="tp-opp-blank" aria-hidden="true" />}
+          <span className="tp-next-name">{right.name}</span>
+        </span>
+      </span>
+      <span className="tp-next-cta">Match centre <ChevronRight size={14} aria-hidden="true" /></span>
+    </Link>
+  );
+}
+
+/** League position, key numbers and the teams around it. */
+function Standing({ slice, leagueSlug, league }) {
+  const e = slice.entry;
+  const st = e.stats || {};
+  const gd = parseInt(st.goalDiff, 10);
+  return (
+    <section className="tp-card tp-o-standing" aria-labelledby="tp-standing-h">
+      <div className="tp-card-row">
+        <h2 id="tp-standing-h" className="tp-card-h">{league || 'League'}</h2>
+        <Link to={paths.table(leagueSlug)} className="tp-card-link">Full table <ChevronRight size={14} aria-hidden="true" /></Link>
+      </div>
+      <div className="tp-pos">
+        <span className="tp-pos-n">{e.rank}<span className="tp-pos-suffix">{ordinal(e.rank)}</span></span>
+        <span className="tp-pos-of">of {slice.total}</span>
+        <dl className="tp-pos-stats">
+          <div><dt>Pts</dt><dd>{st.points}</dd></div>
+          <div><dt>P</dt><dd>{st.played}</dd></div>
+          <div><dt>W-D-L</dt><dd>{st.wins}-{st.draws}-{st.losses}</dd></div>
+          <div><dt>GD</dt><dd>{Number.isFinite(gd) && gd > 0 ? `+${gd}` : st.goalDiff}</dd></div>
+        </dl>
+      </div>
+      <table className="tp-mini">
+        <caption className="sr-only">Teams around them in the table</caption>
+        <thead><tr><th scope="col">#</th><th scope="col">Team</th><th scope="col">GD</th><th scope="col">Pts</th></tr></thead>
+        <tbody>
+          {slice.rows.map((r) => (
+            <tr key={r.team?.id || r.rank} className={r.isTeam ? 'is-team' : undefined} aria-current={r.isTeam ? 'true' : undefined}>
+              <td>{r.rank}</td>
+              <th scope="row">
+                {r.isTeam ? (
+                  <span className="tp-mini-team">{r.team?.logo && <img src={r.team.logo} alt="" width="18" height="18" />}{r.team?.shortName || r.team?.name}</span>
+                ) : (
+                  <Link to={paths.team({ id: r.team?.id, name: r.team?.name })} className="tp-mini-team">
+                    {r.team?.logo && <img src={r.team.logo} alt="" width="18" height="18" loading="lazy" />}{r.team?.shortName || r.team?.name}
+                  </Link>
+                )}
+              </th>
+              <td>{r.stats?.goalDiff}</td>
+              <td className="tp-mini-pts">{r.stats?.points}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  );
+}
+
+function ordinal(n) {
+  const v = Number(n) % 100;
+  if (v >= 11 && v <= 13) return 'th';
+  return { 1: 'st', 2: 'nd', 3: 'rd' }[Number(n) % 10] || 'th';
 }
 
 function Opponent({ m }) {

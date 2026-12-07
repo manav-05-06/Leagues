@@ -1,7 +1,7 @@
 /* League table page, Terrace style (matches the team page and match popup). */
 
 .lt {
-  max-width: 1000px;
+  max-width: var(--page-max);
   margin: 0 auto;
   padding: 24px 0 96px;
   display: flex;
@@ -20,12 +20,9 @@
   align-items: center;
   gap: 16px 18px;
   padding: 22px 24px;
-  background:
-    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.025) 0 40px, transparent 40px 80px),
-    var(--surface);
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 8px;
-  box-shadow: inset 6px 0 0 var(--accent);
 }
 .lt-crest { grid-area: crest; width: 56px; height: 56px; display: grid; place-items: center; }
 .lt-crest img { width: 100%; height: 100%; object-fit: contain; }
@@ -192,3 +189,58 @@
   border-radius: var(--radius-m);
 }
 .lt-empty p { margin: 0; }
+
+/* ---------- Body: table, plus a side panel on wide screens ---------- */
+.lt-body { display: flex; flex-direction: column; gap: 20px; }
+.lt-main { min-width: 0; }
+.lt-aside { display: contents; }
+.lt-glance { display: none; } /* phones: unchanged, table and legend only */
+
+@media (min-width: 1200px) {
+  .lt-body.has-aside {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    gap: 24px;
+    align-items: start;
+  }
+  .lt-body.has-aside .lt-aside {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    position: sticky;
+    top: calc(var(--topbar-h) + 16px);
+  }
+  .lt-glance {
+    display: block;
+    padding: 16px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+  }
+  .lt-aside .lt-legend { padding: 14px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; flex-direction: column; align-items: flex-start; }
+
+  /* Spread the numbers so they read as columns, not a clump at the edge. */
+  .lt-table th, .lt-table td { padding: 0 12px; }
+  .lt-table thead th:not(.lt-club):not(.lt-pos), .lt-table td:not(.lt-pos) { min-width: 48px; }
+}
+
+.lt-aside-h {
+  margin: 0 0 12px;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 1.2rem;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.lt-glance-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.lt-glance-item { display: flex; flex-direction: column; gap: 4px; padding: 12px 0; border-top: 1px solid var(--line); }
+.lt-glance-item:first-child { border-top: 0; padding-top: 0; }
+.lt-glance-label { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-3); }
+.lt-glance-team { display: flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none; min-width: 0; }
+.lt-glance-team img { width: 28px; height: 28px; object-fit: contain; flex: none; }
+.lt-glance-team:hover .lt-glance-name { text-decoration: underline; text-underline-offset: 3px; }
+.lt-glance-team:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
+.lt-glance-name { flex: 1; min-width: 0; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lt-glance-value { font-family: var(--font-display); font-size: 1.1rem; white-space: nowrap; }
+.lt-glance-item:first-child .lt-glance-value { color: var(--accent); }
+.lt-glance-detail { font-size: 0.8rem; color: var(--text-2); }

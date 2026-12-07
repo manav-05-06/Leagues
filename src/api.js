@@ -643,8 +643,28 @@ export async function fetchTeamSquad(slug, teamId) {
       nationality: athlete.citizenship || '',
       flag: athlete.flag?.href || '',
       injured: Array.isArray(athlete.injuries) && athlete.injuries.length > 0,
+      stats: squadStats(athlete),
     };
   });
+}
+
+/** Season totals ESPN puts on each squad player (all competitions in the roster's league). */
+function squadStats(athlete) {
+  const v = {};
+  (athlete?.statistics?.splits?.categories || []).forEach((c) => (c.stats || []).forEach((s) => {
+    const n = Number(s.value);
+    if (s.name && Number.isFinite(n)) v[s.name] = n;
+  }));
+  return {
+    apps: v.appearances || 0,
+    subIns: v.subIns || 0,
+    goals: v.totalGoals || 0,
+    assists: v.goalAssists || 0,
+    yellow: v.yellowCards || 0,
+    red: v.redCards || 0,
+    saves: v.saves || 0,
+    conceded: v.goalsConceded || 0,
+  };
 }
 
 export async function fetchTeamLastLineup(slug, teamId) {

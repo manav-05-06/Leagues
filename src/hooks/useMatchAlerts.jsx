@@ -1,0 +1,98 @@
+import { useEffect, useMemo, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useShallow } from 'zustand/react/shallow';
+import { toast } from 'react-hot-toast';
+import { useAppStore } from '../store.js';
+import { useDayMatches } from './useMatches.js';
+import { getTodayDateKey } from '../api.js';
+import { matchAlerts, needsFastPoll } from '../ui/alerts.js';
+
+const FIRED_KEY = 'matchday-alerts-fired';
+const FAST_MS = 30 * 1000;
+
+function loadFired() {
+  try { return new Set(JSON.parse(sessionStorage.getItem(FIRED_KEY) || '[]')); } catch { return new Set(); }
+}
+function saveFired(set) {
+  try { sessionStorage.setItem(FIRED_KEY, JSON.stringify([...set].slice(-300))); } catch { /* private mode */ }
+}
+
+/** Browser notification permission: 'granted' | 'denied' | 'default' | 'unsupported'. */
+export function notificationPermission() {
+  return typeof window !== 'undefined' && 'Notification' in window ? Notification.permission : 'unsupported';
+}
+
+/**
+ * Watches today's scoreboard for followed teams and starred matches and sends
+ * alerts: a toast while the page is in view, a system notification when the
+ * tab is in the background (if allowed). Works while the site is open in a tab.
+ */
+export function useMatchAlerts() {
+  const navigate = useNavigate();
+  const { followedTeams, favorites, alertPrefs } = useAppStore(useShallow((s) => ({
+    followedTeams: s.followedTeams,
+    favorites: s.favorites,
+    alertPrefs: s.alertPrefs,
+  })));
+  const watch = useMemo(() => ({
+    teamIds: new Set(followedTeams.map((t) => String(t.id))),
+    matchIds: new Set(favorites.map(String)),
+  }), [followedTeams, favorites]);
+  const active = watch.teamIds.size > 0 || watch.matchIds.size > 0;
+
+  const { data } = useDayMatches(getTodayDateKey(), {
+    // Keep checking in a background tab, faster while a watched match is on.
+    refetchIntervalInBackground: active,
+    refetchInterval: (query) => {
+      const list = query.state.data?.matches || [];
+      if (active && needsFastPoll(list, watch)) return FAST_MS;
+      if (list.some((m) => m.status === 'live')) return FAST_MS;
+      return 5 * 60 * 1000;
+    },
+  });
+
+  const prev = useRef(null);
+  const fired = useRef(null);
+  if (!fired.current) fired.current = loadFired();
+
+  useEffect(() => {
+    const next = data?.matches;
+    if (!next) return;
+    if (active) {
+      const alerts = matchAlerts({ prev: prev.current, next, watch, prefs: alertPrefs, fired: fired.current });
+      alerts.forEach((a) => {
+        fired.current.add(a.key);
+        deliver(a, navigate);
+      });
+      if (alerts.length) saveFired(fired.current);
+    }
+    prev.current = next;
+  }, [data, active, watch, alertPrefs, navigate]);
+}
+
+const ICON = { goals: '⚽', redCards: '🟥', kickoff: '▶', soon: '⏱', fullTime: '🏁' };
+
+function deliver(alert, navigate) {
+  const open = () => navigate(`/match/${alert.matchId}`);
+  const hidden = typeof document !== 'undefined' && document.visibilityState !== 'visible';
+  if (hidden && notificationPermission() === 'granted') {
+    try {
+      const n = new Notification(alert.title, { body: alert.body, tag: alert.key });
+      n.onclick = () => { window.focus(); open(); n.close(); };
+      return;
+    } catch {
+      // Some mobile browsers only allow notifications from a service worker: fall back to a toast.
+    }
+  }
+  toast((t) => (
+    <button
+      type="button"
+      className="alert-toast"
+      onClick={() => { toast.dismiss(t.id); open(); }}
+    >
+      <span className="alert-toast-title">{alert.title}</span>
+      {alert.body && <span className="alert-toast-body">{alert.body}</span>}
+      <span className="alert-toast-cta">Open match</span>
+    </button>
+  ), { icon: ICON[alert.kind], duration: alert.kind === 'goals' ? 8000 : 6000, id: alert.key });
+}

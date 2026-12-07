@@ -5,7 +5,7 @@ import { useAppStore } from '../store';
 import { useStandings } from '../hooks/useMatches';
 import { ALL_LEAGUES } from '../constants/leagues';
 import { paths } from '../routes.js';
-import { tableZones, zoneTone, signed, seasonLabel, gamesPlayed } from '../ui/leagueTable.js';
+import { tableZones, zoneTone, signed, seasonLabel, gamesPlayed, seasonGlance } from '../ui/leagueTable.js';
 import './LeagueTable.css';
 
 const SEASONS = ['2026', '2025', '2024', '2023', '2022'];
@@ -24,6 +24,7 @@ export default function LeagueTable() {
   const zones = useMemo(() => tableZones(groups), [groups]);
   const played = gamesPlayed(groups);
   const isGroups = groups.length > 1;
+  const glance = useMemo(() => (groups.length === 1 ? seasonGlance(groups[0].entries) : []), [groups]);
 
   const name = league?.name || data?.leagueName || 'League table';
 
@@ -85,8 +86,8 @@ export default function LeagueTable() {
       )}
 
       {!isLoading && !error && groups.length > 0 && (
-        <>
-          <div className={isGroups ? 'lt-groups' : undefined}>
+        <div className={`lt-body ${glance.length ? 'has-aside' : ''}`}>
+          <div className={isGroups ? 'lt-groups' : 'lt-main'}>
             {groups.map((g) => (
               <section key={g.groupName} className="lt-card" aria-label={isGroups ? g.groupName : `${name} table`}>
                 {isGroups && <h2 className="lt-group-h">{g.groupName}</h2>}
@@ -95,14 +96,36 @@ export default function LeagueTable() {
             ))}
           </div>
 
-          {zones.length > 0 && (
-            <ul className="lt-legend" aria-label="Table zones">
-              {zones.map((z) => (
-                <li key={z.key}><span className={`lt-swatch tone-${z.tone}`} aria-hidden="true" />{z.label}</li>
-              ))}
-            </ul>
-          )}
-        </>
+          <aside className="lt-aside" aria-label="Season at a glance">
+            {glance.length > 0 && (
+              <section className="lt-glance">
+                <h2 className="lt-aside-h">Season at a glance</h2>
+                <ul className="lt-glance-list">
+                  {glance.map((g) => (
+                    <li key={g.key} className="lt-glance-item">
+                      <span className="lt-glance-label">{g.label}</span>
+                      <Link to={paths.team({ id: g.team.id, name: g.team.name })} className="lt-glance-team">
+                        {g.team.logo
+                          ? <img src={g.team.logo} alt="" width="28" height="28" loading="lazy" />
+                          : <span className="lt-team-blank" aria-hidden="true" />}
+                        <span className="lt-glance-name">{g.team.name}</span>
+                        <span className="lt-glance-value">{g.value}</span>
+                      </Link>
+                      {g.detail && <span className="lt-glance-detail">{g.detail}</span>}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+            {zones.length > 0 && (
+              <ul className="lt-legend" aria-label="Table zones">
+                {zones.map((z) => (
+                  <li key={z.key}><span className={`lt-swatch tone-${z.tone}`} aria-hidden="true" />{z.label}</li>
+                ))}
+              </ul>
+            )}
+          </aside>
+        </div>
       )}
     </div>
   );

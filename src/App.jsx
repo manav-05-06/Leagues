@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo, useRef, lazy, Suspense } from "react";
 import { Routes, Route, useParams, useSearchParams, useNavigate } from "react-router-dom";
-import { Toaster, toast } from "react-hot-toast";
+import { Toaster } from "react-hot-toast";
+import { useMatchAlerts } from "./hooks/useMatchAlerts.jsx";
 import TopBar from "./components/layout/TopBar";
 import BottomTabs from "./components/layout/BottomTabs";
 import MatchList from "./components/MatchList";
@@ -626,37 +627,8 @@ function App() {
     }
   }, [navigate]);
 
-  // Goal Notification Watcher (watching today's live matches worldwide)
-  const prevMatchesRef = useRef();
-  useEffect(() => {
-    if (prevMatchesRef.current && todayMatches.length > 0) {
-      todayMatches.forEach((match) => {
-        if (match.status === 'live') {
-          const prevMatch = prevMatchesRef.current.find((m) => m.id === match.id);
-          if (prevMatch && prevMatch.status === 'live') {
-            const homeScore = parseInt(match.score?.home || 0, 10);
-            const prevHomeScore = parseInt(prevMatch.score?.home || 0, 10);
-            const awayScore = parseInt(match.score?.away || 0, 10);
-            const prevAwayScore = parseInt(prevMatch.score?.away || 0, 10);
-            
-            if (homeScore > prevHomeScore) {
-              toast.success(`GOAL! ${match.homeTeam?.name || 'Home team'} scored!`, { 
-                icon: '⚽', 
-                style: { background: '#1e1e24', color: '#fff', border: '1px solid var(--accent-primary)' } 
-              });
-            }
-            if (awayScore > prevAwayScore) {
-              toast.success(`GOAL! ${match.awayTeam?.name || 'Away team'} scored!`, { 
-                icon: '⚽', 
-                style: { background: '#1e1e24', color: '#fff', border: '1px solid var(--accent-secondary)' } 
-              });
-            }
-          }
-        }
-      });
-    }
-    prevMatchesRef.current = todayMatches;
-  }, [todayMatches]);
+  // Alerts for followed teams and starred matches (kick-off, goals, red cards, full time).
+  useMatchAlerts();
 
   const liveMatchesCount = useMemo(() => {
     return todayMatches.filter((m) => m.status === "live").length;
@@ -682,7 +654,11 @@ function App() {
 
   return (
     <div className="app-container">
-      <Toaster position="top-right" reverseOrder={false} />
+      <Toaster
+        position="top-right"
+        reverseOrder={false}
+        toastOptions={{ className: "terrace-toast", style: { background: "var(--surface-2)", color: "var(--text)", border: "1px solid var(--line)", borderRadius: 6, padding: "10px 12px" } }}
+      />
       <TopBar liveCount={liveMatchesCount} />
 
       <main className="main-content">
