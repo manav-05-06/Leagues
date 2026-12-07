@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { CalendarDays } from 'lucide-react';
 import { useAppStore } from '../store';
 import { useStandings } from '../hooks/useMatches';
@@ -12,18 +12,12 @@ import './LeagueTable.css';
 const SEASONS = ['2026', '2025', '2024', '2023', '2022'];
 
 /**
- * League page (Terrace style): the table (one per group for tournaments), or
- * player stats with ?view=stats.
+ * League page (Terrace style): the table (one per group for tournaments) at
+ * /league/x/table, or player and team stats at /league/x/stats.
  */
-export default function LeagueTable({ onPlayerSelect }) {
+export default function LeagueTable({ view = 'table', onPlayerSelect }) {
   const navigate = useNavigate();
-  const [searchParams, setSearchParams] = useSearchParams();
-  const view = searchParams.get('view') === 'stats' ? 'stats' : 'table';
-  const setView = (v) => {
-    const next = new URLSearchParams(searchParams);
-    if (v === 'stats') next.set('view', 'stats'); else next.delete('view');
-    setSearchParams(next, { replace: true });
-  };
+  const pathFor = (v, s) => (v === 'stats' ? paths.stats(s) : paths.table(s));
   const selectedLeague = useAppStore((s) => s.selectedLeague);
   const selectedSeason = useAppStore((s) => s.selectedSeason);
   const setSelectedSeason = useAppStore((s) => s.setSelectedSeason);
@@ -57,7 +51,7 @@ export default function LeagueTable({ onPlayerSelect }) {
             <span className="sr-only">Competition</span>
             <select
               value={slug}
-              onChange={(e) => navigate(paths.table(e.target.value) + (view === 'stats' ? '?view=stats' : ''))}
+              onChange={(e) => navigate(pathFor(view, e.target.value))}
               className="lt-select"
             >
               {ALL_LEAGUES.filter((l) => l.id !== 'all').map((l) => (
@@ -77,10 +71,10 @@ export default function LeagueTable({ onPlayerSelect }) {
         </div>
       </header>
 
-      <div className="lt-views" role="group" aria-label="Show">
-        <button type="button" className="lt-view" aria-pressed={view === 'table'} onClick={() => setView('table')}>Table</button>
-        <button type="button" className="lt-view" aria-pressed={view === 'stats'} onClick={() => setView('stats')}>Stats</button>
-      </div>
+      <nav className="lt-views" aria-label="Show">
+        <Link className="lt-view" to={paths.table(slug)} aria-current={view === 'table' ? 'page' : undefined} replace>Table</Link>
+        <Link className="lt-view" to={paths.stats(slug)} aria-current={view === 'stats' ? 'page' : undefined} replace>Stats</Link>
+      </nav>
 
       {view === 'stats' && (
         <LeagueStats slug={slug} season={selectedSeason} name={name} onPlayerSelect={onPlayerSelect} />

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { ArrowLeftRight } from 'lucide-react';
+import { ArrowLeftRight, ExternalLink } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { usePlayerProfile } from '../hooks/useMatches';
 import { fetchPlayerPhoto } from '../api';
@@ -45,9 +45,14 @@ export default function PlayerProfileModal({ playerId, teamId, leagueSlug, seaso
   );
 }
 
-function PlayerCard({ card, year, leagueSlug, onClose }) {
+/**
+ * The card itself; also the body of the player page (asPage: the name is the
+ * page's h1 and there is no link to the page).
+ */
+export function PlayerCard({ card, year, leagueSlug, onClose, asPage = false }) {
   const { pathname } = useLocation();
   const compareTo = paths.compare(playerParam({ id: card.id, teamId: card.team?.id, leagueSlug }));
+  const Heading = asPage ? 'h1' : 'h2';
   const [espnFailed, setEspnFailed] = useState(false);
   const [wikiFailed, setWikiFailed] = useState(false);
   const needWiki = !card.photo || espnFailed;
@@ -80,12 +85,12 @@ function PlayerCard({ card, year, leagueSlug, onClose }) {
 
         <div className="pc-id">
           {card.first && card.last && card.first !== card.last ? (
-            <h2 className="pc-name">
+            <Heading className="pc-name">
               <span className="pc-first">{card.first}</span>
               <span className="pc-last">{card.last}</span>
-            </h2>
+            </Heading>
           ) : (
-            <h2 className="pc-name"><span className="pc-last">{card.name}</span></h2>
+            <Heading className="pc-name"><span className="pc-last">{card.name}</span></Heading>
           )}
           <p className="pc-role">
             {card.posShort && <span className="pc-pos">{card.posShort}</span>}
@@ -130,10 +135,19 @@ function PlayerCard({ card, year, leagueSlug, onClose }) {
         )}
       </section>
 
-      {pathname !== '/players/compare' && card.id && (
-        <Link className="pc-compare" to={compareTo} onClick={onClose}>
-          <ArrowLeftRight size={16} aria-hidden="true" /> Compare with another player
-        </Link>
+      {card.id && (
+        <div className="pc-actions">
+          {pathname !== '/players/compare' && (
+            <Link className="pc-compare" to={compareTo} onClick={onClose}>
+              <ArrowLeftRight size={16} aria-hidden="true" /> Compare
+            </Link>
+          )}
+          {!asPage && (
+            <Link className="pc-compare" to={paths.player(card)} onClick={onClose}>
+              <ExternalLink size={16} aria-hidden="true" /> Player page
+            </Link>
+          )}
+        </div>
       )}
     </article>
   );
