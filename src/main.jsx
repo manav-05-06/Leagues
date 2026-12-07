@@ -8,6 +8,7 @@ import './styles/matches.css';
 import './styles/terrace.css';
 import App from './App.jsx';
 import VisitorStats from './components/VisitorStats.jsx';
+import { registerServiceWorker } from './pwa.js';
 
 // Create a client
 const queryClient = new QueryClient({
@@ -30,3 +31,4 @@ createRoot(document.getElementById('root')).render(
   </StrictMode>
 );
 
+registerServiceWorker();

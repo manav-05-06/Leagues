@@ -20,6 +20,10 @@ export const useAppStore = create(
       // --- Favorites State (Saved to LocalStorage) ---
       favorites: [], 
 
+      // --- Followed teams and match alerts (saved) ---
+      followedTeams: [], // [{ id, name, logo }]
+      alertPrefs: { soon: true, kickoff: true, goals: true, redCards: true, fullTime: true },
+
       // --- Actions ---
       setSelectedLeague: (league) => set({ selectedLeague: league }),
       setSelectedSeason: (season) => set({ selectedSeason: season }),
@@ -42,11 +46,33 @@ export const useAppStore = create(
           return { favorites: [...state.favorites, matchId] };
         }
       }),
+
+      // Follow or unfollow a team (by id); keeps name and crest for the Saved page.
+      toggleFollowTeam: (team) => set((state) => {
+        const id = String(team?.id ?? '');
+        if (!id) return {};
+        if (state.followedTeams.some((t) => t.id === id)) {
+          return { followedTeams: state.followedTeams.filter((t) => t.id !== id) };
+        }
+        return { followedTeams: [...state.followedTeams, { id, name: team.name || '', logo: team.logo || '' }] };
+      }),
+      setAlertPref: (key, value) => set((state) => ({ alertPrefs: { ...state.alertPrefs, [key]: value } })),
     }),
     {
       name: 'matchday-storage', // Name of the key in localStorage
-      // We ONLY want to save 'favorites'. We don't want to save which tab the user was on.
-      partialize: (state) => ({ favorites: state.favorites }),
+      // Only what the user chose is saved, never UI state like the open tab.
+      partialize: (state) => ({
+        favorites: state.favorites,
+        followedTeams: state.followedTeams,
+        alertPrefs: state.alertPrefs,
+      }),
+      // Older saves have no alert settings: fill in the defaults.
+      merge: (saved, current) => ({
+        ...current,
+        ...saved,
+        alertPrefs: { ...current.alertPrefs, ...(saved?.alertPrefs || {}) },
+        followedTeams: Array.isArray(saved?.followedTeams) ? saved.followedTeams : [],
+      }),
     }
   )
 );

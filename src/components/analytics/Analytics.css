@@ -720,3 +720,23 @@
   white-space: nowrap;
   border: 0;
 }
+
+/* ---------- Sections: one column on phones, cards side by side on laptops ---------- */
+.analytics-section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.analytics-section > * { min-width: 0; }
+
+@media (min-width: 1024px) {
+  .analytics-container { max-width: none; }
+  .analytics-section {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+    align-items: start;
+  }
+  /* Story is a full-width intro; win chance and xG sit side by side; the momentum timeline runs full width. */
+  .analytics-section .match-story-card,
+  .analytics-section .on-top-card { grid-column: 1 / -1; }
+  /* Line-up pitch gets the bigger share next to the performers list. */
+  .analytics-section.is-players { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
+  .analytics-section > .analytics-state-box { grid-column: 1 / -1; }
+}

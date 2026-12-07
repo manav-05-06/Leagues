@@ -19,7 +19,7 @@
   min-height: 44px;
   padding: 8px 12px;
   background: var(--surface);
-  border-left: 6px solid var(--team);
+  border: 1px solid var(--line);
   border-radius: var(--radius-m);
 }
 .lm-banner-min {
@@ -259,4 +259,45 @@
   .lm-live-tag svg { animation: none; }
   .lm-shot { animation: none; stroke-dashoffset: 0; }
   .lm-goal-flash { animation: none; opacity: 0; }
+}
+
+/* ---------- Momentum: chart / 3D toggle ---------- */
+.lm-h-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+
+/* ---------- 3D pitch ---------- */
+.p3d { display: flex; flex-direction: column; gap: 8px; }
+.p3d-bar { display: flex; align-items: center; gap: 12px; }
+.p3d-legend { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; font-size: 0.78rem; color: var(--text-2); }
+.p3d-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-left: 6px; }
+.p3d-reset {
+  display: grid; place-items: center; width: 32px; height: 32px; padding: 0;
+  background: none; border: 1px solid var(--line); border-radius: var(--radius-m); color: var(--text-2); cursor: pointer;
+}
+.p3d-reset:hover { color: var(--text); border-color: var(--text-3); }
+.p3d-reset:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.p3d-stage { position: relative; border-radius: var(--radius-m); overflow: hidden; background: var(--bg); border: 1px solid var(--line); }
+.p3d-canvas { display: block; width: 100%; touch-action: none; cursor: grab; }
+.p3d-canvas:active { cursor: grabbing; }
+.p3d-tip {
+  position: absolute; transform: translate(-50%, calc(-100% - 12px)); pointer-events: none;
+  padding: 5px 8px; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius-m);
+  font-size: 0.78rem; color: var(--text); white-space: nowrap; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+}
+.p3d-note { margin: 0; font-size: 0.78rem; color: var(--text-3); }
+.p3d-loading, .p3d-fallback { margin: 0; padding: 40px 12px; text-align: center; color: var(--text-2); background: var(--surface); border-radius: var(--radius-m); }
+
+/* ---------- Wide screens: two columns ---------- */
+.lm-col-main, .lm-col-side { display: contents; }
+
+@media (min-width: 1024px) {
+  .lm.lm-wide {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
+    max-width: none;
+  }
+  .lm-col-main, .lm-col-side { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .lm-col-side { gap: 20px; }
+  .lm-col-main { position: sticky; top: 0; }
 }

@@ -3,6 +3,7 @@ import LogoMark from '../icons/LogoMark.jsx';
 import { Search } from 'lucide-react';
 import { paths } from '../../routes.js';
 import { useAppStore } from '../../store.js';
+import InstallButton from '../InstallButton.jsx';
 
 export default function TopBar({ liveCount = 0 }) {
   const { pathname } = useLocation();
@@ -84,6 +85,7 @@ export default function TopBar({ liveCount = 0 }) {
 
       {/* Right Actions: Live Pill & Search */}
       <div className="topbar-actions">
+        <InstallButton />
         <Link
           to={paths.live()}
           className={`topbar-live-pill ${liveCount === 0 ? 'is-zero' : ''}`}

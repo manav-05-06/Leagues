@@ -64,3 +64,40 @@ function sentence(s) {
   const t = String(s).trim();
   return t ? t.charAt(0).toUpperCase() + t.slice(1) : t;
 }
+
+const statNum = (e, key) => {
+  const n = parseInt(e?.stats?.[key], 10);
+  return Number.isFinite(n) ? n : null;
+};
+
+/**
+ * Headline facts for a single table, for the side panel on wide screens:
+ * [{ key, label, team, value, detail }]. Ties go to the higher-placed team.
+ */
+export function seasonGlance(entries) {
+  const list = (entries || []).filter((e) => e?.team?.name && statNum(e, 'played'));
+  if (list.length < 2) return [];
+  const byRank = [...list].sort((a, b) => (a.rank ?? 99) - (b.rank ?? 99));
+  const best = (key, dir) => byRank.reduce((top, e) => {
+    const v = statNum(e, key);
+    if (v == null) return top;
+    if (!top || (dir > 0 ? v > statNum(top, key) : v < statNum(top, key))) return e;
+    return top;
+  }, null);
+  const out = [];
+  const [first, second] = byRank;
+  const gap = (statNum(first, 'points') ?? 0) - (statNum(second, 'points') ?? 0);
+  out.push({
+    key: 'leader', label: 'Top of the table', team: first.team, value: `${statNum(first, 'points')} pts`,
+    detail: gap > 0 ? `${gap} pt${gap === 1 ? '' : 's'} clear of ${second.team.shortName || second.team.name}` : `Level with ${second.team.shortName || second.team.name}`,
+  });
+  const attack = best('goalsFor', 1);
+  if (attack) out.push({ key: 'attack', label: 'Best attack', team: attack.team, value: `${statNum(attack, 'goalsFor')} scored`, detail: `in ${statNum(attack, 'played')} games` });
+  const defence = best('goalsAgainst', -1);
+  if (defence) out.push({ key: 'defence', label: 'Best defence', team: defence.team, value: `${statNum(defence, 'goalsAgainst')} conceded`, detail: `in ${statNum(defence, 'played')} games` });
+  const wins = best('wins', 1);
+  if (wins) out.push({ key: 'wins', label: 'Most wins', team: wins.team, value: `${statNum(wins, 'wins')} wins`, detail: `${statNum(wins, 'draws') ?? 0} drawn, ${statNum(wins, 'losses') ?? 0} lost` });
+  const draws = best('draws', 1);
+  if (draws && statNum(draws, 'draws') > 0) out.push({ key: 'draws', label: 'Most draws', team: draws.team, value: `${statNum(draws, 'draws')} draws`, detail: '' });
+  return out;
+}

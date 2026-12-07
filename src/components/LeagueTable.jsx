@@ -1,18 +1,29 @@
 import { useMemo } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { CalendarDays } from 'lucide-react';
 import { useAppStore } from '../store';
 import { useStandings } from '../hooks/useMatches';
 import { ALL_LEAGUES } from '../constants/leagues';
 import { paths } from '../routes.js';
-import { tableZones, zoneTone, signed, seasonLabel, gamesPlayed } from '../ui/leagueTable.js';
+import { tableZones, zoneTone, signed, seasonLabel, gamesPlayed, seasonGlance } from '../ui/leagueTable.js';
+import LeagueStats from './LeagueStats.jsx';
 import './LeagueTable.css';
 
 const SEASONS = ['2026', '2025', '2024', '2023', '2022'];
 
-/** League table page (Terrace style): one table, or one per group for tournaments. */
-export default function LeagueTable() {
+/**
+ * League page (Terrace style): the table (one per group for tournaments), or
+ * player stats with ?view=stats.
+ */
+export default function LeagueTable({ onPlayerSelect }) {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const view = searchParams.get('view') === 'stats' ? 'stats' : 'table';
+  const setView = (v) => {
+    const next = new URLSearchParams(searchParams);
+    if (v === 'stats') next.set('view', 'stats'); else next.delete('view');
+    setSearchParams(next, { replace: true });
+  };
   const selectedLeague = useAppStore((s) => s.selectedLeague);
   const selectedSeason = useAppStore((s) => s.selectedSeason);
   const setSelectedSeason = useAppStore((s) => s.setSelectedSeason);
@@ -24,6 +35,7 @@ export default function LeagueTable() {
   const zones = useMemo(() => tableZones(groups), [groups]);
   const played = gamesPlayed(groups);
   const isGroups = groups.length > 1;
+  const glance = useMemo(() => (groups.length === 1 ? seasonGlance(groups[0].entries) : []), [groups]);
 
   const name = league?.name || data?.leagueName || 'League table';
 
@@ -36,14 +48,18 @@ export default function LeagueTable() {
         <div className="lt-id">
           <h1 className="lt-name">{name}</h1>
           <p className="lt-sub">
-            {seasonLabel(selectedSeason)} table
-            {played > 0 && <> · {played} {played === 1 ? 'game' : 'games'} played</>}
+            {seasonLabel(selectedSeason)} {view === 'stats' ? 'player stats' : 'table'}
+            {view === 'table' && played > 0 && <> · {played} {played === 1 ? 'game' : 'games'} played</>}
           </p>
         </div>
         <div className="lt-controls">
           <label className="lt-field">
             <span className="sr-only">Competition</span>
-            <select value={slug} onChange={(e) => navigate(paths.table(e.target.value))} className="lt-select">
+            <select
+              value={slug}
+              onChange={(e) => navigate(paths.table(e.target.value) + (view === 'stats' ? '?view=stats' : ''))}
+              className="lt-select"
+            >
               {ALL_LEAGUES.filter((l) => l.id !== 'all').map((l) => (
                 <option key={l.id} value={l.id}>{l.name}</option>
               ))}
@@ -61,14 +77,23 @@ export default function LeagueTable() {
         </div>
       </header>
 
-      {isLoading && (
+      <div className="lt-views" role="group" aria-label="Show">
+        <button type="button" className="lt-view" aria-pressed={view === 'table'} onClick={() => setView('table')}>Table</button>
+        <button type="button" className="lt-view" aria-pressed={view === 'stats'} onClick={() => setView('stats')}>Player stats</button>
+      </div>
+
+      {view === 'stats' && (
+        <LeagueStats slug={slug} season={selectedSeason} name={name} onPlayerSelect={onPlayerSelect} />
+      )}
+
+      {view === 'table' && isLoading && (
         <div className="lt-card" aria-busy="true">
           <span className="sr-only">Loading table…</span>
           {Array.from({ length: 8 }, (_, i) => <div key={i} className="lt-skel" />)}
         </div>
       )}
 
-      {!isLoading && error && (
+      {view === 'table' && !isLoading && error && (
         <div className="lt-empty">
           <p>Couldn&apos;t load this table. Check your connection and try again.</p>
           <button type="button" className="lt-btn" onClick={() => refetch()} disabled={isFetching}>
@@ -77,16 +102,16 @@ export default function LeagueTable() {
         </div>
       )}
 
-      {!isLoading && !error && groups.length === 0 && (
+      {view === 'table' && !isLoading && !error && groups.length === 0 && (
         <div className="lt-empty">
           <p>No table for {name} in {seasonLabel(selectedSeason)}. Knockout cups don&apos;t have one.</p>
           <Link to={paths.league(slug)} className="lt-btn">See fixtures and results</Link>
         </div>
       )}
 
-      {!isLoading && !error && groups.length > 0 && (
-        <>
-          <div className={isGroups ? 'lt-groups' : undefined}>
+      {view === 'table' && !isLoading && !error && groups.length > 0 && (
+        <div className={`lt-body ${glance.length ? 'has-aside' : ''}`}>
+          <div className={isGroups ? 'lt-groups' : 'lt-main'}>
             {groups.map((g) => (
               <section key={g.groupName} className="lt-card" aria-label={isGroups ? g.groupName : `${name} table`}>
                 {isGroups && <h2 className="lt-group-h">{g.groupName}</h2>}
@@ -95,14 +120,36 @@ export default function LeagueTable() {
             ))}
           </div>
 
-          {zones.length > 0 && (
-            <ul className="lt-legend" aria-label="Table zones">
-              {zones.map((z) => (
-                <li key={z.key}><span className={`lt-swatch tone-${z.tone}`} aria-hidden="true" />{z.label}</li>
-              ))}
-            </ul>
-          )}
-        </>
+          <aside className="lt-aside" aria-label="Season at a glance">
+            {glance.length > 0 && (
+              <section className="lt-glance">
+                <h2 className="lt-aside-h">Season at a glance</h2>
+                <ul className="lt-glance-list">
+                  {glance.map((g) => (
+                    <li key={g.key} className="lt-glance-item">
+                      <span className="lt-glance-label">{g.label}</span>
+                      <Link to={paths.team({ id: g.team.id, name: g.team.name })} className="lt-glance-team">
+                        {g.team.logo
+                          ? <img src={g.team.logo} alt="" width="28" height="28" loading="lazy" />
+                          : <span className="lt-team-blank" aria-hidden="true" />}
+                        <span className="lt-glance-name">{g.team.name}</span>
+                        <span className="lt-glance-value">{g.value}</span>
+                      </Link>
+                      {g.detail && <span className="lt-glance-detail">{g.detail}</span>}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+            {zones.length > 0 && (
+              <ul className="lt-legend" aria-label="Table zones">
+                {zones.map((z) => (
+                  <li key={z.key}><span className={`lt-swatch tone-${z.tone}`} aria-hidden="true" />{z.label}</li>
+                ))}
+              </ul>
+            )}
+          </aside>
+        </div>
       )}
     </div>
   );

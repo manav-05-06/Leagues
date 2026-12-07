@@ -50,3 +50,40 @@ test('squadByPosition orders by shirt number and drops empty groups', () => {
   ]);
   assert.deepEqual(g.map((x) => [x.key, x.players.map((p) => p.name)]), [['G', ['Gee']], ['D', ['Ay', 'Bee', 'Cee']], ['M', ['Odd']]]);
 });
+
+test('seasonLeaders: top players per stat, empty categories dropped', async () => {
+  const { seasonLeaders } = await import('./teamPage.js');
+  const p = (id, jersey, stats) => ({ id, name: `P${id}`, jersey, stats: { apps: 0, goals: 0, assists: 0, yellow: 0, red: 0, ...stats } });
+  const l = seasonLeaders([
+    p('1', '9', { apps: 14, goals: 4, assists: 1 }),
+    p('2', '7', { apps: 7, goals: 4, yellow: 2 }),
+    p('3', '8', { apps: 14, goals: 3, red: 1 }),
+  ]);
+  const by = Object.fromEntries(l.map((c) => [c.key, c.players.map((x) => x.id)]));
+  assert.deepEqual(by.goals, ['2', '1', '3'], 'tie on 4 goes to fewer appearances');
+  assert.deepEqual(by.assists, ['1']);
+  assert.deepEqual(by.cards, ['3', '2'], 'a red counts as three yellows');
+  assert.equal(l.find((c) => c.key === 'cards').players[0].text, '1 red');
+  assert.deepEqual(seasonLeaders([]), []);
+});
+
+test('standingSlice: the team with two either side, clamped at the ends', async () => {
+  const { standingSlice } = await import('./teamPage.js');
+  const entries = Array.from({ length: 10 }, (_, i) => ({ rank: i + 1, team: { id: String(100 + i) } }));
+  const mid = standingSlice(entries, '105');
+  assert.deepEqual(mid.rows.map((r) => r.rank), [4, 5, 6, 7, 8]);
+  assert.equal(mid.rows.find((r) => r.isTeam).rank, 6);
+  assert.deepEqual(standingSlice(entries, '100').rows.map((r) => r.rank), [1, 2, 3, 4, 5]);
+  assert.deepEqual(standingSlice(entries, '109').rows.map((r) => r.rank), [6, 7, 8, 9, 10]);
+  assert.equal(standingSlice(entries, '999'), null);
+});
+
+test('formSummary and kickoffText', async () => {
+  const { formSummary, kickoffText } = await import('./teamPage.js');
+  assert.deepEqual(formSummary([{ outcome: 'W', gf: 2, ga: 0 }, { outcome: 'L', gf: 1, ga: 3 }]), { w: 1, d: 0, l: 1, gf: 3, ga: 3 });
+  const now = new Date(2026, 11, 7, 12, 0).getTime();
+  assert.equal(kickoffText(new Date(2026, 11, 7, 14, 30), now).countdown, 'in 2h 30m');
+  assert.match(kickoffText(new Date(2026, 11, 7, 14, 30), now).when, /^Today /);
+  assert.match(kickoffText(new Date(2026, 11, 8, 15, 0), now).when, /^Tomorrow /);
+  assert.equal(kickoffText(new Date(2026, 11, 10, 15, 0), now).countdown, 'in 3 days');
+});

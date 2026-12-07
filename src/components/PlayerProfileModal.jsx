@@ -57,10 +57,9 @@ function PlayerCard({ card, year, onClose }) {
   });
   const photo = !needWiki ? card.photo : (!wikiFailed && wikiPhoto) || '';
 
-  const kit = card.team?.color || 'var(--surface-2)';
 
   return (
-    <article className="pc-card" style={{ '--kit': kit }}>
+    <article className="pc-card">
       <header className="pc-head">
         <div className="pc-photo">
           {photo ? (

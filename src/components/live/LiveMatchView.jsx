@@ -1,10 +1,13 @@
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { Play, Pause, Radio, RotateCcw } from 'lucide-react';
 import Pitch from '../analytics/pitch/Pitch';
 import { buildLiveFeed, phaseOf, momentum, scoreAt, liveStats, attackingX } from '../../ui/liveFeed.js';
 import { featuredKits } from '../../ui/kitColors.js';
 import { formatKickoff } from '../../api';
 import './LiveMatch.css';
+
+// Three.js is big: load it only when someone opens the 3D view.
+const Pitch3D = lazy(() => import('./Pitch3D'));
 
 const FOLLOW_STEP_MS = 1600; // pace when new live events arrive together
 const REPLAY_STEP_MS = 1300;
@@ -35,6 +38,7 @@ export default function LiveMatchView({ summary, kickoff }) {
   const [mode, setMode] = useState(isLive ? 'follow' : 'paused');
   const [index, setIndex] = useState(last);
   const [speed, setSpeed] = useState(1);
+  const [momentumView, setMomentumView] = useState('chart');
 
   // First data load, or the match going live while the view is open.
   useEffect(() => {
@@ -121,7 +125,9 @@ export default function LiveMatchView({ summary, kickoff }) {
   const zoneDanger = zoneSide && current?.pos && attackingX(current.pos, zoneSide) >= 83;
 
   return (
-    <div className="lm">
+    <div className="lm lm-wide">
+      {/* Laptops: pitch and controls left, momentum, stats and feed right. Phones: one column. */}
+      <div className="lm-col-main">
       <div className={`lm-banner tone-${phase.tone}`} style={{ '--team': colour(phase.side) }} aria-live="polite">
         <span className="lm-banner-min">{current?.clock || ''}</span>
         {phaseTeam && <span className="lm-banner-team">{phaseTeam.short || phaseTeam.name}</span>}
@@ -227,9 +233,32 @@ export default function LiveMatchView({ summary, kickoff }) {
         </div>
       </div>
 
+      </div>
+
+      <div className="lm-col-side">
       <section className="lm-section" aria-label="Attacking momentum">
-        <h3 className="lm-h">Momentum</h3>
-        <Momentum buckets={buckets} homeColour={kits.home} awayColour={kits.away} />
+        <div className="lm-h-row">
+          <h3 className="lm-h">Momentum</h3>
+          <div className="mc-seg" role="group" aria-label="Momentum view">
+            <button type="button" aria-pressed={momentumView === 'chart'} onClick={() => setMomentumView('chart')}>Chart</button>
+            <button type="button" aria-pressed={momentumView === '3d'} onClick={() => setMomentumView('3d')}>3D pitch</button>
+          </div>
+        </div>
+        {momentumView === 'chart' ? (
+          <Momentum buckets={buckets} homeColour={kits.home} awayColour={kits.away} />
+        ) : (
+          <Suspense fallback={<p className="p3d-loading">Loading 3D view…</p>}>
+            <Pitch3D
+              events={events}
+              shown={shown}
+              buckets={buckets}
+              kits={kits}
+              home={feed.home}
+              away={feed.away}
+              currentMinute={current?.minute}
+            />
+          </Suspense>
+        )}
       </section>
 
       {stats.length > 0 && (
@@ -267,6 +296,7 @@ export default function LiveMatchView({ summary, kickoff }) {
           ))}
         </ol>
       </section>
+      </div>
     </div>
   );
 }
