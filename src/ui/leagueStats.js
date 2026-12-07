@@ -132,3 +132,91 @@ export function perGame(value, apps) {
   if (!apps) return '';
   return (value / apps).toFixed(2);
 }
+
+/* ---------- Team stats ---------- */
+
+const int = (v) => {
+  const n = parseInt(v, 10);
+  return Number.isFinite(n) ? n : 0;
+};
+
+const POINTS = { W: 3, D: 1, L: 0 };
+
+/**
+ * Team leaders for a league season.
+ * @param entries standings entries (all groups): { team: { id, name, shortName, logo }, stats: { played, goalsFor, goalsAgainst, form } }
+ * @param matches the season's matches (mapEvent shape); finished ones give clean sheets and form
+ * @param top     teams per list
+ * @returns {{ attack, defence, cleanSheets, form }} each a ranked list of
+ *   { id, name, logo, value, detail, results? } (results: newest last, 'W' | 'D' | 'L')
+ */
+export function teamLeaders(entries, matches, top = 5) {
+  const teams = (entries || []).filter((e) => e?.team?.id && int(e.stats?.played) > 0);
+  const base = (e) => ({ id: String(e.team.id), name: e.team.name, logo: e.team.logo || null });
+  const perGameText = (n, played) => `${(n / played).toFixed(2)} a game`;
+
+  const attack = teams
+    .map((e) => ({ ...base(e), value: int(e.stats.goalsFor), played: int(e.stats.played) }))
+    .sort((a, b) => b.value - a.value || a.played - b.played || a.name.localeCompare(b.name))
+    .slice(0, top)
+    .map((r) => ({ ...r, detail: perGameText(r.value, r.played) }));
+
+  const defence = teams
+    .map((e) => ({ ...base(e), value: int(e.stats.goalsAgainst), played: int(e.stats.played) }))
+    .sort((a, b) => a.value - b.value || b.played - a.played || a.name.localeCompare(b.name))
+    .slice(0, top)
+    .map((r) => ({ ...r, detail: `conceded · ${perGameText(r.value, r.played)}` }));
+
+  // Results per team from finished matches, oldest first.
+  const ids = new Set(teams.map((e) => String(e.team.id)));
+  const log = new Map();
+  (matches || [])
+    .filter((m) => m?.status === 'finished' && m.score && m.kickoff)
+    .sort((a, b) => new Date(a.kickoff) - new Date(b.kickoff))
+    .forEach((m) => {
+      const h = int(m.score.home);
+      const a = int(m.score.away);
+      [[m.homeTeamId, h, a], [m.awayTeamId, a, h]].forEach(([id, gf, ga]) => {
+        const key = String(id ?? '');
+        if (!ids.has(key)) return;
+        if (!log.has(key)) log.set(key, []);
+        log.get(key).push({ gf, ga, r: gf > ga ? 'W' : gf < ga ? 'L' : 'D' });
+      });
+    });
+
+  const cleanSheets = log.size
+    ? teams
+      .map((e) => {
+        const games = log.get(String(e.team.id)) || [];
+        return { ...base(e), value: games.filter((g) => g.ga === 0).length, played: games.length };
+      })
+      .filter((r) => r.value > 0)
+      .sort((a, b) => b.value - a.value || a.played - b.played || a.name.localeCompare(b.name))
+      .slice(0, top)
+      .map((r) => ({ ...r, detail: `in ${r.played} ${r.played === 1 ? 'game' : 'games'}` }))
+    : [];
+
+  // Form: points from the last five. From the matches when we have them, else the table's form string.
+  const lastFive = (e) => {
+    const games = log.get(String(e.team.id));
+    if (games?.length) return games.slice(-5).map((g) => g.r);
+    // ESPN's standings form is newest first.
+    return String(e.stats?.form || '').toUpperCase().replace(/[^WDL]/g, '').slice(0, 5).split('').reverse();
+  };
+  const form = teams
+    .map((e) => {
+      const results = lastFive(e);
+      return { ...base(e), results, value: results.reduce((n, r) => n + POINTS[r], 0) };
+    })
+    .filter((r) => r.results.length)
+    .sort((a, b) => b.value - a.value || a.name.localeCompare(b.name))
+    .slice(0, top)
+    .map((r) => ({ ...r, detail: `pts from last ${r.results.length}` }));
+
+  return {
+    attack: withRanks(attack),
+    defence: withRanks(defence),
+    cleanSheets: withRanks(cleanSheets),
+    form: withRanks(form),
+  };
+}

@@ -69,5 +69,13 @@ export const paths = {
   about: () => '/about',
   live: () => '/live',
   players: () => '/players',
+  /** a, b: player URL values (see ui/playerCompare.js playerParam) */
+  compare: (a, b) => {
+    const q = new URLSearchParams();
+    if (a) q.set('a', a);
+    if (b) q.set('b', b);
+    const qs = q.toString();
+    return qs ? `/players/compare?${qs}` : '/players/compare';
+  },
   saved: () => '/saved',
 };
