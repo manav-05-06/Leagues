@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { recentForm, formLabel, matchFacts, lineups } from './matchInfo.js';
+import { recentForm, formLabel, matchFacts, lineups, headToHead, competitionName } from './matchInfo.js';
 
 const lastFiveGames = [{
   team: { id: '359' },
@@ -61,4 +61,39 @@ test('lineups: grouped by position in formation order, with bench', () => {
   ]);
   assert.deepEqual(l.home.bench.map((b) => [b.id, b.subbedIn]), [['19', true], ['30', false]]);
   assert.equal(l.away, null, 'no starters yet means no line-up');
+});
+
+test('headToHead: wins, draws and goals from this match\'s two teams', () => {
+  const ev = (id, date, h, a, hs, as, extra = {}) => ({
+    id, date, status: 'post', statusType: { state: 'post', completed: true }, competitionName: '2025-26 English Premier League',
+    competitors: [
+      { homeAway: 'home', team: { id: h, displayName: `Team ${h}`, abbreviation: `T${h}` }, score: String(hs), winner: hs > as },
+      { homeAway: 'away', team: { id: a, displayName: `Team ${a}`, abbreviation: `T${a}` }, score: String(as), winner: as > hs },
+    ],
+    ...extra,
+  });
+  const out = headToHead([{ type: 'head-to-head', events: [
+    ev('1', '2025-11-23T16:30:00Z', '359', '367', 4, 1),
+    ev('2', '2026-02-22T16:30:00Z', '367', '359', 1, 4),
+    ev('3', '2025-07-31T11:30:00Z', '359', '367', 0, 1, { competitionName: '2025 Club Friendly' }),
+    ev('4', '2024-09-15T13:00:00Z', '367', '359', 2, 2),
+    ev('5', '2027-01-01T13:00:00Z', '367', '359', 0, 0, { status: 'pre', statusType: { state: 'pre', completed: false } }),
+  ] }], '367', '359');
+  assert.deepEqual(out.games.map((g) => g.id), ['2', '1', '3', '4']);
+  assert.deepEqual(out.wins, { 367: 1, 359: 2 });
+  assert.equal(out.draws, 1);
+  assert.deepEqual(out.goals, { 367: 5, 359: 10 });
+  assert.equal(out.games[2].competition, 'Club Friendly');
+  assert.equal(out.games[0].winnerId, '359');
+});
+
+test('headToHead: nothing to show gives null', () => {
+  assert.equal(headToHead(null, '1', '2'), null);
+  assert.equal(headToHead([{ type: 'head-to-head', events: [] }], '1', '2'), null);
+});
+
+test('competitionName: drops the season', () => {
+  assert.equal(competitionName('2024-25 English Premier League'), 'English Premier League');
+  assert.equal(competitionName('2025 Club Friendly'), 'Club Friendly');
+  assert.equal(competitionName('FA Cup'), 'FA Cup');
 });

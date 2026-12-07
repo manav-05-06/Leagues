@@ -348,6 +348,12 @@ export function buildHead(page, siteUrl = resolveSiteUrl()) {
       title = `${ogTitle} | ${brand}`;
       description = 'Find any player and see their club, position and season stats.';
       imagePath = `${base}/og/site/default.png`;
+    } else if (page.page === 'compare') {
+      canonicalPath = paths.compare();
+      ogTitle = 'Compare football players';
+      title = `${ogTitle} | ${brand}`;
+      description = 'Put two players side by side: goals, assists, shots and cards this season.';
+      imagePath = `${base}/og/site/default.png`;
     } else if (page.page === 'saved') {
       canonicalPath = paths.saved();
       ogTitle = 'Your saved matches';

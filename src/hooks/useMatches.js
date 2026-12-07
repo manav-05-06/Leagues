@@ -7,6 +7,7 @@ import {
   fetchLeagueLeaders,
   fetchLeagueExtraLeaders,
   fetchFullPlayerProfile,
+  fetchTeamScheduleRaw,
   searchPlayers,
   mapSummaryHeader,
   normalizeDateKey,
@@ -162,5 +163,18 @@ export function usePlayerProfile(id, teamId, slug, season, options = {}) {
     enabled: Boolean(id),
     staleTime: 5 * 60 * 1000,
     ...options,
+  });
+}
+
+/** Results and fixtures of several teams (the followed ones on the home page). */
+export function useTeamSchedules(teamIds = []) {
+  return useQueries({
+    queries: teamIds.map((id) => ({
+      queryKey: ['team-schedule', String(id)],
+      queryFn: () => fetchTeamScheduleRaw(id),
+      enabled: Boolean(id),
+      staleTime: 5 * 60 * 1000,
+      refetchInterval: 10 * 60 * 1000,
+    })),
   });
 }

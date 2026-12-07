@@ -5,6 +5,7 @@ import { CalendarDays, ClipboardList, ListOrdered, ChevronRight } from 'lucide-r
 import { fetchFullTeamDetails } from '../api.js';
 import { useStandings } from '../hooks/useMatches.js';
 import FollowButton from '../components/alerts/FollowButton.jsx';
+import CalendarButton from '../components/CalendarButton.jsx';
 import { teamFromEspn } from '../seo/normalize.js';
 import { useDocumentHead } from '../hooks/useDocumentHead.js';
 import { paths, slugify } from '../routes.js';
@@ -39,6 +40,8 @@ export default function TeamPage({ onPlayerSelect }) {
   useDocumentHead(normalized);
 
   const schedule = useMemo(() => teamSchedule(data?.schedule?.events, id, { upcoming: 6, results: 6 }), [data, id]);
+  // Every upcoming fixture, for the calendar download.
+  const allFixtures = useMemo(() => teamSchedule(data?.schedule?.events, id, { upcoming: Infinity, results: 0 }).upcoming, [data, id]);
   const groups = useMemo(() => squadByPosition(data?.squad), [data]);
   const leaders = useMemo(() => seasonLeaders(data?.squad), [data]);
 
@@ -183,7 +186,10 @@ export default function TeamPage({ onPlayerSelect }) {
             </section>
 
             <section className="tp-section" aria-labelledby="tp-next">
-              <h2 id="tp-next" className="tp-h">{featured ? 'After that' : 'Next matches'}</h2>
+              <div className="tp-h-row">
+                <h2 id="tp-next" className="tp-h">{featured ? 'After that' : 'Next matches'}</h2>
+                <CalendarButton team={{ name: team.displayName || team.name }} matches={allFixtures} linkFor={matchLink} />
+              </div>
               {fixtures.length ? (
                 <ul className="tp-list">
                   {fixtures.map((m) => (

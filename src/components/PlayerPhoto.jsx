@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { fetchPlayerPhoto } from '../api';
 import { initials } from '../ui/playerCard.js';
+import './PlayerPhoto.css';
 
 /**
  * A player's photo: ESPN's when given, else Wikipedia's (looked up by name,
