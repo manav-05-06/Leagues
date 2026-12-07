@@ -1,0 +1,11 @@
+/* Player page: the player card, centred, as a page. */
+.pp { max-width: 560px; margin: 0 auto; padding: 24px 0 96px; display: flex; flex-direction: column; gap: 12px; color: var(--text); }
+.pp-crumb { font-size: 0.85rem; color: var(--text-3); }
+.pp-crumb a { color: var(--text-2); text-decoration: none; }
+.pp-crumb a:hover, .pp-crumb a:focus-visible { color: var(--text); text-decoration: underline; }
+.pp-card { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.pp-card.pc-empty { padding: 24px; display: flex; flex-direction: column; gap: 12px; }
+.pp-missing { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 1.8rem; text-transform: uppercase; }
+.pp-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.pp-row .pc-btn { display: inline-flex; align-items: center; text-decoration: none; }
+@media (max-width: 640px) { .pp { padding-top: 12px; } }

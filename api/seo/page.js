@@ -1,11 +1,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { buildHead, renderHeadTags, escapeHtml } from '../../src/seo/meta.js';
-import { matchFromSummary, teamFromEspn } from '../../src/seo/normalize.js';
+import { matchFromSummary, teamFromEspn, playerFromEspn } from '../../src/seo/normalize.js';
 import { fromUrlName, LEAGUE_SEO_DATA, COVERED_LEAGUES } from '../../src/seo/leagues.js';
 import { paths, slugify } from '../../src/routes.js';
 import { resolveSiteUrl, isValidEspnId } from '../../src/seo/site.js';
-import { siteLinksHtml, matchDetailsHtml, standingsTableHtml, staticPageHtml } from '../../src/seo/shell.js';
+import { siteLinksHtml, matchDetailsHtml, standingsTableHtml, staticPageHtml, leadersHtml, playerPageHtml, squadHtml } from '../../src/seo/shell.js';
+import { parseSiteLeaders } from '../../src/ui/leagueStats.js';
 
 const USER_AGENT = 'LeaguesMatchAnalytics/1.0 (Educational open analytics platform)';
 const memoryCache = new Map();
@@ -113,7 +114,7 @@ export default async function handler(req, res) {
   let pageData = null;
   let bodyHtml = '';
 
-  const badId = (kind === 'match' || kind === 'team') && !isValidEspnId(id);
+  const badId = (kind === 'match' || kind === 'team' || kind === 'player') && !isValidEspnId(id);
 
   try {
     if (badId) {
@@ -258,8 +259,33 @@ export default async function handler(req, res) {
           : '';
         const leagueInfo = LEAGUE_SEO_DATA[parsed.defaultLeague];
         const leagueLinkHtml = leagueInfo
-          ? `<p><a href="${paths.league(parsed.defaultLeague)}">${escapeHtml(leagueInfo.name)}</a> · <a href="${paths.table(parsed.defaultLeague)}">${escapeHtml(leagueInfo.name)} table</a></p>`
+          ? `<p><a href="${paths.league(parsed.defaultLeague)}">${escapeHtml(leagueInfo.name)}</a> · <a href="${paths.table(parsed.defaultLeague)}">${escapeHtml(leagueInfo.name)} table</a> · <a href="${paths.stats(parsed.defaultLeague)}">${escapeHtml(leagueInfo.name)} top scorers</a></p>`
           : '';
+        // The squad, each player linked to their page (failure is tolerated).
+        let squadListHtml = '';
+        if (defaultLeagueSlug && defaultLeagueSlug !== 'all') {
+          try {
+            const roster = await fetchWithRetry(
+              `https://site.api.espn.com/apis/site/v2/sports/soccer/${defaultLeagueSlug}/teams/${id}/roster`,
+              {},
+              3000,
+              1
+            );
+            const raw = Array.isArray(roster?.athletes) ? roster.athletes : [];
+            const list = raw[0]?.items ? raw.flatMap((g) => g.items || []) : raw;
+            const squad = list
+              .filter((a) => a?.id && (a.displayName || a.fullName))
+              .map((a) => ({
+                id: String(a.id),
+                name: a.displayName || a.fullName,
+                jersey: a.jersey != null ? String(a.jersey) : '',
+                pos: (String(a.position?.abbreviation || 'M').toUpperCase().match(/^[GDMF]/) || ['M'])[0],
+              }));
+            squadListHtml = squadHtml(squad, parsed.name);
+          } catch {
+            squadListHtml = '';
+          }
+        }
         const last5Html = parsed.last5 && parsed.last5.length > 0
           ? `<h2>Recent results</h2><ul>${parsed.last5.map((m) => `<li><a href="${paths.match({ id: m.id, home: m.home, away: m.away })}">${m.outcome} ${escapeHtml(m.score)} v ${escapeHtml(m.opponent)}</a>${m.date ? ` · ${escapeHtml(fmtDay(m.date))}` : ''}</li>`).join('')}</ul>`
           : '';
@@ -271,6 +297,7 @@ export default async function handler(req, res) {
   ${nextHtml}
   ${last5Html}
   ${fixturesHtml}
+  ${squadListHtml}
   ${leagueLinkHtml}
   ${siteLinksHtml()}
 </main>`;
@@ -396,6 +423,73 @@ export default async function handler(req, res) {
   <p><a href="${paths.league(espnSlug)}">${escapeHtml(leagueInfo.name)} scores and fixtures</a></p>
   ${siteLinksHtml()}
 </main>`;
+      }
+    } else if (kind === 'stats') {
+      const espnSlug = fromUrlName(name) || (LEAGUE_SEO_DATA[name] ? name : null);
+      if (espnSlug && !fromUrlName(name)) {
+        res.setHeader('Location', paths.stats(espnSlug));
+        return res.status(301).end();
+      }
+      if (!espnSlug) {
+        statusCode = 404;
+        cacheControl = 'public, s-maxage=300';
+        pageData = { kind: 'notfound' };
+        bodyHtml = `<main class="seo-shell"><nav><a href="/">Matchday Arena</a></nav><h1>Competition not found</h1><p><a href="/">Return to Home</a></p>${siteLinksHtml()}</main>`;
+      } else {
+        const leagueInfo = LEAGUE_SEO_DATA[espnSlug];
+        cacheControl = 'public, s-maxage=3600, stale-while-revalidate=86400';
+        let leaders = null;
+        try {
+          const seasonQs = /^\d{4}$/.test(String(querySeason || '')) ? `?season=${querySeason}` : '';
+          const json = await fetchWithRetry(
+            `https://site.api.espn.com/apis/site/v2/sports/soccer/${espnSlug}/statistics${seasonQs}`,
+            {},
+            3000,
+            1
+          );
+          leaders = json?.notFound ? null : parseSiteLeaders(json);
+        } catch {
+          leaders = null;
+        }
+        const first = leaders?.goals?.[0];
+        pageData = {
+          kind: 'stats',
+          espnSlug,
+          name: leagueInfo?.name,
+          season: querySeason,
+          leader: first ? { name: first.name, value: first.value } : null,
+        };
+        bodyHtml = `<main class="seo-shell">
+  <nav><a href="/">Matchday Arena</a> › <a href="${paths.league(espnSlug)}">${escapeHtml(leagueInfo.name)}</a></nav>
+  <h1>${escapeHtml(leagueInfo.name)} top scorers and stats</h1>
+  <p>Top scorers, assists and goal contributions in the ${escapeHtml(leagueInfo.name)} this season, plus shots on target, saves, cards and team stats. Open a player for their season numbers.</p>
+  ${leaders ? leadersHtml(leaders, leagueInfo.name) : ''}
+  <p><a href="${paths.table(espnSlug)}">${escapeHtml(leagueInfo.name)} table</a> · <a href="${paths.league(espnSlug)}">${escapeHtml(leagueInfo.name)} scores and fixtures</a></p>
+  ${siteLinksHtml()}
+</main>`;
+      }
+    } else if (kind === 'player') {
+      const json = await fetchWithRetry(
+        `https://site.api.espn.com/apis/common/v3/sports/soccer/all/athletes/${id}`,
+        {},
+        3000,
+        1
+      );
+      const parsed = json && !json.notFound ? playerFromEspn(json) : null;
+      if (!parsed?.name) {
+        statusCode = 404;
+        cacheControl = 'public, s-maxage=300';
+        pageData = { kind: 'notfound' };
+        bodyHtml = `<main class="seo-shell"><nav><a href="/">Matchday Arena</a></nav><h1>Player not found</h1><p><a href="/players">Search players</a></p>${siteLinksHtml()}</main>`;
+      } else {
+        const canonicalSlug = slugify(parsed.name);
+        if (canonicalSlug && slug !== canonicalSlug) {
+          res.setHeader('Location', paths.player(parsed));
+          return res.status(301).end();
+        }
+        pageData = parsed;
+        cacheControl = 'public, s-maxage=21600, stale-while-revalidate=86400';
+        bodyHtml = playerPageHtml(parsed);
       }
     } else if (kind === 'static') {
       pageData = { kind: 'static', page: staticPage };

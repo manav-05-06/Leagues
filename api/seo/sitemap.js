@@ -2,6 +2,7 @@ import { LEAGUE_SEO_DATA, COVERED_LEAGUES, TEAM_SITEMAP_LEAGUES } from '../../sr
 import { paths, slugify } from '../../src/routes.js';
 import { isIndexable } from '../../src/seo/meta.js';
 import { resolveSiteUrl } from '../../src/seo/site.js';
+import { parseSiteLeaders } from '../../src/ui/leagueStats.js';
 
 const USER_AGENT = 'LeaguesMatchAnalytics/1.0 (Educational open analytics platform)';
 
@@ -40,6 +41,7 @@ export default async function handler(req, res) {
       const sitemaps = [
         `${siteUrl}/sitemaps/pages.xml`,
         `${siteUrl}/sitemaps/teams.xml`,
+        `${siteUrl}/sitemaps/players.xml`,
         ...months.map((m) => `${siteUrl}/sitemaps/matches-${m}.xml`),
       ];
 
@@ -64,6 +66,7 @@ ${sitemaps
       Object.keys(LEAGUE_SEO_DATA).forEach((espnSlug) => {
         urls.push(`${siteUrl}${paths.league(espnSlug)}`);
         urls.push(`${siteUrl}${paths.table(espnSlug)}`);
+        urls.push(`${siteUrl}${paths.stats(espnSlug)}`);
       });
 
       xml = `<?xml version="1.0" encoding="UTF-8"?>
@@ -73,6 +76,40 @@ ${urls
     (loc) => `  <url>
     <loc>${escapeXml(loc)}</loc>
     <changefreq>daily</changefreq>
+  </url>`
+  )
+  .join('\n')}
+</urlset>`;
+    } else if (file === 'players.xml') {
+      // Players people search for: every top scorer and assister in the main leagues.
+      const lists = await Promise.all(TEAM_SITEMAP_LEAGUES.map(async (slug) => {
+        try {
+          const res = await fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/${slug}/statistics`, {
+            headers: { 'User-Agent': USER_AGENT },
+            signal: AbortSignal.timeout(5000),
+          });
+          if (!res.ok) return [];
+          const { goals, assists } = parseSiteLeaders(await res.json());
+          return [...goals, ...assists];
+        } catch {
+          return [];
+        }
+      }));
+      const seen = new Set();
+      const playerUrls = [];
+      lists.flat().forEach((p) => {
+        if (!p?.id || !p.name || seen.has(p.id)) return;
+        seen.add(p.id);
+        playerUrls.push(`${siteUrl}${paths.player(p)}`);
+      });
+      cacheHeader = 'public, s-maxage=86400, stale-while-revalidate=604800';
+      xml = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${playerUrls
+  .map(
+    (loc) => `  <url>
+    <loc>${escapeXml(loc)}</loc>
+    <changefreq>weekly</changefreq>
   </url>`
   )
   .join('\n')}
