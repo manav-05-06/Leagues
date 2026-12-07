@@ -49,6 +49,10 @@ export function teamMatch(event, teamId) {
     id: String(event.id),
     date: event.date || event.competitions?.[0]?.date || null,
     competition: event.league?.abbreviation || event.league?.shortName || event.league?.name || '',
+    league: event.league?.name || event.league?.shortName || event.league?.abbreviation || '',
+    venue: event.competitions?.[0]?.venue?.fullName || '',
+    // ESPN sets this false while a kick-off time is still to be confirmed.
+    timeValid: (event.timeValid ?? event.competitions?.[0]?.timeValid) !== false,
     state: finished ? 'post' : state,
     postponed: !finished && state === 'post',
     detail: status.shortDetail || '',

@@ -86,3 +86,46 @@ test('perGame: two decimals, blank without appearances', () => {
   assert.equal(perGame(12, 14), '0.86');
   assert.equal(perGame(3, 0), '');
 });
+
+test('teamLeaders: attack, defence, clean sheets and form', async () => {
+  const { teamLeaders } = await import('./leagueStats.js');
+  const entry = (id, name, played, gf, ga, form = '') => ({
+    team: { id, name, logo: `${id}.png` },
+    stats: { played: String(played), goalsFor: String(gf), goalsAgainst: String(ga), form },
+  });
+  const entries = [
+    entry('1', 'Reds', 3, 7, 1),
+    entry('2', 'Blues', 3, 3, 0),
+    entry('3', 'Greens', 3, 1, 10),
+    entry('4', 'Not started', 0, 0, 0),
+  ];
+  const m = (day, home, away, h, a) => ({
+    status: 'finished', kickoff: `2026-09-0${day}T15:00Z`, homeTeamId: home, awayTeamId: away, score: { home: String(h), away: String(a) },
+  });
+  const matches = [
+    m(1, '1', '3', 4, 0),
+    m(2, '2', '3', 2, 0),
+    m(3, '1', '2', 0, 0),
+    m(4, '3', '1', 1, 3),
+    m(5, '2', '3', 1, 0),
+    { status: 'upcoming', kickoff: '2026-09-09T15:00Z', homeTeamId: '1', awayTeamId: '2', score: null },
+  ];
+  const t = teamLeaders(entries, matches);
+
+  assert.deepEqual(t.attack.map((r) => [r.name, r.value]), [['Reds', 7], ['Blues', 3], ['Greens', 1]]);
+  assert.equal(t.attack[0].detail, '2.33 a game');
+  assert.deepEqual(t.defence.map((r) => [r.name, r.value]), [['Blues', 0], ['Reds', 1], ['Greens', 10]]);
+  assert.deepEqual(t.cleanSheets.map((r) => [r.name, r.value, r.detail]), [['Blues', 3, 'in 3 games'], ['Reds', 2, 'in 3 games']]);
+  assert.deepEqual(t.form.map((r) => [r.name, r.value, r.results.join('')]), [['Blues', 7, 'WDW'], ['Reds', 7, 'WDW'], ['Greens', 0, 'LLLL']]);
+  assert.equal(t.form[0].rank, 1);
+  assert.equal(t.form[1].rank, 1);
+});
+
+test('teamLeaders: form falls back to the table when there are no matches', async () => {
+  const { teamLeaders } = await import('./leagueStats.js');
+  const t = teamLeaders([{ team: { id: '1', name: 'Reds' }, stats: { played: '5', goalsFor: '5', goalsAgainst: '2', form: 'WLDWW' } }], []);
+  // Newest first in ESPN's string: shown oldest first.
+  assert.deepEqual(t.form[0].results, ['W', 'W', 'D', 'L', 'W']);
+  assert.equal(t.form[0].value, 10);
+  assert.deepEqual(t.cleanSheets, []);
+});
