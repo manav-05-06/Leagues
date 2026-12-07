@@ -1,10 +1,12 @@
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
+import { ArrowLeftRight } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { usePlayerProfile } from '../hooks/useMatches';
 import { fetchPlayerPhoto } from '../api';
 import { playerCard, birthYear, initials } from '../ui/playerCard.js';
 import { paths } from '../routes.js';
+import { playerParam } from '../ui/playerCompare.js';
 import Modal from './Modal';
 import './PlayerProfileModal.css';
 
@@ -38,12 +40,14 @@ export default function PlayerProfileModal({ playerId, teamId, leagueSlug, seaso
           <button type="button" className="pc-btn" onClick={() => refetch()}>Try again</button>
         </div>
       )}
-      {!isLoading && card && <PlayerCard card={card} year={birthYear(data?.profile)} onClose={onClose} />}
+      {!isLoading && card && <PlayerCard card={card} year={birthYear(data?.profile)} leagueSlug={leagueSlug} onClose={onClose} />}
     </Modal>
   );
 }
 
-function PlayerCard({ card, year, onClose }) {
+function PlayerCard({ card, year, leagueSlug, onClose }) {
+  const { pathname } = useLocation();
+  const compareTo = paths.compare(playerParam({ id: card.id, teamId: card.team?.id, leagueSlug }));
   const [espnFailed, setEspnFailed] = useState(false);
   const [wikiFailed, setWikiFailed] = useState(false);
   const needWiki = !card.photo || espnFailed;
@@ -125,6 +129,12 @@ function PlayerCard({ card, year, onClose }) {
           <p className="pc-note">No stats from ESPN for this season yet.</p>
         )}
       </section>
+
+      {pathname !== '/players/compare' && card.id && (
+        <Link className="pc-compare" to={compareTo} onClick={onClose}>
+          <ArrowLeftRight size={16} aria-hidden="true" /> Compare with another player
+        </Link>
+      )}
     </article>
   );
 }

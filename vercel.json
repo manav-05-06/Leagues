@@ -20,6 +20,7 @@
     { "source": "/about", "destination": "/api/seo/page?kind=static&page=about" },
     { "source": "/live", "destination": "/api/seo/page?kind=static&page=live" },
     { "source": "/players", "destination": "/api/seo/page?kind=static&page=players" },
+    { "source": "/players/compare", "destination": "/api/seo/page?kind=static&page=compare" },
     { "source": "/saved", "destination": "/api/seo/page?kind=static&page=saved" },
     { "source": "/((?!api/|assets/).*)", "destination": "/api/seo/page?kind=notfound" }
   ]

@@ -7,6 +7,7 @@ import BottomTabs from "./components/layout/BottomTabs";
 import MatchList from "./components/MatchList";
 import StatusFilter from "./components/matches/StatusFilter.jsx";
 import FeaturedMatch from "./components/matches/FeaturedMatch.jsx";
+import MyTeams from "./components/home/MyTeams.jsx";
 import EmptyDay from "./components/matches/EmptyDay.jsx";
 import { pickFeatured } from "./ui/matchFormat.js";
 import LeagueChips from "./components/layout/LeagueChips.jsx";
@@ -35,6 +36,7 @@ const ReplayPage = lazy(() => import("./components/replay/ReplayPage"));
 const TacticsBoard = lazy(() => import("./components/tactics/TacticsBoard"));
 const TeamPage = lazy(() => import("./pages/TeamPage"));
 const AboutPage = lazy(() => import("./pages/AboutPage"));
+const ComparePage = lazy(() => import("./pages/ComparePage"));
 function MatchesLayout({
   matches,
   loading,
@@ -267,6 +269,9 @@ function MatchesLayout({
           </div>
         </div>
       )}
+
+      {/* Followed teams, before the day's matches (not affected by the status filter) */}
+      {selectedLeague === 'all' && <MyTeams />}
 
       {/* Segmented Status Filter (G5) */}
       <StatusFilter
@@ -690,6 +695,7 @@ function App() {
           <Route path="/team/:id/:slug" element={<TeamPage onPlayerSelect={setSelectedPlayer} />} />
           <Route path="/live" element={<LiveRoute />} />
           <Route path="/players" element={<PlayersRoute onPlayerSelect={setSelectedPlayer} />} />
+          <Route path="/players/compare" element={<ComparePage onPlayerSelect={setSelectedPlayer} />} />
           <Route
             path="/saved"
             element={

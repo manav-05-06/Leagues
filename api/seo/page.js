@@ -377,6 +377,7 @@ export default async function handler(req, res) {
         about: 'About Matchday Arena',
         live: 'Live football scores',
         players: 'Search football players',
+        compare: 'Compare football players',
         saved: 'Saved matches',
       };
       const title = titles[staticPage] || 'Matchday Arena';

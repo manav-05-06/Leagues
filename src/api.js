@@ -856,6 +856,30 @@ export async function fetchMatchLineups(eventId) {
  * team itself plus every competition's events (the league slug comes from them).
  */
 export async function fetchFullTeamDetails(teamId) {
+  const sched = await fetchTeamScheduleRaw(teamId);
+  if (!sched) return null;
+  const { team: t, results, fixtures } = sched;
+  const leagueSlug = teamLeagueSlug(results, fixtures);
+
+  const squad = await fetchTeamSquad(leagueSlug, teamId).catch(() => []);
+  const rawTeam = {
+    ...t,
+    logos: t.logo ? [{ href: t.logo }] : [],
+    defaultLeague: { slug: leagueSlug },
+  };
+  return {
+    team: rawTeam,
+    leagueSlug,
+    schedule: { events: [...results, ...fixtures] },
+    squad,
+  };
+}
+
+/**
+ * A team's results and fixtures (every competition), without the squad.
+ * @returns {{ team, results: event[], fixtures: event[] } | null} null for an unknown team
+ */
+export async function fetchTeamScheduleRaw(teamId) {
   if (!teamId) return null;
   const base = `https://site.api.espn.com/apis/site/v2/sports/soccer/all/teams/${teamId}/schedule`;
   const getJson = async (url) => {
@@ -867,20 +891,7 @@ export async function fetchFullTeamDetails(teamId) {
   const [sched, fix] = await Promise.all([getJson(base), getJson(`${base}?fixture=true`).catch(() => ({ events: [] }))]);
   const t = sched?.team || fix?.team;
   if (!t?.id) return null;
-
-  const leagueSlug = teamLeagueSlug(sched?.events, fix?.events);
-  const squad = await fetchTeamSquad(leagueSlug, teamId).catch(() => []);
-  const rawTeam = {
-    ...t,
-    logos: t.logo ? [{ href: t.logo }] : [],
-    defaultLeague: { slug: leagueSlug },
-  };
-  return {
-    team: rawTeam,
-    leagueSlug,
-    schedule: { events: [...(sched?.events || []), ...(fix?.events || [])] },
-    squad,
-  };
+  return { team: t, results: sched?.events || [], fixtures: fix?.events || [] };
 }
 
 /** The team's main competition: the most common league in its schedule, ignoring friendlies. */

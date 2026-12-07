@@ -4,8 +4,8 @@ import { matchStats, homeShare, topPerformer, sentenceCase, leaderValue } from '
 import { playerRatings, substitutions, minuteNumber, ratingBand } from '../../ui/playerRatings.js';
 import { BallIcon, CardIcon } from './MatchIcons';
 import PlayerRatings, { Substitutions } from './PlayerRatings';
-import { FormGuide, MatchFacts, Lineups } from './MatchExtras';
-import { recentForm, matchFacts, lineups as buildLineups } from '../../ui/matchInfo.js';
+import { FormGuide, MatchFacts, Lineups, HeadToHead } from './MatchExtras';
+import { recentForm, matchFacts, headToHead, lineups as buildLineups } from '../../ui/matchInfo.js';
 import { commentaryPlays, ratingEvents, momentum } from '../../ui/commentary.js';
 import Momentum from './Momentum';
 
@@ -68,7 +68,7 @@ export default function MatchOverview({ summary, match, home, away, moments, kit
       estimated: true,
     };
   }, [isFinished, moments, summary, home, away, match.score, ratings]);
-  const meetings = (summary?.seasonseries?.[0]?.events || []).slice(0, 5);
+  const h2h = useMemo(() => headToHead(summary?.seasonseries, home.id, away.id), [summary, home.id, away.id]);
   const leaders = summary?.leaders || [];
 
   const player = (p, teamId) => {
@@ -81,7 +81,7 @@ export default function MatchOverview({ summary, match, home, away, moments, kit
     );
   };
 
-  const hasAnything = moments.length || stats.key.length || top || meetings.length || leaders.length || hasRatings || subs.length || hasLineups || hasForm;
+  const hasAnything = moments.length || stats.key.length || top || h2h || leaders.length || hasRatings || subs.length || hasLineups || hasForm;
 
   return (
     <div className="mc-overview" style={{ '--home': kits.home, '--away': kits.away }}>
@@ -162,26 +162,7 @@ export default function MatchOverview({ summary, match, home, away, moments, kit
 
         <FormGuide form={form} home={home} away={away} />
 
-        {meetings.length > 0 && (
-          <section className="mc-section" aria-labelledby="mc-h2h">
-            <h3 id="mc-h2h" className="mc-h">Last meetings</h3>
-            <ul className="mc-h2h">
-              {meetings.map((ev) => {
-                const h = ev.competitors?.find((c) => c.homeAway === 'home');
-                const a = ev.competitors?.find((c) => c.homeAway === 'away');
-                const date = ev.date ? new Date(ev.date).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '';
-                return (
-                  <li key={ev.id} className="mc-h2h-row">
-                    <span className="mc-h2h-date">{date}</span>
-                    <span className={`mc-h2h-team is-home ${h?.winner ? 'is-win' : ''}`}>{h?.team?.abbreviation || h?.team?.displayName}</span>
-                    <span className="mc-h2h-score">{h?.score ?? '–'}–{a?.score ?? '–'}</span>
-                    <span className={`mc-h2h-team ${a?.winner ? 'is-win' : ''}`}>{a?.team?.abbreviation || a?.team?.displayName}</span>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        )}
+        {h2h && <HeadToHead h2h={h2h} home={home} away={away} kits={kits} />}
 
       </div>
 
