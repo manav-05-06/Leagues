@@ -6,6 +6,7 @@ import { useAppStore } from '../store.js';
 import { useDayMatches } from './useMatches.js';
 import { getTodayDateKey } from '../api.js';
 import { matchAlerts, needsFastPoll } from '../ui/alerts.js';
+import { onServiceWorkerMessage, showSystemNotification } from '../pwa.js';
 
 const FIRED_KEY = 'matchday-alerts-fired';
 const FAST_MS = 30 * 1000;
@@ -51,6 +52,15 @@ export function useMatchAlerts() {
     },
   });
 
+  // A notification click (from the service worker or the page) opens the match here.
+  useEffect(() => {
+    const open = (url) => { if (typeof url === 'string' && url.startsWith('/')) navigate(url); };
+    const off = onServiceWorkerMessage((msg) => { if (msg.type === 'open-url') open(msg.url); });
+    const onEvent = (e) => open(e.detail);
+    window.addEventListener('matchday:open-url', onEvent);
+    return () => { off(); window.removeEventListener('matchday:open-url', onEvent); };
+  }, [navigate]);
+
   const prev = useRef(null);
   const fired = useRef(null);
   if (!fired.current) fired.current = loadFired();
@@ -72,17 +82,13 @@ export function useMatchAlerts() {
 
 const ICON = { goals: '⚽', redCards: '🟥', kickoff: '▶', soon: '⏱', fullTime: '🏁' };
 
-function deliver(alert, navigate) {
-  const open = () => navigate(`/match/${alert.matchId}`);
+async function deliver(alert, navigate) {
+  const url = `/match/${alert.matchId}`;
+  const open = () => navigate(url);
   const hidden = typeof document !== 'undefined' && document.visibilityState !== 'visible';
   if (hidden && notificationPermission() === 'granted') {
-    try {
-      const n = new Notification(alert.title, { body: alert.body, tag: alert.key });
-      n.onclick = () => { window.focus(); open(); n.close(); };
-      return;
-    } catch {
-      // Some mobile browsers only allow notifications from a service worker: fall back to a toast.
-    }
+    // Through the service worker when installed (Android needs that), else the page API.
+    if (await showSystemNotification(alert.title, { body: alert.body, tag: alert.key, url })) return;
   }
   toast((t) => (
     <button

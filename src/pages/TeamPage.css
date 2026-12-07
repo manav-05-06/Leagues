@@ -1,6 +1,7 @@
 /* Team page, Terrace style (matches the match popup and player card). */
 
 .tp {
+  --kit: var(--surface-2);
   max-width: var(--page-max);
   margin: 0 auto;
   padding: 24px 16px 96px;
@@ -20,7 +21,9 @@
   align-items: center;
   gap: 16px 20px;
   padding: 24px;
-  background: var(--surface);
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.025) 0 40px, transparent 40px 80px),
+    var(--surface);
   border: 1px solid var(--line);
   border-radius: 8px;
 }
@@ -253,7 +256,9 @@
   flex-direction: column;
   gap: 12px;
   padding: 16px 20px;
-  background: var(--surface);
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--kit) 35%, transparent), transparent 60%),
+    var(--surface);
   border: 1px solid var(--line);
   border-radius: 8px;
   color: var(--text);

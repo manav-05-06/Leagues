@@ -10,6 +10,7 @@ import { useDocumentHead } from '../hooks/useDocumentHead.js';
 import { paths, slugify } from '../routes.js';
 import { useAppStore } from '../store.js';
 import { teamSchedule, squadByPosition, seasonLeaders, standingSlice, formSummary, kickoffText } from '../ui/teamPage.js';
+import { kitBackground } from '../ui/kitColors.js';
 import './TeamPage.css';
 
 const OUTCOME = { W: 'Win', D: 'Draw', L: 'Loss' };
@@ -92,6 +93,7 @@ export default function TeamPage({ onPlayerSelect }) {
 
   const team = data.team;
   const logo = team.logos?.[0]?.href || team.logo;
+  const kit = kitBackground(team.color);
   const leagueSlug = data.leagueSlug;
   const squadCount = groups.reduce((n, g) => n + g.players.length, 0);
 
@@ -111,7 +113,7 @@ export default function TeamPage({ onPlayerSelect }) {
   const teamRef = { id: team.id, name: team.displayName, logo };
 
   return (
-    <div className="tp">
+    <div className="tp" style={{ '--kit': kit }}>
       <header className="tp-head">
         <div className="tp-crest">
           {logo ? <img src={logo} alt="" width="80" height="80" /> : <span aria-hidden="true">{team.abbreviation}</span>}

@@ -27,6 +27,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { fromUrlName, LEAGUE_SEO_DATA } from './seo/leagues.js';
 import { ALL_LEAGUES } from './constants/leagues.js';
 import { useDocumentHead } from './hooks/useDocumentHead.js';
+import OfflineBar from './components/OfflineBar.jsx';
 
 const MatchDetailModal = lazy(() => import("./components/MatchDetailModal"));
 const PlayerProfileModal = lazy(() => import("./components/PlayerProfileModal"));
@@ -396,7 +397,7 @@ function LeagueMatchesRoute(props) {
 }
 
 // 3. League Table Route (/league/:leagueName/table)
-function LeagueTableRoute() {
+function LeagueTableRoute({ onPlayerSelect }) {
   const { leagueName } = useParams();
   const [searchParams] = useSearchParams();
   const setSelectedLeague = useAppStore((s) => s.setSelectedLeague);
@@ -434,7 +435,7 @@ function LeagueTableRoute() {
 
   return (
     <div className="content-layout">
-      <LeagueTable />
+      <LeagueTable onPlayerSelect={onPlayerSelect} />
     </div>
   );
 }
@@ -662,10 +663,11 @@ function App() {
       <TopBar liveCount={liveMatchesCount} />
 
       <main className="main-content">
+        <OfflineBar />
         <Routes>
           <Route path="/" element={<HomeRoute {...commonProps} />} />
           <Route path="/league/:leagueName" element={<LeagueMatchesRoute {...commonProps} />} />
-          <Route path="/league/:leagueName/table" element={<LeagueTableRoute />} />
+          <Route path="/league/:leagueName/table" element={<LeagueTableRoute onPlayerSelect={setSelectedPlayer} />} />
           <Route
             path="/match/:id"
             element={
