@@ -28,6 +28,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { fromUrlName, LEAGUE_SEO_DATA } from './seo/leagues.js';
 import { ALL_LEAGUES } from './constants/leagues.js';
 import { useDocumentHead } from './hooks/useDocumentHead.js';
+import { paths } from './routes.js';
 import OfflineBar from './components/OfflineBar.jsx';
 
 const MatchDetailModal = lazy(() => import("./components/MatchDetailModal"));
@@ -37,6 +38,7 @@ const TacticsBoard = lazy(() => import("./components/tactics/TacticsBoard"));
 const TeamPage = lazy(() => import("./pages/TeamPage"));
 const AboutPage = lazy(() => import("./pages/AboutPage"));
 const ComparePage = lazy(() => import("./pages/ComparePage"));
+const PlayerPage = lazy(() => import("./pages/PlayerPage"));
 function MatchesLayout({
   matches,
   loading,
@@ -402,9 +404,10 @@ function LeagueMatchesRoute(props) {
 }
 
 // 3. League Table Route (/league/:leagueName/table)
-function LeagueTableRoute({ onPlayerSelect }) {
+function LeagueTableRoute({ onPlayerSelect, view = 'table' }) {
   const { leagueName } = useParams();
   const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
   const setSelectedLeague = useAppStore((s) => s.setSelectedLeague);
   const setSelectedSeason = useAppStore((s) => s.setSelectedSeason);
   const setActiveTab = useAppStore((s) => s.setActiveTab);
@@ -423,10 +426,17 @@ function LeagueTableRoute({ onPlayerSelect }) {
     }
   }, [espnSlug, searchParams, setSelectedLeague, setSelectedSeason, setActiveTab]);
 
+  // Old links: /league/x/table?view=stats now lives at /league/x/stats.
+  useEffect(() => {
+    if (espnSlug && view === 'table' && searchParams.get('view') === 'stats') {
+      navigate(paths.stats(espnSlug), { replace: true });
+    }
+  }, [espnSlug, view, searchParams, navigate]);
+
   useDocumentHead(
     espnSlug
       ? {
-          kind: 'table',
+          kind: view === 'stats' ? 'stats' : 'table',
           espnSlug,
           name: LEAGUE_SEO_DATA[espnSlug]?.name,
           season: selectedSeason,
@@ -440,7 +450,7 @@ function LeagueTableRoute({ onPlayerSelect }) {
 
   return (
     <div className="content-layout">
-      <LeagueTable onPlayerSelect={onPlayerSelect} />
+      <LeagueTable view={view} onPlayerSelect={onPlayerSelect} />
     </div>
   );
 }
@@ -673,6 +683,9 @@ function App() {
           <Route path="/" element={<HomeRoute {...commonProps} />} />
           <Route path="/league/:leagueName" element={<LeagueMatchesRoute {...commonProps} />} />
           <Route path="/league/:leagueName/table" element={<LeagueTableRoute onPlayerSelect={setSelectedPlayer} />} />
+          <Route path="/league/:leagueName/stats" element={<LeagueTableRoute view="stats" onPlayerSelect={setSelectedPlayer} />} />
+          <Route path="/player/:id" element={<PlayerPage />} />
+          <Route path="/player/:id/:slug" element={<PlayerPage />} />
           <Route
             path="/match/:id"
             element={

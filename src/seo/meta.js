@@ -34,8 +34,13 @@ export function isIndexable(page) {
     return !page.hasDateQuery;
   }
 
-  if (page.kind === 'league' || page.kind === 'table') {
+  if (page.kind === 'league' || page.kind === 'table' || page.kind === 'stats') {
     return true;
+  }
+
+  // A player page needs a name and a club to be worth a search result.
+  if (page.kind === 'player') {
+    return Boolean(page.id && page.name && page.team?.id);
   }
 
   if (page.kind === 'team') {
@@ -317,6 +322,68 @@ export function buildHead(page, siteUrl = resolveSiteUrl()) {
         { '@type': 'ListItem', position: 3, name: 'Table', item: `${base}${canonicalPath}` },
       ],
     });
+  } else if (page.kind === 'stats') {
+    const slug = page.espnSlug;
+    const leagueName = page.name || LEAGUE_SEO_DATA[slug]?.name || 'League';
+    const season = getSeasonLabel(page.season, slug);
+
+    canonicalPath = paths.stats(slug);
+    ogTitle = `${leagueName} top scorers and stats ${season}`;
+    title = `${ogTitle} | ${brand}`;
+    description = page.leader
+      ? `${page.leader.name} leads the ${leagueName} ${season} scoring charts with ${page.leader.value} goals. Top scorers, assists, goals plus assists, shots on target, saves and cards, plus team stats.`
+      : `${leagueName} ${season} top scorers, assists and goal contributions, plus shots on target, saves, cards and team stats: most goals, best defence, clean sheets and form.`;
+    imagePath = `${base}/og/league/${toUrlName(slug)}.png`;
+    imageAlt = `${leagueName} top scorers`;
+
+    jsonLd.push({
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Home', item: `${base}/` },
+        { '@type': 'ListItem', position: 2, name: leagueName, item: `${base}${paths.league(slug)}` },
+        { '@type': 'ListItem', position: 3, name: 'Stats', item: `${base}${canonicalPath}` },
+      ],
+    });
+  } else if (page.kind === 'player') {
+    const { name, team, position, stats = {}, statsLabel, age, nationality, photo, birthDate } = page;
+    canonicalPath = paths.player(page);
+    const label = statsLabel || 'Season';
+    ogTitle = `${name}: ${label} stats, goals and assists`;
+    title = `${ogTitle} | ${brand}`;
+
+    const who = [position, team?.name].filter(Boolean).join(', ');
+    const bits = [];
+    if (stats.goals != null) bits.push(`${stats.goals} ${stats.goals === 1 ? 'goal' : 'goals'}`);
+    if (stats.assists != null) bits.push(`${stats.assists} ${stats.assists === 1 ? 'assist' : 'assists'}`);
+    const apps = stats.apps != null ? ` in ${stats.apps} ${stats.apps === 1 ? 'appearance' : 'appearances'}` : '';
+    const shots = stats.shots != null ? `, ${stats.shots} shots` : '';
+    const facts = [age != null ? `Age ${age}` : '', nationality].filter(Boolean).join(', ');
+    description = [
+      `${name}${who ? ` (${who})` : ''}.`,
+      bits.length ? `${label}: ${bits.join(' and ')}${apps}${shots}.` : '',
+      facts ? `${facts}.` : '',
+      'Compare with any other player.',
+    ].filter(Boolean).join(' ');
+    imageAlt = name;
+
+    const person = {
+      '@context': 'https://schema.org',
+      '@type': 'Person',
+      name,
+      url: `${base}${canonicalPath}`,
+      jobTitle: position ? `Footballer (${position})` : 'Footballer',
+    };
+    if (photo) person.image = photo;
+    if (birthDate) person.birthDate = birthDate;
+    if (nationality) person.nationality = { '@type': 'Country', name: nationality };
+    if (team?.name) {
+      person.affiliation = { '@type': 'SportsTeam', name: team.name, sport: 'Soccer', url: `${base}${paths.team(team)}` };
+    }
+    const crumbs = [{ '@type': 'ListItem', position: 1, name: 'Home', item: `${base}/` }];
+    if (team?.id) crumbs.push({ '@type': 'ListItem', position: 2, name: team.name, item: `${base}${paths.team(team)}` });
+    crumbs.push({ '@type': 'ListItem', position: crumbs.length + 1, name, item: `${base}${canonicalPath}` });
+    jsonLd.push(person, { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: crumbs });
   } else if (page.kind === 'static') {
     if (page.page === 'tactics') {
       canonicalPath = paths.tactics();

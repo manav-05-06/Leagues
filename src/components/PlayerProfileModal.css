@@ -199,14 +199,15 @@
 .pc-btn:hover { border-color: var(--text-3); }
 .pc-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-/* Compare link under the stats */
+/* Compare and player page links under the stats */
+.pc-actions { display: flex; gap: 8px; margin: 0 20px 20px; }
 .pc-compare {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
+  flex: 1;
   min-height: 48px;
-  margin: 0 20px 20px;
   border: 1px solid var(--line);
   border-radius: var(--radius-m);
   color: var(--text);

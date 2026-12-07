@@ -29,7 +29,7 @@ const TOOLS = [
 export function siteLinksHtml() {
   const leagues = LEAGUE_ORDER.map((slug) => {
     const { name } = LEAGUE_SEO_DATA[slug];
-    return `<li><a href="${paths.league(slug)}">${e(name)} scores and fixtures</a> · <a href="${paths.table(slug)}">${e(name)} table</a></li>`;
+    return `<li><a href="${paths.league(slug)}">${e(name)} scores and fixtures</a> · <a href="${paths.table(slug)}">${e(name)} table</a> · <a href="${paths.stats(slug)}">${e(name)} top scorers</a></li>`;
   }).join('');
   const tools = TOOLS.map((t) => `<li><a href="${t.href}">${e(t.label)}</a></li>`).join('');
   return `<nav aria-label="Competitions and tools">
@@ -195,4 +195,88 @@ export function staticPageHtml(page) {
   ${p.text.map((t) => `<p>${e(t)}</p>`).join('\n  ')}
   ${siteLinksHtml()}
 </main>`;
+}
+
+/** Linked player name. */
+const playerLink = (p) => `<a href="${paths.player({ id: p.id, name: p.name })}">${e(p.name)}</a>`;
+const teamLink = (t) => (t?.id ? `<a href="${paths.team({ id: t.id, name: t.name })}">${e(t.name)}</a>` : e(t?.name || ''));
+
+/**
+ * Top scorers and assists for a league's stats page: two ranked tables,
+ * every player and club linked.
+ * @param leaders parseSiteLeaders() result
+ */
+export function leadersHtml(leaders, leagueName, top = 20) {
+  const table = (title, rows, unit) => {
+    if (!rows?.length) return '';
+    const body = rows.slice(0, top).map((r) => `<tr><td>${r.rank}</td><th scope="row">${playerLink(r)}</th><td>${teamLink(r.team)}</td><td>${r.apps || ''}</td><td>${r.value}</td></tr>`).join('');
+    return `<h2>${e(title)}</h2>
+<table><thead><tr><th scope="col">#</th><th scope="col">Player</th><th scope="col">Club</th><th scope="col">Apps</th><th scope="col">${e(unit)}</th></tr></thead><tbody>${body}</tbody></table>`;
+  };
+  const first = leaders?.goals?.[0];
+  const intro = first
+    ? `<p>${playerLink(first)} (${teamLink(first.team)}) leads the ${e(leagueName)} with ${first.value} ${first.value === 1 ? 'goal' : 'goals'}${first.apps ? ` in ${first.apps} appearances` : ''}.</p>`
+    : '';
+  return [
+    intro,
+    table('Top scorers', leaders?.goals, 'Goals'),
+    table('Most assists', leaders?.assists, 'Assists'),
+    table('Goals plus assists', leaders?.contributions?.slice(0, 10), 'G+A'),
+  ].filter(Boolean).join('\n');
+}
+
+/** A player's page: who they are, the season in numbers, and links onward. */
+export function playerPageHtml(p) {
+  const s = p.stats || {};
+  const label = p.statsLabel || 'This season';
+  const who = [p.position, p.team ? teamLink(p.team) : ''].filter(Boolean).join(' at ');
+  const facts = [
+    p.age != null ? `Age ${p.age}` : '',
+    p.nationality ? e(p.nationality) : '',
+    p.jersey ? `Shirt number ${e(p.jersey)}` : '',
+  ].filter(Boolean).join(' · ');
+  const rows = [
+    ['Appearances', s.apps],
+    ['Goals', s.goals],
+    ['Assists', s.assists],
+    ['Goals a game', s.goals != null && s.apps ? (s.goals / s.apps).toFixed(2) : null],
+    ['Shots', s.shots],
+    ['Saves', s.saves],
+    ['Goals conceded', s.conceded],
+  ].filter(([, v]) => v != null);
+  const statsHtml = rows.length
+    ? `<h2>${e(label)} stats</h2><table><tbody>${rows.map(([k, v]) => `<tr><th scope="row">${k}</th><td>${v}</td></tr>`).join('')}</tbody></table>`
+    : '';
+  const sentence = s.goals != null && s.apps != null
+    ? `<p>${e(p.name)} has ${s.goals} ${s.goals === 1 ? 'goal' : 'goals'} and ${s.assists ?? 0} ${s.assists === 1 ? 'assist' : 'assists'} in ${s.apps} ${s.apps === 1 ? 'appearance' : 'appearances'} (${e(label)}).</p>`
+    : '';
+  const links = [
+    p.team ? `<a href="${paths.team(p.team)}">${e(p.team.name)} fixtures, results and squad</a>` : '',
+    `<a href="${paths.compare(p.id)}">Compare ${e(p.name)} with another player</a>`,
+  ].filter(Boolean).join(' · ');
+  return `<main class="seo-shell">
+  <nav><a href="/">Matchday Arena</a>${p.team ? ` › ${teamLink(p.team)}` : ''}</nav>
+  <h1>${e(p.name)}</h1>
+  ${who ? `<p>${who}</p>` : ''}
+  ${facts ? `<p>${facts}</p>` : ''}
+  ${sentence}
+  ${statsHtml}
+  <p>${links}</p>
+  ${siteLinksHtml()}
+</main>`;
+}
+
+/**
+ * A club's squad with links to each player's page.
+ * @param squad [{ id, name, pos ('G'|'D'|'M'|'F'), jersey }]
+ */
+export function squadHtml(squad, teamName) {
+  if (!squad?.length) return '';
+  const groups = [['G', 'Goalkeepers'], ['D', 'Defenders'], ['M', 'Midfielders'], ['F', 'Forwards']];
+  const parts = groups.map(([key, label]) => {
+    const list = squad.filter((p) => (p.pos || 'M') === key);
+    if (!list.length) return '';
+    return `<h3>${label}</h3><ul>${list.map((p) => `<li>${p.jersey ? `${e(p.jersey)} ` : ''}${playerLink(p)}</li>`).join('')}</ul>`;
+  }).join('');
+  return `<h2>${e(teamName)} squad</h2>${parts}`;
 }
