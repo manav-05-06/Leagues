@@ -48,7 +48,7 @@ export default function LeagueTable({ onPlayerSelect }) {
         <div className="lt-id">
           <h1 className="lt-name">{name}</h1>
           <p className="lt-sub">
-            {seasonLabel(selectedSeason)} {view === 'stats' ? 'player stats' : 'table'}
+            {seasonLabel(selectedSeason)} {view === 'stats' ? 'stats' : 'table'}
             {view === 'table' && played > 0 && <> · {played} {played === 1 ? 'game' : 'games'} played</>}
           </p>
         </div>
@@ -79,7 +79,7 @@ export default function LeagueTable({ onPlayerSelect }) {
 
       <div className="lt-views" role="group" aria-label="Show">
         <button type="button" className="lt-view" aria-pressed={view === 'table'} onClick={() => setView('table')}>Table</button>
-        <button type="button" className="lt-view" aria-pressed={view === 'stats'} onClick={() => setView('stats')}>Player stats</button>
+        <button type="button" className="lt-view" aria-pressed={view === 'stats'} onClick={() => setView('stats')}>Stats</button>
       </div>
 
       {view === 'stats' && (

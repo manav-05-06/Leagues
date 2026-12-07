@@ -344,3 +344,6 @@ a.tp-mini-team:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 /* Follow button state */
 .tp-btn.is-following { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+
+/* Add to calendar: a compact button beside the "After that" heading */
+.tp-cal-btn { min-height: 36px; padding: 0 12px; font-size: 0.85rem; }
