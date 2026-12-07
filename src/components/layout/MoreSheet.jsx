@@ -2,6 +2,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { PlayCircle, Users, Star, Info } from 'lucide-react';
 import Modal from '../Modal.jsx';
 import { paths } from '../../routes.js';
+import InstallButton from '../InstallButton.jsx';
 
 export default function MoreSheet({ isOpen, onClose }) {
   const { pathname } = useLocation();
@@ -54,6 +55,8 @@ export default function MoreSheet({ isOpen, onClose }) {
           <Info size={20} color="var(--text-muted, #94a89d)" />
           <span>About</span>
         </Link>
+
+        <InstallButton variant="sheet" onDone={onClose} />
       </div>
     </Modal>
   );

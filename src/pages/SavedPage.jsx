@@ -6,6 +6,7 @@ import PageHead from '../components/layout/PageHead.jsx';
 import MatchRow from '../components/matches/MatchRow.jsx';
 import { savedSections } from '../ui/matchFormat.js';
 import { paths } from '../routes.js';
+import AlertsPanel from '../components/alerts/AlertsPanel.jsx';
 
 function List({ matches }) {
   return (
@@ -43,6 +44,9 @@ export default function SavedPage({ matches = [], loading }) {
         sub={count ? `${count} saved ${count === 1 ? 'match' : 'matches'}` : 'Matches you star show up here.'}
       />
 
+      <div className="saved-layout">
+      <div className="saved-main">
+
       {loading && (
         <div className="page-section" aria-busy="true">
           <span className="sr-only">Loading saved matches…</span>
@@ -66,6 +70,11 @@ export default function SavedPage({ matches = [], loading }) {
           <Section title="Results" matches={s.finished} />
         </>
       )}
+      </div>
+      <aside className="saved-aside">
+        <AlertsPanel />
+      </aside>
+      </div>
     </div>
   );
 }

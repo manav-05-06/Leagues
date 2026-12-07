@@ -511,6 +511,11 @@ body {
   }
 }
 
+/* Big screens: three results per row. */
+@media (min-width: 1440px) {
+  .match-group-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
 @media (min-width: 768px) {
   .featured-split { padding: 16px 24px 20px; }
   .featured-crest { width: 72px; height: 72px; }
@@ -604,4 +609,47 @@ body {
   .date-strip-cell {
     transition: none;
   }
+}
+
+/* ==========================================================================
+   Laptops and big screens (≥1024px). Phones are unchanged.
+   League groups pack into columns like cards, so a league with one match
+   no longer leaves a mostly empty full-width row.
+   ========================================================================== */
+@media (min-width: 1024px) {
+  .match-groups-wrapper {
+    display: block;
+    columns: 2;
+    column-gap: 24px;
+  }
+  .match-groups-wrapper > .match-group-section {
+    break-inside: avoid;
+    display: inline-block; /* keeps a group in one column in every browser */
+    width: 100%;
+    margin: 0 0 22px;
+  }
+  .match-groups-wrapper > .show-more-container { column-span: all; }
+  /* Inside a column, results stack in one list. */
+  .match-groups-wrapper .match-group-list { display: block; }
+  /* Sticky headers don't work inside columns. */
+  .match-groups-wrapper .match-group-header { position: static; }
+
+  /* Dates spread across the full width instead of stopping halfway. */
+  .date-strip { gap: 6px; }
+  .date-strip-cell { flex: 1 1 0; min-width: 52px; }
+  .date-strip-picker-btn { flex: none; }
+
+  /* Featured match: same identity, less height. Crest beside the name. */
+  .featured-split { padding: 12px 24px 14px; }
+  .featured-body { margin-top: 4px; gap: 24px; }
+  .featured-team { gap: 16px; }
+  .featured-team-home { flex-direction: row-reverse; justify-content: flex-start; } /* [name][crest] score */
+  .featured-team-away { flex-direction: row; justify-content: flex-start; }        /* score [crest][name] */
+  .featured-crest { width: 56px; height: 56px; }
+  .featured-score { font-size: 72px; padding: 0 12px; }
+  .featured-band { padding: 10px 24px; }
+}
+
+@media (min-width: 1440px) {
+  .match-groups-wrapper { columns: 3; }
 }

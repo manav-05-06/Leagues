@@ -4,6 +4,8 @@ import {
   fetchLeagueSeason,
   fetchMatchSummary,
   fetchLeagueStandings,
+  fetchLeagueLeaders,
+  fetchLeagueExtraLeaders,
   fetchFullPlayerProfile,
   searchPlayers,
   mapSummaryHeader,
@@ -115,6 +117,28 @@ export function useStandings(slug, season, options = {}) {
     queryFn: () => fetchLeagueStandings(effectiveSlug, season),
     enabled: Boolean(effectiveSlug && season),
     staleTime: 5 * 60 * 1000,
+    ...options,
+  });
+}
+
+/** Top scorers, assists and goal contributions for a league season. */
+export function useLeagueLeaders(slug, season, options = {}) {
+  return useQuery({
+    queryKey: ['league-leaders', slug, season],
+    queryFn: () => fetchLeagueLeaders(slug, season),
+    enabled: Boolean(slug && season),
+    staleTime: 30 * 60 * 1000,
+    ...options,
+  });
+}
+
+/** Shots on target, saves and cards leaders (several small requests, so cached longer). */
+export function useLeagueExtraLeaders(slug, season, options = {}) {
+  return useQuery({
+    queryKey: ['league-extra-leaders', slug, season],
+    queryFn: () => fetchLeagueExtraLeaders(slug, season),
+    enabled: Boolean(slug && season),
+    staleTime: 60 * 60 * 1000,
     ...options,
   });
 }
