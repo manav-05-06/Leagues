@@ -1,0 +1,198 @@
+/**
+ * Server-rendered page text for search engines (and anyone before the app
+ * loads). Google indexes this HTML straight away; the React app replaces it.
+ * Every page gets real content plus links to related pages, so crawlers can
+ * reach the whole site from any page without running JavaScript.
+ */
+import { escapeHtml } from './meta.js';
+import { LEAGUE_SEO_DATA } from './leagues.js';
+import { paths } from '../routes.js';
+import { matchStats } from '../ui/matchCentre.js';
+import { headToHead, recentForm } from '../ui/matchInfo.js';
+
+const e = escapeHtml;
+const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+/** Main competitions first, the rest after. */
+const LEAGUE_ORDER = Object.keys(LEAGUE_SEO_DATA);
+
+const TOOLS = [
+  { href: paths.live(), label: 'Live football scores' },
+  { href: paths.tactics(), label: 'Football tactics board' },
+  { href: paths.replay(), label: '2D match replay' },
+  { href: paths.players(), label: 'Search football players' },
+  { href: paths.compare(), label: 'Compare football players' },
+  { href: paths.about(), label: 'About Matchday Arena and our xG model' },
+];
+
+/** Links to every competition (fixtures and table) and every tool. Goes on every page. */
+export function siteLinksHtml() {
+  const leagues = LEAGUE_ORDER.map((slug) => {
+    const { name } = LEAGUE_SEO_DATA[slug];
+    return `<li><a href="${paths.league(slug)}">${e(name)} scores and fixtures</a> · <a href="${paths.table(slug)}">${e(name)} table</a></li>`;
+  }).join('');
+  const tools = TOOLS.map((t) => `<li><a href="${t.href}">${e(t.label)}</a></li>`).join('');
+  return `<nav aria-label="Competitions and tools">
+  <h2>Competitions</h2>
+  <ul>${leagues}</ul>
+  <h2>Tools</h2>
+  <ul>${tools}</ul>
+</nav>`;
+}
+
+/** The home page (baked into index.html at build time, see vite.config.js). */
+export function homeShellHtml() {
+  return `<main class="seo-shell">
+  <h1>Matchday Arena: live football scores, xG and match analytics</h1>
+  <p>Live scores, fixtures, results and league tables for the Premier League, La Liga, Serie A, Bundesliga, Ligue 1, the Champions League and 13 more competitions.</p>
+  <p>Every finished match has expected goals (xG), a shot map, player ratings, momentum, line-ups and head-to-head records. Follow your teams to get goal alerts, compare players side by side, and set up line-ups on the tactics board.</p>
+  ${siteLinksHtml()}
+</main>`;
+}
+
+const fmtDate = (iso, timeZone = 'UTC', withYear = true) => {
+  if (!iso) return '';
+  try {
+    return new Intl.DateTimeFormat('en-GB', {
+      timeZone, weekday: 'short', day: 'numeric', month: 'short', ...(withYear ? { year: 'numeric' } : {}),
+    }).format(new Date(iso));
+  } catch {
+    return '';
+  }
+};
+
+/**
+ * More for a match page: when and where, key stats, both teams' form,
+ * head-to-head with links to those games, and links to the teams and table.
+ * @param summary ESPN match summary
+ * @param m       matchFromSummary() result
+ */
+export function matchDetailsHtml(summary, m) {
+  const parts = [];
+  const tz = m.league?.timeZone || 'UTC';
+  const when = fmtDate(m.kickoff, tz);
+  const where = [m.venue?.name, m.venue?.city].filter(Boolean).join(', ');
+  const leagueName = LEAGUE_SEO_DATA[m.league?.espnSlug]?.name || m.league?.name || '';
+
+  // A sentence that reads well as a search snippet.
+  if (m.status === 'finished') {
+    const result = m.home.score === m.away.score
+      ? `${m.home.name} and ${m.away.name} drew ${m.home.score}-${m.away.score}`
+      : m.home.score > m.away.score
+        ? `${m.home.name} beat ${m.away.name} ${m.home.score}-${m.away.score}`
+        : `${m.away.name} won ${m.away.score}-${m.home.score} away at ${m.home.name}`;
+    parts.push(`<p>${e(result)}${leagueName ? ` in the ${e(leagueName)}` : ''}${when ? ` on ${e(when)}` : ''}${where ? ` at ${e(where)}` : ''}.</p>`);
+  } else if (m.status === 'upcoming') {
+    parts.push(`<p>${e(m.home.name)} play ${e(m.away.name)}${leagueName ? ` in the ${e(leagueName)}` : ''}${when ? ` on ${e(when)}` : ''}${where ? ` at ${e(where)}` : ''}. Line-ups, form and head-to-head below; live score and stats from kick-off.</p>`);
+  }
+
+  if (m.xg) {
+    parts.push(`<p>Expected goals (xG): ${e(m.home.name)} ${m.xg.home.toFixed(2)}, ${e(m.away.name)} ${m.xg.away.toFixed(2)}.</p>`);
+  }
+
+  const stats = matchStats(summary?.boxscore);
+  if (stats.key.length) {
+    const rows = stats.key.map((s) => `<tr><td>${e(s.homeText)}</td><th scope="row">${e(s.label)}</th><td>${e(s.awayText)}</td></tr>`).join('');
+    parts.push(`<h2>Match stats</h2>
+<table><thead><tr><th scope="col">${e(m.home.name)}</th><th scope="col">Stat</th><th scope="col">${e(m.away.name)}</th></tr></thead><tbody>${rows}</tbody></table>`);
+  }
+
+  const form = recentForm(summary?.lastFiveGames);
+  const formRows = [m.home, m.away]
+    .filter((t) => form[t.id]?.length)
+    .map((t) => `<li>${e(t.name)}: ${form[t.id].map((g) => `${g.result} ${e(g.score)} ${g.venue === 'H' ? 'v' : 'at'} ${e(g.opponent)}`).join(', ')}</li>`);
+  if (formRows.length) parts.push(`<h2>Form, last five</h2><ul>${formRows.join('')}</ul>`);
+
+  const h2h = headToHead(summary?.seasonseries, m.home.id, m.away.id);
+  if (h2h) {
+    const games = h2h.games.map((g) => {
+      const href = paths.match({ id: g.id, home: g.home.name, away: g.away.name });
+      return `<li><a href="${href}">${e(g.home.name)} ${g.home.score}-${g.away.score} ${e(g.away.name)}</a> · ${e(fmtDate(g.date, tz))}${g.competition ? ` · ${e(g.competition)}` : ''}</li>`;
+    }).join('');
+    parts.push(`<h2>Head-to-head</h2>
+<p>${h2h.games.length === 1 ? 'Last meeting' : `Last ${h2h.games.length} meetings`}: ${e(m.home.name)} ${count(h2h.wins[m.home.id] || 0, 'win')}, ${count(h2h.draws, 'draw')}, ${e(m.away.name)} ${count(h2h.wins[m.away.id] || 0, 'win')}.</p>
+<ul>${games}</ul>`);
+  }
+
+  const links = [
+    `<a href="${paths.team({ id: m.home.id, name: m.home.name })}">${e(m.home.name)} fixtures and results</a>`,
+    `<a href="${paths.team({ id: m.away.id, name: m.away.name })}">${e(m.away.name)} fixtures and results</a>`,
+  ];
+  if (LEAGUE_SEO_DATA[m.league?.espnSlug]) {
+    links.push(`<a href="${paths.table(m.league.espnSlug)}">${e(leagueName)} table</a>`);
+  }
+  parts.push(`<p>${links.join(' · ')}</p>`);
+  return parts.join('\n');
+}
+
+/**
+ * A league table as plain HTML, every team linked to its page.
+ * @param json ESPN standings response (site v2 standings)
+ */
+export function standingsTableHtml(json) {
+  const groups = (json?.children || []).filter((g) => g?.standings?.entries?.length);
+  if (!groups.length) return '';
+  const stat = (entry, name) => entry.stats?.find((s) => s.name === name)?.displayValue ?? '';
+  return groups.map((g) => {
+    const entries = [...g.standings.entries].sort((a, b) => Number(stat(a, 'rank') || 99) - Number(stat(b, 'rank') || 99));
+    const rows = entries.map((entry, i) => {
+      const t = entry.team || {};
+      const name = t.displayName || t.name || '';
+      const link = t.id ? `<a href="${paths.team({ id: t.id, name })}">${e(name)}</a>` : e(name);
+      return `<tr><td>${e(stat(entry, 'rank') || String(i + 1))}</td><th scope="row">${link}</th><td>${e(stat(entry, 'gamesPlayed'))}</td><td>${e(stat(entry, 'wins'))}</td><td>${e(stat(entry, 'ties'))}</td><td>${e(stat(entry, 'losses'))}</td><td>${e(stat(entry, 'pointDifferential'))}</td><td>${e(stat(entry, 'points'))}</td></tr>`;
+    }).join('');
+    const caption = groups.length > 1 ? `<caption>${e(g.name || '')}</caption>` : '';
+    return `<table>${caption}<thead><tr><th scope="col">Pos</th><th scope="col">Team</th><th scope="col">P</th><th scope="col">W</th><th scope="col">D</th><th scope="col">L</th><th scope="col">GD</th><th scope="col">Pts</th></tr></thead><tbody>${rows}</tbody></table>`;
+  }).join('\n');
+}
+
+/** Text for the tool pages: what each one does, in plain words. */
+export const STATIC_PAGES = {
+  tactics: {
+    h1: 'Football tactics board',
+    text: [
+      'Pick any two teams and load their real line-ups from their last match, or start from a formation such as 4-3-3, 4-2-3-1 or 3-5-2.',
+      'Drag players into position, draw runs and passing lanes, and share the board as a link or download it as an image.',
+    ],
+  },
+  replay: {
+    h1: '2D match replay from tracking data',
+    text: [
+      'Watch real matches again as a 2D animation built from player and ball tracking data: every player position, pass and shot, frame by frame.',
+      'Pause on any moment to see team shape, pressing and space between the lines.',
+    ],
+  },
+  about: {
+    h1: 'About Matchday Arena',
+    text: [
+      'Matchday Arena is a free football analytics site. Scores, fixtures, line-ups and tables come from ESPN.',
+      'Expected goals (xG), win chances and player ratings are worked out by our own model from shot locations and match events. This page explains how, and how accurate the predictions have been.',
+    ],
+  },
+  live: {
+    h1: 'Live football scores',
+    text: ['Every match being played right now across 19 competitions, with kick-offs in the next two hours and the latest results.'],
+  },
+  players: {
+    h1: 'Search football players',
+    text: ['Find any footballer and open their player card: club, position, age, nationality and this season’s goals, assists, shots and cards.'],
+  },
+  compare: {
+    h1: 'Compare football players',
+    text: ['Put two players side by side for the season: appearances, goals, assists, goals a game, shots, shot accuracy and cards. Two goalkeepers are compared on saves and goals conceded.'],
+  },
+  saved: {
+    h1: 'Saved matches',
+    text: ['Matches and teams you follow on this device, with goal alerts.'],
+  },
+};
+
+export function staticPageHtml(page) {
+  const p = STATIC_PAGES[page] || { h1: 'Matchday Arena', text: ['Live football scores, xG and match analytics.'] };
+  return `<main class="seo-shell">
+  <nav><a href="/">Matchday Arena</a></nav>
+  <h1>${e(p.h1)}</h1>
+  ${p.text.map((t) => `<p>${e(t)}</p>`).join('\n  ')}
+  ${siteLinksHtml()}
+</main>`;
+}

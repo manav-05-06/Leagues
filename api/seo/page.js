@@ -5,6 +5,7 @@ import { matchFromSummary, teamFromEspn } from '../../src/seo/normalize.js';
 import { fromUrlName, LEAGUE_SEO_DATA, COVERED_LEAGUES } from '../../src/seo/leagues.js';
 import { paths, slugify } from '../../src/routes.js';
 import { resolveSiteUrl, isValidEspnId } from '../../src/seo/site.js';
+import { siteLinksHtml, matchDetailsHtml, standingsTableHtml, staticPageHtml } from '../../src/seo/shell.js';
 
 const USER_AGENT = 'LeaguesMatchAnalytics/1.0 (Educational open analytics platform)';
 const memoryCache = new Map();
@@ -73,15 +74,7 @@ function readTemplate() {
   return null;
 }
 
-const SEO_SHELL_STYLE = `<style>
-.seo-shell { background: #0a1c13; color: #f8fafc; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; padding: 24px; min-height: 100vh; }
-.seo-shell a { color: #00ff87; text-decoration: none; }
-.seo-shell nav { margin-bottom: 16px; font-size: 14px; opacity: 0.8; }
-.seo-shell h1 { font-size: 28px; margin: 0 0 12px 0; font-weight: 800; }
-.seo-shell p { font-size: 15px; line-height: 1.6; color: #94a3b8; margin: 0 0 12px 0; }
-.seo-shell ul { padding-left: 20px; margin: 0 0 16px 0; }
-.seo-shell li { margin-bottom: 6px; }
-</style>`;
+// The .seo-shell styles live in index.html, so the static home page has them too.
 
 export default async function handler(req, res) {
   const siteUrl = resolveSiteUrl();
@@ -193,8 +186,6 @@ export default async function handler(req, res) {
           cacheControl = 'public, s-maxage=3600, stale-while-revalidate=86400';
         }
 
-        const homeSlug = slugify(parsed.home.name);
-        const awaySlug = slugify(parsed.away.name);
         const statusLabel = parsed.status === 'live' ? 'Live' : parsed.status === 'finished' ? 'Full time' : 'Upcoming';
         const venueText = parsed.venue?.name ? ` · ${escapeHtml(parsed.venue.name)}` : '';
         const goalsHtml = parsed.goals.length > 0
@@ -202,11 +193,12 @@ export default async function handler(req, res) {
           : '';
 
         bodyHtml = `<main class="seo-shell">
-  <nav><a href="/">Matchday Arena</a> › <a href="/league/${parsed.league.urlName}">${escapeHtml(parsed.league.name)}</a></nav>
+  <nav><a href="/">Matchday Arena</a>${parsed.league.urlName ? ` › <a href="/league/${parsed.league.urlName}">${escapeHtml(parsed.league.name)}</a>` : ''}</nav>
   <h1>${escapeHtml(parsed.home.name)} ${parsed.status !== 'upcoming' && parsed.status !== 'postponed' ? `${parsed.home.score}-${parsed.away.score}` : 'vs'} ${escapeHtml(parsed.away.name)}</h1>
   <p>${statusLabel} · ${escapeHtml(parsed.league.name)}${venueText}</p>
   ${goalsHtml}
-  <p><a href="/team/${parsed.home.id}/${homeSlug}">${escapeHtml(parsed.home.name)}</a> · <a href="/team/${parsed.away.id}/${awaySlug}">${escapeHtml(parsed.away.name)}</a></p>
+  ${matchDetailsHtml(summary, parsed)}
+  ${siteLinksHtml()}
 </main>`;
       }
     } else if (kind === 'team') {
@@ -256,14 +248,20 @@ export default async function handler(req, res) {
           ? `<p><strong>Next match:</strong> ${escapeHtml(parsed.nextMatch.opponent)}${parsed.nextMatch.date ? `, ${escapeHtml(fmtDay(parsed.nextMatch.date))}` : ''}</p>`
           : '';
         const fixturesHtml = parsed.upcoming5 && parsed.upcoming5.length > 0
-          ? `<h2>Upcoming fixtures</h2><ul>${parsed.upcoming5.map((e) => `<li>${escapeHtml(e.name || e.shortName || '')} · ${escapeHtml(fmtDay(e.date))}</li>`).join('')}</ul>`
+          ? `<h2>Upcoming fixtures</h2><ul>${parsed.upcoming5.map((e) => {
+            const comps = e.competitions?.[0]?.competitors || [];
+            const home = comps.find((c) => c.homeAway === 'home')?.team?.displayName || '';
+            const away = comps.find((c) => c.homeAway === 'away')?.team?.displayName || '';
+            const label = home && away ? `${home} vs ${away}` : e.name || e.shortName || '';
+            return `<li><a href="${paths.match({ id: String(e.id), home, away })}">${escapeHtml(label)}</a> · ${escapeHtml(fmtDay(e.date))}</li>`;
+          }).join('')}</ul>`
           : '';
         const leagueInfo = LEAGUE_SEO_DATA[parsed.defaultLeague];
         const leagueLinkHtml = leagueInfo
           ? `<p><a href="${paths.league(parsed.defaultLeague)}">${escapeHtml(leagueInfo.name)}</a> · <a href="${paths.table(parsed.defaultLeague)}">${escapeHtml(leagueInfo.name)} table</a></p>`
           : '';
         const last5Html = parsed.last5 && parsed.last5.length > 0
-          ? `<p><strong>Recent form:</strong> ${parsed.last5.map(m => `${m.outcome} (${m.score} vs ${escapeHtml(m.opponent)})`).join(', ')}</p>`
+          ? `<h2>Recent results</h2><ul>${parsed.last5.map((m) => `<li><a href="${paths.match({ id: m.id, home: m.home, away: m.away })}">${m.outcome} ${escapeHtml(m.score)} v ${escapeHtml(m.opponent)}</a>${m.date ? ` · ${escapeHtml(fmtDay(m.date))}` : ''}</li>`).join('')}</ul>`
           : '';
 
         bodyHtml = `<main class="seo-shell">
@@ -274,6 +272,7 @@ export default async function handler(req, res) {
   ${last5Html}
   ${fixturesHtml}
   ${leagueLinkHtml}
+  ${siteLinksHtml()}
 </main>`;
       }
     } else if (kind === 'league') {
@@ -307,10 +306,24 @@ export default async function handler(req, res) {
             3000,
             1
           );
-          const events = (board?.events || [])
+          const all = board?.events || [];
+          const done = all.filter((e) => e?.status?.type?.state === 'post');
+          const events = all
             .filter((e) => e?.status?.type?.state !== 'post')
             .sort((a, b) => new Date(a.date) - new Date(b.date))
             .slice(0, 10);
+          if (done.length > 0) {
+            const items = done.map((e) => {
+              const comps = e.competitions?.[0]?.competitors || [];
+              const h = comps.find((c) => c.homeAway === 'home');
+              const a = comps.find((c) => c.homeAway === 'away');
+              const home = h?.team?.displayName || '';
+              const away = a?.team?.displayName || '';
+              const href = paths.match({ id: String(e.id), home, away });
+              return `<li><a href="${href}">${escapeHtml(home)} ${escapeHtml(String(h?.score ?? ''))}-${escapeHtml(String(a?.score ?? ''))} ${escapeHtml(away)}</a></li>`;
+            });
+            matchesHtml += `<h2>Latest results</h2><ul>${items.join('')}</ul>`;
+          }
           if (events.length > 0) {
             const tz = leagueInfo.timeZone || 'UTC';
             const items = events.map((e) => {
@@ -326,7 +339,7 @@ export default async function handler(req, res) {
               const href = paths.match({ id: String(e.id), home, away });
               return `<li><a href="${href}">${escapeHtml(home)} vs ${escapeHtml(away)}</a> · ${escapeHtml(day)}</li>`;
             });
-            matchesHtml = `<h2>Upcoming matches</h2><ul>${items.join('')}</ul>`;
+            matchesHtml += `<h2>Upcoming matches</h2><ul>${items.join('')}</ul>`;
           }
         } catch {
           matchesHtml = '';
@@ -335,9 +348,10 @@ export default async function handler(req, res) {
         bodyHtml = `<main class="seo-shell">
   <nav><a href="/">Matchday Arena</a></nav>
   <h1>${escapeHtml(leagueInfo.name)}</h1>
-  <p>Fixtures, live scores, results and tables.</p>
+  <p>${escapeHtml(leagueInfo.name)} fixtures, live scores and results, with xG, shot maps and player ratings for every match.</p>
   ${matchesHtml}
   <p><a href="${paths.table(espnSlug)}">${escapeHtml(leagueInfo.name)} table</a></p>
+  ${siteLinksHtml()}
 </main>`;
       }
     } else if (kind === 'table') {
@@ -361,32 +375,33 @@ export default async function handler(req, res) {
           season: querySeason,
         };
         cacheControl = 'public, s-maxage=3600, stale-while-revalidate=86400';
+        let tableHtml = '';
+        try {
+          const seasonQs = /^\d{4}$/.test(String(querySeason || '')) ? `?season=${querySeason}` : '';
+          const standings = await fetchWithRetry(
+            `https://site.api.espn.com/apis/v2/sports/soccer/${espnSlug}/standings${seasonQs}`,
+            {},
+            3000,
+            1
+          );
+          tableHtml = standings?.notFound ? '' : standingsTableHtml(standings);
+        } catch {
+          tableHtml = '';
+        }
         bodyHtml = `<main class="seo-shell">
   <nav><a href="/">Matchday Arena</a> › <a href="${paths.league(espnSlug)}">${escapeHtml(leagueInfo.name)}</a></nav>
   <h1>${escapeHtml(leagueInfo.name)} Table</h1>
-  <p>Live standings, points, goal difference and form.</p>
+  <p>Live ${escapeHtml(leagueInfo.name)} standings: points, goal difference and form, updated during matches. Open a team for its fixtures, results and squad.</p>
+  ${tableHtml}
+  <p><a href="${paths.league(espnSlug)}">${escapeHtml(leagueInfo.name)} scores and fixtures</a></p>
+  ${siteLinksHtml()}
 </main>`;
       }
     } else if (kind === 'static') {
       pageData = { kind: 'static', page: staticPage };
       cacheControl = 'public, s-maxage=86400';
 
-      const titles = {
-        tactics: 'Football Tactics Board',
-        replay: '2D Match Tracking Replay',
-        about: 'About Matchday Arena',
-        live: 'Live football scores',
-        players: 'Search football players',
-        compare: 'Compare football players',
-        saved: 'Saved matches',
-      };
-      const title = titles[staticPage] || 'Matchday Arena';
-
-      bodyHtml = `<main class="seo-shell">
-  <nav><a href="/">Matchday Arena</a></nav>
-  <h1>${escapeHtml(title)}</h1>
-  <p>Interactive football analytics and tactical tools.</p>
-</main>`;
+      bodyHtml = staticPageHtml(staticPage);
     } else {
       // notfound
       statusCode = 404;
@@ -397,6 +412,7 @@ export default async function handler(req, res) {
   <h1>Page Not Found</h1>
   <p>The page you are looking for does not exist or has been moved.</p>
   <p><a href="/">Back to Home</a></p>
+  ${siteLinksHtml()}
 </main>`;
     }
   } catch {
@@ -408,14 +424,15 @@ export default async function handler(req, res) {
   }
 
   const head = buildHead(pageData, siteUrl);
-  const headHtml = `${renderHeadTags(head)}\n${SEO_SHELL_STYLE}`;
+  const headHtml = renderHeadTags(head);
 
   let filledHtml = template.replace(
     /<!--seo-head-->[\s\S]*?<!--\/seo-head-->/,
     headHtml
   );
 
-  filledHtml = filledHtml.replace('<!--seo-body-->', bodyHtml);
+  // index.html carries the home page's text between the markers; other pages replace it.
+  filledHtml = filledHtml.replace(/<!--seo-body-->[\s\S]*?<!--\/seo-body-->/, () => bodyHtml);
 
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.setHeader('Cache-Control', cacheControl);

@@ -31,9 +31,22 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@600;700;800;900&family=Chakra+Petch:wght@600;700&family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+      /* Page text for search engines and slow connections, shown until the app loads. */
+      .seo-shell { max-width: 960px; margin: 0 auto; padding: 24px 16px 64px; background: #0b0b0c; color: #ffffff; font: 16px/1.6 system-ui, -apple-system, 'Segoe UI', sans-serif; }
+      .seo-shell a { color: #f5d90a; text-decoration: none; }
+      .seo-shell nav { margin-bottom: 16px; font-size: 14px; color: #b8b8bc; }
+      .seo-shell h1 { margin: 0 0 12px; font-size: 28px; line-height: 1.2; }
+      .seo-shell h2 { margin: 24px 0 8px; font-size: 18px; }
+      .seo-shell p { margin: 0 0 12px; color: #b8b8bc; }
+      .seo-shell ul { margin: 0 0 16px; padding-left: 20px; }
+      .seo-shell li { margin-bottom: 4px; }
+      .seo-shell table { border-collapse: collapse; margin: 0 0 16px; font-size: 14px; }
+      .seo-shell th, .seo-shell td { padding: 4px 10px; border-bottom: 1px solid #2a2a2e; text-align: left; }
+    </style>
   </head>
   <body>
-    <div id="root"><!--seo-body--></div>
+    <div id="root"><!--seo-body--><!--home-shell--><!--/seo-body--></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
