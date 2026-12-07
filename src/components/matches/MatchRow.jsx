@@ -3,6 +3,10 @@ import { Star } from 'lucide-react';
 import { paths } from '../../routes.js';
 import { statusCell, winnerSide, countdown } from '../../ui/matchFormat.js';
 import { useAppStore } from '../../store.js';
+import { visible } from '../../utils/teamColors.js';
+
+// Kit colour for the row's edge bar; neutral grey when ESPN has no colour.
+const kitColor = (team) => (team?.color ? visible(team.color) : '#6e6e73');
 
 export default function MatchRow({ match, onMatchClick }) {
   const favorites = useAppStore((s) => s.favorites);
@@ -38,6 +42,7 @@ export default function MatchRow({ match, onMatchClick }) {
   return (
     <li className="match-row-item">
       <div className={`match-row ${match.status === 'live' ? 'is-live' : ''}`}>
+        <span className="kit-bar" style={{ '--kit': kitColor(home) }} aria-hidden="true" />
         {/* Full-row match link overlay */}
         <Link
           to={paths.match(match)}
@@ -142,6 +147,7 @@ export default function MatchRow({ match, onMatchClick }) {
             />
           </button>
         </div>
+        <span className="kit-bar" style={{ '--kit': kitColor(away) }} aria-hidden="true" />
       </div>
     </li>
   );

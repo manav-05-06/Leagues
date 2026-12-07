@@ -1,5 +1,6 @@
 import { pickWikiPhoto } from './ui/playerCard.js';
 import { ALL_LEAGUES, SUPPORTED_LEAGUES } from './constants/leagues.js';
+import { parseSiteLeaders, parseCoreLeaders, withRanks } from './ui/leagueStats.js';
 
 export function formatKickoff(dateStr) {
   if (!dateStr) return '';
@@ -505,6 +506,60 @@ export async function fetchLeagueStandings(leagueSlug = 'eng.1', season) {
     season: data.season || season,
     groups,
   };
+}
+
+/**
+ * League player leaders: top scorers, assists and goal contributions.
+ * One request; ESPN's season year (2026 = 2026-27).
+ */
+export async function fetchLeagueLeaders(leagueSlug, season) {
+  const slug = (leagueSlug && leagueSlug !== 'all') ? leagueSlug : 'eng.1';
+  const res = await fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/${slug}/statistics?season=${season}`);
+  if (!res.ok) throw new Error(`ESPN statistics returned ${res.status}`);
+  return parseSiteLeaders(await res.json());
+}
+
+// Core API links (players, teams) don't change within a season: fetch each once.
+const coreRefCache = new Map();
+function fetchCoreRef(ref) {
+  const url = String(ref).replace(/^http:/, 'https:');
+  if (!coreRefCache.has(url)) {
+    const p = fetch(url).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    coreRefCache.set(url, p);
+    p.then((v) => { if (!v) coreRefCache.delete(url); }); // let a failed one be retried
+  }
+  return coreRefCache.get(url);
+}
+
+/**
+ * More leader categories (shots on target, saves, cards): the top `top` in each,
+ * with player and team names filled in (ESPN only links to them here).
+ * Players in several lists are fetched once.
+ * @returns {{ [key]: { id, name, short, jersey, team, value, rank, tied }[] }}
+ */
+export async function fetchLeagueExtraLeaders(leagueSlug, season, top = 5) {
+  const slug = (leagueSlug && leagueSlug !== 'all') ? leagueSlug : 'eng.1';
+  const res = await fetch(`https://sports.core.api.espn.com/v2/sports/soccer/leagues/${slug}/seasons/${season}/types/1/leaders?lang=en&region=us`);
+  if (!res.ok) throw new Error(`ESPN leaders returned ${res.status}`);
+  const cats = parseCoreLeaders(await res.json(), top);
+
+  const out = {};
+  await Promise.all(Object.entries(cats).map(async ([key, list]) => {
+    const rows = await Promise.all(list.map(async (l) => {
+      const [a, t] = await Promise.all([fetchCoreRef(l.athleteRef), l.teamRef ? fetchCoreRef(l.teamRef) : null]);
+      if (!a) return null;
+      return {
+        id: l.athleteId,
+        name: a.displayName || a.fullName || '',
+        short: a.shortName || a.displayName || '',
+        jersey: a.jersey || '',
+        team: t ? { id: String(t.id), name: t.displayName || t.name || '', abbr: t.abbreviation || '', logo: t.logos?.[0]?.href || null } : null,
+        value: l.value,
+      };
+    }));
+    out[key] = withRanks(rows.filter(Boolean));
+  }));
+  return out;
 }
 
 /**

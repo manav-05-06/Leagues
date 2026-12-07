@@ -36,7 +36,9 @@
   column-gap: 12px;
   row-gap: 12px;
   padding: 52px 20px 18px;
-  background: var(--surface);
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.025) 0 40px, transparent 40px 80px),
+    var(--surface);
   border-bottom: 1px solid var(--line);
 }
 

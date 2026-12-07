@@ -2,6 +2,7 @@ import { useState, useMemo } from 'react';
 import { ChevronDown } from 'lucide-react';
 import MatchRow from './MatchRow.jsx';
 import { isGroupCollapsed, toggleGroupCollapsed } from '../../ui/collapsedGroups.js';
+import { scarfColor } from '../../ui/leagueColors.js';
 
 export default function MatchGroup({ group, onMatchClick }) {
   const [collapsedState, setCollapsedState] = useState(() => {
@@ -21,6 +22,7 @@ export default function MatchGroup({ group, onMatchClick }) {
 
   return (
     <section className="match-group-section" aria-labelledby={`group-title-${group.id}`}>
+      <span className="match-group-scarf" style={{ '--scarf': scarfColor(group.id) }} aria-hidden="true" />
       <button
         type="button"
         id={`group-title-${group.id}`}

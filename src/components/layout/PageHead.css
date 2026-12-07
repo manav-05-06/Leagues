@@ -5,7 +5,9 @@
   justify-content: space-between;
   gap: 14px 20px;
   padding: 22px 24px;
-  background: var(--surface);
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.025) 0 40px, transparent 40px 80px),
+    var(--surface);
   border: 1px solid var(--line);
   border-radius: 8px;
   font-family: var(--font-text);

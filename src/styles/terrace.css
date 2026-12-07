@@ -1,6 +1,6 @@
 /* ==========================================================================
    Terrace: the site's design direction (chosen 26 Nov 2026)
-   Black, signage yellow, condensed scoreboard numbers.
+   Black, signage yellow, condensed scoreboard numbers, kit colours, scarf stripes.
    Loaded last, so it sets the tokens every older stylesheet reads.
    ========================================================================== */
 
@@ -236,7 +236,7 @@ body {
   box-shadow: none;
 }
 
-/* ---------- Match groups: condensed header ---------- */
+/* ---------- Match groups: scarf stripe + condensed header ---------- */
 .match-group-section {
   margin-bottom: 20px;
   background: none;
@@ -244,6 +244,14 @@ body {
   border-radius: 0;
   box-shadow: none;
   overflow: visible;
+}
+
+.match-group-scarf {
+  display: block;
+  height: 6px;
+  border-radius: 1px;
+  background: var(--scarf);
+  background: repeating-linear-gradient(45deg, var(--scarf) 0 8px, #ffffff 8px 16px);
 }
 
 .match-group-header {
@@ -302,7 +310,7 @@ body {
 }
 
 .match-row {
-  grid-template-columns: 52px minmax(0, 1fr) 58px minmax(0, 1fr) 44px;
+  grid-template-columns: 4px 40px minmax(0, 1fr) 58px minmax(0, 1fr) 40px 4px;
   height: 52px;
   padding: 0;
   background: var(--surface);
@@ -319,8 +327,15 @@ body {
   box-shadow: inset 0 0 0 1px rgba(255, 69, 69, 0.35);
 }
 
+.kit-bar {
+  display: block;
+  width: 4px;
+  height: 100%;
+  background: var(--kit);
+}
+
 .match-row-status {
-  padding-left: 12px;
+  padding-left: 8px;
 }
 
 .match-status-text {
@@ -381,16 +396,15 @@ body {
   color: var(--text);
 }
 
-/* ---------- Featured match: scoreboard score ---------- */
+/* ---------- Featured match: split kit colours, scoreboard score ---------- */
 .featured-match {
   display: block;
   margin: 0 0 12px;
   border-radius: var(--radius-m);
   overflow: hidden;
   text-decoration: none;
-  color: var(--text);
+  color: #ffffff;
   background: var(--surface);
-  border: 1px solid var(--line);
 }
 
 .featured-match:hover .featured-band {
@@ -400,7 +414,8 @@ body {
 .featured-split {
   display: block;
   padding: 10px 14px 12px;
-  background: var(--surface);
+  /* Kit colours come pre-darkened for white text (src/ui/kitColors.js) */
+  background: linear-gradient(100deg, var(--home) 0 50%, var(--away) 50% 100%);
 }
 
 .featured-top {

@@ -20,7 +20,9 @@
   align-items: center;
   gap: 16px 18px;
   padding: 22px 24px;
-  background: var(--surface);
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.025) 0 40px, transparent 40px 80px),
+    var(--surface);
   border: 1px solid var(--line);
   border-radius: 8px;
 }
@@ -244,3 +246,107 @@
 .lt-glance-value { font-family: var(--font-display); font-size: 1.1rem; white-space: nowrap; }
 .lt-glance-item:first-child .lt-glance-value { color: var(--accent); }
 .lt-glance-detail { font-size: 0.8rem; color: var(--text-2); }
+
+/* ---------- Table / Player stats switch ---------- */
+.lt-views {
+  display: inline-flex;
+  align-self: flex-start;
+  padding: 3px;
+  gap: 3px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+}
+.lt-view {
+  min-height: 38px;
+  padding: 0 16px;
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  color: var(--text-2);
+  font: 700 0.9rem var(--font-text);
+  cursor: pointer;
+}
+.lt-view:hover { color: var(--text); }
+.lt-view[aria-pressed='true'] { background: var(--accent); color: var(--accent-ink); }
+.lt-view:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 640px) {
+  .lt-views { align-self: stretch; }
+  .lt-view { flex: 1; }
+}
+
+/* ---------- Player stats ---------- */
+.ls { display: flex; flex-direction: column; gap: 20px; }
+.ls-grid { display: grid; grid-template-columns: 1fr; gap: 16px; align-items: start; }
+@media (min-width: 720px) {
+  .ls-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 1100px) {
+  .ls-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ls-grid.is-small { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+.ls-card { padding: 16px 16px 8px; }
+.ls-h {
+  margin: 0 0 8px;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 1.2rem;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.ls-list { list-style: none; margin: 0 -8px; padding: 0; }
+.ls-list li + li { border-top: 1px solid var(--line); }
+.ls-row {
+  display: grid;
+  grid-template-columns: 22px 24px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 52px;
+  padding: 6px 8px;
+  background: none;
+  border: 0;
+  border-radius: 4px;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+}
+button.ls-row { cursor: pointer; }
+button.ls-row:hover { background: var(--surface-2); }
+button.ls-row:hover .ls-name { text-decoration: underline; text-underline-offset: 3px; }
+button.ls-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+.ls-rank { font-size: 0.8rem; font-weight: 700; color: var(--text-3); text-align: center; font-variant-numeric: tabular-nums; }
+.ls-crest { width: 24px; height: 24px; object-fit: contain; }
+.ls-crest.is-blank { display: block; border-radius: 50%; background: var(--surface-2); }
+.ls-who { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ls-name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ls-sub { font-size: 0.78rem; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ls-detail { color: var(--text-3); }
+.ls-value { font-family: var(--font-display); font-size: 1.35rem; line-height: 1; font-variant-numeric: tabular-nums; min-width: 2ch; text-align: right; }
+
+/* The leader of each list stands out a little. */
+.ls-list li.is-first .ls-rank { color: var(--accent); }
+.ls-list li.is-first .ls-value { color: var(--accent); font-size: 1.7rem; }
+.ls-list li.is-first .ls-crest { width: 28px; height: 28px; }
+
+.ls-card.is-small .ls-row { min-height: 46px; }
+.ls-card.is-small .ls-value { font-size: 1.15rem; }
+.ls-card.is-small li.is-first .ls-value { font-size: 1.4rem; }
+
+.ls-more {
+  width: calc(100% + 16px);
+  margin: 4px -8px 0;
+  min-height: 40px;
+  background: none;
+  border: 0;
+  border-top: 1px solid var(--line);
+  color: var(--text-2);
+  font: 700 0.85rem var(--font-text);
+  cursor: pointer;
+}
+.ls-more:hover { color: var(--text); }
+.ls-more:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.ls-empty { margin: 0 0 8px; color: var(--text-2); }
+.ls-note { margin: 0; font-size: 0.8rem; color: var(--text-3); }
