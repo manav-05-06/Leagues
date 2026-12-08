@@ -8,7 +8,7 @@ import { visible } from '../../utils/teamColors.js';
 // Kit colour for the row's edge bar; neutral grey when ESPN has no colour.
 const kitColor = (team) => (team?.color ? visible(team.color) : '#6e6e73');
 
-export default function MatchRow({ match, onMatchClick }) {
+export default function MatchRow({ match, onMatchClick, bigReason }) {
   const favorites = useAppStore((s) => s.favorites);
   const toggleFavorite = useAppStore((s) => s.toggleFavorite);
 
@@ -25,7 +25,7 @@ export default function MatchRow({ match, onMatchClick }) {
   const hasScore = match.status === 'live' || match.status === 'finished';
 
   const scoreText = hasScore ? `${homeScore} – ${awayScore}` : '–';
-  const srLabel = `${home.name || 'Home'} ${scoreText} ${away.name || 'Away'}, ${status.text || match.status}`;
+  const srLabel = `${home.name || 'Home'} ${scoreText} ${away.name || 'Away'}, ${status.text || match.status}${bigReason ? `, big match: ${bigReason}` : ''}`;
 
   const handleSaveClick = (e) => {
     e.preventDefault();
@@ -41,7 +41,7 @@ export default function MatchRow({ match, onMatchClick }) {
 
   return (
     <li className="match-row-item">
-      <div className={`match-row ${match.status === 'live' ? 'is-live' : ''}`}>
+      <div className={`match-row ${match.status === 'live' ? 'is-live' : ''} ${bigReason ? 'is-big' : ''}`}>
         <span className="kit-bar" style={{ '--kit': kitColor(home) }} aria-hidden="true" />
         {/* Full-row match link overlay */}
         <Link
@@ -60,6 +60,9 @@ export default function MatchRow({ match, onMatchClick }) {
           <span className={`match-status-text ${status.isLive ? 'live' : ''} tabular-nums`}>
             {status.text}
           </span>
+          {bigReason && (
+            <span className="big-tag" title={`Big match: ${bigReason}`}>BIG</span>
+          )}
         </div>
 
         {/* Column 2: Home Team */}

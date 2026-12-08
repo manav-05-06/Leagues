@@ -1,6 +1,10 @@
 import { useState, useEffect, useMemo } from 'react';
 import MatchGroup from './matches/MatchGroup.jsx';
 import MatchRow from './matches/MatchRow.jsx';
+import { isBigMatch, importanceReason } from '../ui/importance.js';
+import { masonryColumns, groupSize } from '../ui/masonry.js';
+import { isGroupCollapsed } from '../ui/collapsedGroups.js';
+import { useColumnCount } from '../hooks/useColumnCount.js';
 import { groupByLeague as groupMatchesByLeague, groupByDate as groupMatchesByDate, sortMatches } from '../ui/matchFormat.js';
 
 export default function MatchList({
@@ -8,6 +12,7 @@ export default function MatchList({
   onMatchClick,
   groupByLeague = false,
   isFlat = false,
+  importanceCtx,
 }) {
   const [visibleCount, setVisibleCount] = useState(60);
 
@@ -19,10 +24,22 @@ export default function MatchList({
     return sortMatches(matches);
   }, [matches]);
 
+  // BIG tag: match id -> why it's big (neutral: following a team doesn't count).
+  const bigReasons = useMemo(() => {
+    const ctx = { ...importanceCtx, followedIds: [] };
+    const out = new Map();
+    for (const m of matches || []) {
+      if (isBigMatch(m, ctx)) out.set(m.id, importanceReason(m, ctx) || 'Big match');
+    }
+    return out;
+  }, [matches, importanceCtx]);
+
+  const columnCount = useColumnCount();
+
   const leagueGroups = useMemo(() => {
     if (!groupByLeague) return [];
-    return groupMatchesByLeague(matches);
-  }, [matches, groupByLeague]);
+    return groupMatchesByLeague(matches, importanceCtx);
+  }, [matches, groupByLeague, importanceCtx]);
 
   const dateGroups = useMemo(() => {
     if (groupByLeague || isFlat) return [];
@@ -47,6 +64,7 @@ export default function MatchList({
             key={match.id}
             match={match}
             onMatchClick={onMatchClick}
+            bigReason={bigReasons.get(match.id)}
           />
         ))}
       </ul>
@@ -55,14 +73,21 @@ export default function MatchList({
 
   // Day View: Grouped by Competition
   if (groupByLeague) {
+    // Row-first masonry: the top row reads ranks 1, 2, 3 left to right.
+    const columns = masonryColumns(leagueGroups, columnCount, (g) => groupSize(g, isGroupCollapsed(g.id)));
     return (
-      <div className="match-groups-wrapper">
-        {leagueGroups.map((group) => (
-          <MatchGroup
-            key={group.id}
-            group={group}
-            onMatchClick={onMatchClick}
-          />
+      <div className="match-groups-masonry" style={{ '--cols': columns.length }}>
+        {columns.map((col, i) => (
+          <div className="match-groups-col" key={i}>
+            {col.map((group) => (
+              <MatchGroup
+                key={group.id}
+                group={group}
+                onMatchClick={onMatchClick}
+                bigReasons={bigReasons}
+              />
+            ))}
+          </div>
         ))}
       </div>
     );
@@ -76,6 +101,7 @@ export default function MatchList({
           key={group.id}
           group={group}
           onMatchClick={onMatchClick}
+          bigReasons={bigReasons}
         />
       ))}
       {visibleCount < sortedMatches.length && (

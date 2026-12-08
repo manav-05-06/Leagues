@@ -4,6 +4,8 @@
  * the service worker when it can (Android only allows them that way).
  */
 
+import { shouldReloadNow, shouldCheck } from './ui/appUpdate.js';
+
 let deferredPrompt = null;
 let installed = false;
 const listeners = new Set();
@@ -27,9 +29,51 @@ export function registerServiceWorker() {
   if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
   // Dev builds change on every save: a caching worker there only gets in the way.
   if (!import.meta.env.PROD) return;
-  const go = () => navigator.serviceWorker.register('/sw.js').catch(() => {});
+  const go = () => navigator.serviceWorker.register('/sw.js')
+    .then((reg) => watchForUpdates(reg))
+    .catch(() => {});
   if (document.readyState === 'complete') go();
   else window.addEventListener('load', go, { once: true });
+}
+
+/**
+ * Auto-update for an installed app resumed from the background (phones often
+ * resume instead of relaunching, so the old version could linger for days).
+ * Coming back to the app checks for a new version; if one installs within a
+ * few seconds, the app reloads into it then, when it feels like opening the
+ * app. Otherwise it waits for the next time you come back. Never mid-use, and
+ * never on the tactics board (unsaved edits). See src/ui/appUpdate.js.
+ */
+function watchForUpdates(reg) {
+  const hadController = Boolean(navigator.serviceWorker.controller); // false on the very first install
+  let resumedAt = Date.now();
+  let lastCheck = Date.now();
+  let pending = false;
+  let reloading = false;
+
+  const reload = () => {
+    if (reloading) return;
+    reloading = true;
+    window.location.reload();
+  };
+  const tryReload = () => {
+    if (shouldReloadNow({ msSinceResume: Date.now() - resumedAt, pathname: window.location.pathname })) reload();
+    else pending = true;
+  };
+
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (hadController) tryReload();
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') return;
+    resumedAt = Date.now();
+    if (pending) { tryReload(); return; }
+    if (shouldCheck({ now: resumedAt, lastCheck })) {
+      lastCheck = resumedAt;
+      reg.update().catch(() => {}); // offline: try again next time
+    }
+  });
 }
 
 /** Messages from the service worker, e.g. a notification click asking to open a match. */
@@ -83,7 +127,7 @@ export async function promptInstall() {
  */
 export async function showSystemNotification(title, { body, tag, url } = {}) {
   if (typeof window === 'undefined' || !('Notification' in window) || Notification.permission !== 'granted') return false;
-  const options = { body, tag, icon: '/icons/icon-192.png', badge: '/icons/icon-192.png', data: { url } };
+  const options = { body, tag, icon: '/icons/icon-192.png', badge: '/icons/badge-96.png', data: { url } };
   try {
     const reg = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration() : null;
     if (reg?.active) {
