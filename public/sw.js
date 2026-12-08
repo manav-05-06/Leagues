@@ -7,6 +7,7 @@
  * - Fonts and team crests: cache first, trimmed so the cache stays small.
  * - ESPN data and our own /api: never cached here (react-query handles freshness).
  * - Notifications: clicking one focuses an open tab or opens the match.
+ * - Push: alerts sent by api/push/tick.js show even when the app is closed.
  */
 
 const SHELL = 'shell-v1';
@@ -96,6 +97,40 @@ self.addEventListener('fetch', (event) => {
   if (url.hostname === 'a.espncdn.com' && request.destination === 'image') {
     event.respondWith(cacheFirst(request, IMAGES));
   }
+});
+
+// A push from api/push/tick.js: show it as a normal phone notification.
+self.addEventListener('push', (event) => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch { data = { title: event.data?.text() || '' }; }
+  const title = data.title || 'Matchday Arena';
+  event.waitUntil((async () => {
+    // App open and in front: it shows its own in-app alert, so skip the duplicate.
+    // (Safari on iPhone/iPad requires a notification for every push, so always show there.)
+    const appleMobile = /iphone|ipad|ipod/i.test(self.navigator.userAgent || '');
+    if (!appleMobile) {
+      const tabs = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      if (tabs.some((c) => c.focused && c.visibilityState === 'visible')) return;
+    }
+    await self.registration.showNotification(title, {
+      body: data.body || '',
+      tag: data.tag || undefined,
+      icon: '/icons/icon-192.png',
+      badge: '/icons/badge-96.png', // one-colour status-bar icon (Android)
+      data: { url: data.url || '/' },
+      // Goals and red cards buzz even if an earlier alert for the match is still showing.
+      renotify: Boolean(data.tag),
+      vibrate: data.kind === 'goals' ? [200, 100, 200] : [120],
+    });
+  })());
+});
+
+// The browser rotated the subscription: tell the app to send the new one next time it opens.
+self.addEventListener('pushsubscriptionchange', (event) => {
+  event.waitUntil((async () => {
+    const tabs = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    tabs.forEach((tab) => tab.postMessage({ type: 'push-resync' }));
+  })());
 });
 
 self.addEventListener('notificationclick', (event) => {

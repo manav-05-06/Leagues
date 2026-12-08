@@ -7,6 +7,7 @@ import { useDayMatches } from './useMatches.js';
 import { getTodayDateKey } from '../api.js';
 import { matchAlerts, needsFastPoll } from '../ui/alerts.js';
 import { onServiceWorkerMessage, showSystemNotification } from '../pwa.js';
+import { syncPush, watchPayload } from '../push.js';
 
 const FIRED_KEY = 'matchday-alerts-fired';
 const FAST_MS = 30 * 1000;
@@ -30,11 +31,23 @@ export function notificationPermission() {
  */
 export function useMatchAlerts() {
   const navigate = useNavigate();
-  const { followedTeams, favorites, alertPrefs } = useAppStore(useShallow((s) => ({
+  const { followedTeams, favorites, alertPrefs, pushEnabled } = useAppStore(useShallow((s) => ({
     followedTeams: s.followedTeams,
     favorites: s.favorites,
     alertPrefs: s.alertPrefs,
+    pushEnabled: s.pushEnabled,
   })));
+
+  // Phone notifications on: keep the server's watch list in step with follows,
+  // stars and preferences (debounced), on start-up and when the browser
+  // rotates the subscription.
+  useEffect(() => {
+    if (!pushEnabled) return undefined;
+    const send = () => syncPush(watchPayload({ followedTeams, favorites, alertPrefs })).catch(() => {});
+    const t = setTimeout(send, 1500);
+    const off = onServiceWorkerMessage((msg) => { if (msg.type === 'push-resync') send(); });
+    return () => { clearTimeout(t); off(); };
+  }, [pushEnabled, followedTeams, favorites, alertPrefs]);
   const watch = useMemo(() => ({
     teamIds: new Set(followedTeams.map((t) => String(t.id))),
     matchIds: new Set(favorites.map(String)),
@@ -72,20 +85,22 @@ export function useMatchAlerts() {
       const alerts = matchAlerts({ prev: prev.current, next, watch, prefs: alertPrefs, fired: fired.current });
       alerts.forEach((a) => {
         fired.current.add(a.key);
-        deliver(a, navigate);
+        deliver(a, navigate, pushEnabled);
       });
       if (alerts.length) saveFired(fired.current);
     }
     prev.current = next;
-  }, [data, active, watch, alertPrefs, navigate]);
+  }, [data, active, watch, alertPrefs, navigate, pushEnabled]);
 }
 
 const ICON = { goals: '⚽', redCards: '🟥', kickoff: '▶', soon: '⏱', fullTime: '🏁' };
 
-async function deliver(alert, navigate) {
+async function deliver(alert, navigate, pushEnabled) {
   const url = `/match/${alert.matchId}`;
   const open = () => navigate(url);
   const hidden = typeof document !== 'undefined' && document.visibilityState !== 'visible';
+  // With phone notifications on, the server sends this one: don't show it twice.
+  if (hidden && pushEnabled) return;
   if (hidden && notificationPermission() === 'granted') {
     // Through the service worker when installed (Android needs that), else the page API.
     if (await showSystemNotification(alert.title, { body: alert.body, tag: alert.key, url })) return;

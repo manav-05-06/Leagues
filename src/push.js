@@ -1,0 +1,110 @@
+/**
+ * Phone push notifications: alerts for followed teams and starred matches that
+ * arrive in the phone's notification panel even when the app is closed.
+ * The server (api/push/tick.js) watches the matches; this file subscribes the
+ * device and keeps the server's copy of what it should watch up to date.
+ *
+ * Works on Android (Chrome, installed or not) and desktop browsers. On iPhone
+ * and iPad it works only from the installed app (Add to Home Screen), iOS 16.4+.
+ */
+import { isIOS, isStandalone } from './pwa.js';
+
+const API = '/api/push/subscription';
+
+export function isPushSupported() {
+  return typeof window !== 'undefined'
+    && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+}
+
+/** iPhone/iPad in Safari: push needs the app installed to the Home Screen first. */
+export function pushNeedsInstall() {
+  return isIOS() && !isStandalone();
+}
+
+function keyBytes(base64url) {
+  const pad = '='.repeat((4 - (base64url.length % 4)) % 4);
+  const raw = atob((base64url + pad).replace(/-/g, '+').replace(/_/g, '/'));
+  return Uint8Array.from(raw, (c) => c.charCodeAt(0));
+}
+
+async function registration() {
+  const existing = await navigator.serviceWorker.getRegistration();
+  if (existing) return existing;
+  // The worker registers on page load (production builds only): wait briefly for it.
+  return Promise.race([
+    navigator.serviceWorker.ready,
+    new Promise((resolve) => setTimeout(() => resolve(null), 4000)),
+  ]);
+}
+
+async function currentSubscription() {
+  if (!isPushSupported()) return null;
+  const reg = await navigator.serviceWorker.getRegistration();
+  return reg ? reg.pushManager.getSubscription() : null;
+}
+
+/** What the server should watch for this device. */
+export function watchPayload({ followedTeams = [], favorites = [], alertPrefs = {} }) {
+  return {
+    teamIds: followedTeams.map((t) => String(t.id)),
+    matchIds: favorites.map(String),
+    prefs: alertPrefs,
+  };
+}
+
+async function save(subscription, watch) {
+  const res = await fetch(API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ subscription: subscription.toJSON(), ...watch }),
+  });
+  if (!res.ok) throw new Error(`Saving the subscription failed (${res.status})`);
+}
+
+/**
+ * Turns phone notifications on. Call it straight from a tap (browsers only show
+ * the permission dialog for a user action).
+ * @returns {{ ok: true } | { ok: false, reason: 'unsupported'|'install'|'denied'|'no-worker'|'server' }}
+ */
+export async function enablePush(watch) {
+  if (!isPushSupported()) return { ok: false, reason: 'unsupported' };
+  if (pushNeedsInstall()) return { ok: false, reason: 'install' };
+  const permission = await Notification.requestPermission();
+  if (permission !== 'granted') return { ok: false, reason: 'denied' };
+  const reg = await registration();
+  if (!reg) return { ok: false, reason: 'no-worker' };
+  try {
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) {
+      const res = await fetch(API);
+      if (!res.ok) return { ok: false, reason: 'server' };
+      const { publicKey } = await res.json();
+      sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(publicKey) });
+    }
+    await save(sub, watch);
+    return { ok: true };
+  } catch {
+    return { ok: false, reason: 'server' };
+  }
+}
+
+/** Sends the latest followed teams, starred matches and preferences to the server. */
+export async function syncPush(watch) {
+  const sub = await currentSubscription();
+  if (!sub) return false;
+  await save(sub, watch);
+  return true;
+}
+
+/** Turns phone notifications off for this device. */
+export async function disablePush() {
+  const sub = await currentSubscription();
+  if (!sub) return;
+  const { endpoint } = sub;
+  await sub.unsubscribe().catch(() => {});
+  await fetch(API, {
+    method: 'DELETE',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ endpoint }),
+  }).catch(() => {});
+}

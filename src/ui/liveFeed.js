@@ -6,6 +6,7 @@
  * team's right. The view uses one frame for both teams: home attacks right
  * (x = 100), away attacks left, so away positions are turned 180 degrees.
  */
+import { darkCrest } from './crest.js';
 
 const PERIOD_START = new Set(['kickoff', 'start-2nd-half', 'start-extra-time', 'start-2nd-half-extra-time', 'start-shootout']);
 
@@ -70,7 +71,7 @@ function teamInfo(comp = {}) {
     id: String(team.id || comp.id || ''),
     name: team.displayName || team.name || '',
     short: team.abbreviation || team.shortDisplayName || team.name || '',
-    logo: team.logo || team.logos?.[0]?.href || '',
+    logo: darkCrest(team.logo || team.logos?.[0]?.href || ''),
     color: hex(team.color),
     altColor: hex(team.alternateColor),
     score: comp.score ?? null,

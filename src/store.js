@@ -23,6 +23,8 @@ export const useAppStore = create(
       // --- Followed teams and match alerts (saved) ---
       followedTeams: [], // [{ id, name, logo }]
       alertPrefs: { soon: true, kickoff: true, goals: true, redCards: true, fullTime: true },
+      // Phone notifications (web push) turned on for this device: see src/push.js.
+      pushEnabled: false,
 
       // --- Actions ---
       setSelectedLeague: (league) => set({ selectedLeague: league }),
@@ -57,6 +59,7 @@ export const useAppStore = create(
         return { followedTeams: [...state.followedTeams, { id, name: team.name || '', logo: team.logo || '' }] };
       }),
       setAlertPref: (key, value) => set((state) => ({ alertPrefs: { ...state.alertPrefs, [key]: value } })),
+      setPushEnabled: (on) => set({ pushEnabled: Boolean(on) }),
     }),
     {
       name: 'matchday-storage', // Name of the key in localStorage
@@ -65,6 +68,7 @@ export const useAppStore = create(
         favorites: state.favorites,
         followedTeams: state.followedTeams,
         alertPrefs: state.alertPrefs,
+        pushEnabled: state.pushEnabled,
       }),
       // Older saves have no alert settings: fill in the defaults.
       merge: (saved, current) => ({

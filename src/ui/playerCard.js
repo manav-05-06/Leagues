@@ -2,6 +2,7 @@
  * Player card helpers: turn ESPN's athlete profile (+ roster season stats)
  * into what the card shows, and pick a photo from Wikipedia when ESPN has none.
  */
+import { darkCrest } from './crest.js';
 
 const POS_SHORT = { G: 'GK', D: 'DEF', M: 'MID', F: 'FWD' };
 
@@ -82,7 +83,7 @@ export function playerCard(profile, seasonStats, season) {
       ? {
           id: String(t.id),
           name: t.displayName || t.name || '',
-          logo: t.logos?.[0]?.href || t.logo || '',
+          logo: darkCrest(t.logos?.[0]?.href || t.logo || ''),
           color: hex(t.color),
           altColor: hex(t.alternateColor),
         }

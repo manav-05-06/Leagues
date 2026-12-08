@@ -1,6 +1,7 @@
 import { pickWikiPhoto } from './ui/playerCard.js';
 import { ALL_LEAGUES, SUPPORTED_LEAGUES } from './constants/leagues.js';
 import { parseSiteLeaders, parseCoreLeaders, withRanks } from './ui/leagueStats.js';
+import { darkCrest } from './ui/crest.js';
 
 export function formatKickoff(dateStr) {
   if (!dateStr) return '';
@@ -115,12 +116,12 @@ export function mapEvent(event, defaultLeagueInfo = {}) {
 
   const kickoff = event.date || competition.date || null;
 
-  const homeLogoUrl = homeCompetitor?.team?.logo 
-    || homeCompetitor?.team?.logos?.[0]?.href 
-    || null;
-  const awayLogoUrl = awayCompetitor?.team?.logo 
-    || awayCompetitor?.team?.logos?.[0]?.href 
-    || null;
+  const homeLogoUrl = darkCrest(homeCompetitor?.team?.logo
+    || homeCompetitor?.team?.logos?.[0]?.href
+    || null);
+  const awayLogoUrl = darkCrest(awayCompetitor?.team?.logo
+    || awayCompetitor?.team?.logos?.[0]?.href
+    || null);
 
   const homeColor = homeCompetitor?.team?.color ? `#${homeCompetitor.team.color.replace(/^#/, '')}` : null;
   const homeAltColor = homeCompetitor?.team?.alternateColor ? `#${homeCompetitor.team.alternateColor.replace(/^#/, '')}` : null;
@@ -165,6 +166,11 @@ export function mapEvent(event, defaultLeagueInfo = {}) {
     awayTeamId: awayCompetitor?.team?.id,
     details: competition.details || [],
     seasonYear: event.season?.year != null ? Number(event.season.year) : null,
+    // Competition stage, e.g. 'league-phase', 'round-of-16', 'semifinals', 'final'
+    // (league seasons carry their own season slug instead).
+    stage: event.season?.slug || null,
+    stageName: competition.series?.title || null,
+    leg: competition.leg?.value != null ? Number(competition.leg.value) : null,
   };
 }
 
@@ -475,7 +481,7 @@ export async function fetchLeagueStandings(leagueSlug = 'eng.1', season) {
           id: entry.team?.id,
           name: entry.team?.displayName || entry.team?.name || 'Unknown',
           shortName: entry.team?.shortDisplayName || entry.team?.abbreviation || '',
-          logo: entry.team?.logos?.[0]?.href || null,
+          logo: darkCrest(entry.team?.logos?.[0]?.href || null),
         },
         stats: {
           played: getStat('gamesPlayed'),
@@ -553,7 +559,7 @@ export async function fetchLeagueExtraLeaders(leagueSlug, season, top = 5) {
         name: a.displayName || a.fullName || '',
         short: a.shortName || a.displayName || '',
         jersey: a.jersey || '',
-        team: t ? { id: String(t.id), name: t.displayName || t.name || '', abbr: t.abbreviation || '', logo: t.logos?.[0]?.href || null } : null,
+        team: t ? { id: String(t.id), name: t.displayName || t.name || '', abbr: t.abbreviation || '', logo: darkCrest(t.logos?.[0]?.href || null) } : null,
         value: l.value,
       };
     }));
@@ -627,7 +633,7 @@ async function loadLeagueTeams(slug) {
       short: team.abbreviation || team.shortDisplayName || '',
       color,
       altColor,
-      logo: team.logo || team.logos?.[0]?.href || '',
+      logo: darkCrest(team.logo || team.logos?.[0]?.href || ''),
     };
   });
 

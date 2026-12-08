@@ -9,7 +9,8 @@ import StatusFilter from "./components/matches/StatusFilter.jsx";
 import FeaturedMatch from "./components/matches/FeaturedMatch.jsx";
 import MyTeams from "./components/home/MyTeams.jsx";
 import EmptyDay from "./components/matches/EmptyDay.jsx";
-import { pickFeatured } from "./ui/matchFormat.js";
+import { pickFeatured, topMatches } from "./ui/matchFormat.js";
+import TopMatches from "./components/matches/TopMatches.jsx";
 import LeagueChips from "./components/layout/LeagueChips.jsx";
 import LeaguePickerSheet from "./components/layout/LeaguePickerSheet.jsx";
 import LeagueTable from "./components/LeagueTable";
@@ -21,7 +22,8 @@ import SiteFooter from "./components/SiteFooter";
 import NotFound from "./components/NotFound";
 import SavedPage from "./pages/SavedPage";
 import LivePage from "./pages/LivePage";
-import { useMatches, useTodayMatches, useFavoriteMatches } from "./hooks/useMatches";
+import { useMatches, useTodayMatches, useFavoriteMatches, useDayStandings } from "./hooks/useMatches";
+import { buildRankIndex, RANKED_LEAGUE_IDS } from "./ui/importance.js";
 import SkeletonCard from "./components/SkeletonCard";
 import { useAppStore } from './store';
 import { useShallow } from 'zustand/react/shallow';
@@ -56,6 +58,8 @@ function MatchesLayout({
 }) {
   const [pickerOpen, setPickerOpen] = useState(false);
   const setSelectedSeason = useAppStore((s) => s.setSelectedSeason);
+  const followedTeams = useAppStore((s) => s.followedTeams);
+  const followedIds = useMemo(() => followedTeams.map((t) => t.id), [followedTeams]);
   const touchStartRef = useRef(null);
 
   const handlePointerDown = (e) => {
@@ -116,11 +120,23 @@ function MatchesLayout({
     finished: matches.filter((m) => m.status === "finished").length,
   }), [matches]);
 
+  // Importance inputs: followed teams plus today's table positions (G5.6).
+  const dayStandings = useDayStandings(selectedLeague === 'all' ? matches : [], RANKED_LEAGUE_IDS);
+  const standingsKey = Object.keys(dayStandings).sort().join(',');
+  const ranks = useMemo(() => buildRankIndex(dayStandings), [standingsKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const importanceCtx = useMemo(() => ({ followedIds, ranks }), [followedIds, ranks]);
+
   // One big card at the top of the day view (G5.6); not in league view.
   const featuredMatch = useMemo(() => {
     if (selectedLeague !== 'all' || statusFilter !== 'all') return null;
-    return pickFeatured(matches, new Date());
-  }, [matches, selectedLeague, statusFilter]);
+    return pickFeatured(matches, new Date(), importanceCtx);
+  }, [matches, selectedLeague, statusFilter, importanceCtx]);
+
+  // The day's other big games, under the featured card (day view only).
+  const topDayMatches = useMemo(() => {
+    if (!featuredMatch) return [];
+    return topMatches(matches, importanceCtx, { exclude: featuredMatch, limit: 3 });
+  }, [matches, featuredMatch, importanceCtx]);
 
   if (loading) {
     return (
@@ -290,8 +306,9 @@ function MatchesLayout({
       >
         <div className="matches-main-column">
           {featuredMatch && (
-            <FeaturedMatch match={featuredMatch} onMatchClick={onMatchSelect} />
+            <FeaturedMatch match={featuredMatch} onMatchClick={onMatchSelect} ctx={importanceCtx} />
           )}
+          <TopMatches matches={topDayMatches} ctx={importanceCtx} onMatchClick={onMatchSelect} />
           {filteredMatches.length === 0 ? (
             <EmptyDay
               mode={selectedLeague === 'all' ? 'day' : 'league'}
@@ -304,6 +321,7 @@ function MatchesLayout({
               matches={filteredMatches}
               onMatchClick={onMatchSelect}
               groupByLeague={selectedLeague === 'all'}
+              importanceCtx={importanceCtx}
             />
           )}
         </div>
