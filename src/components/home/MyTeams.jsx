@@ -7,6 +7,7 @@ import { teamSchedule, kickoffText } from '../../ui/teamPage.js';
 import { myTeamStatus, resultText } from '../../ui/myTeams.js';
 import { paths } from '../../routes.js';
 import './MyTeams.css';
+import { darkCrest } from '../../ui/crest.js';
 
 const MAX_TEAMS = 8;
 
@@ -27,7 +28,7 @@ export default function MyTeams() {
     const raw = q?.data;
     const sched = raw ? teamSchedule([...raw.results, ...raw.fixtures], t.id, { upcoming: 2, results: 2 }) : null;
     return {
-      team: { id: t.id, name: raw?.team?.displayName || t.name, logo: raw?.team?.logo || t.logo },
+      team: { id: t.id, name: raw?.team?.displayName || t.name, logo: darkCrest(raw?.team?.logo || t.logo) },
       loading: q?.isLoading,
       ...myTeamStatus(t.id, sched, today?.matches),
     };

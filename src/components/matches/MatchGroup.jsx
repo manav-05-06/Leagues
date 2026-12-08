@@ -4,7 +4,7 @@ import MatchRow from './MatchRow.jsx';
 import { isGroupCollapsed, toggleGroupCollapsed } from '../../ui/collapsedGroups.js';
 import { scarfColor } from '../../ui/leagueColors.js';
 
-export default function MatchGroup({ group, onMatchClick }) {
+export default function MatchGroup({ group, onMatchClick, bigReasons }) {
   const [collapsedState, setCollapsedState] = useState(() => {
     return isGroupCollapsed(group.id);
   });
@@ -67,6 +67,7 @@ export default function MatchGroup({ group, onMatchClick }) {
               key={match.id}
               match={match}
               onMatchClick={onMatchClick}
+              bigReason={bigReasons?.get(match.id)}
             />
           ))}
         </ul>

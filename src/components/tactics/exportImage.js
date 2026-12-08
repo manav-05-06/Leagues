@@ -1,6 +1,7 @@
 /**
  * Export tactics board to 1080x1350 PNG for sharing on WhatsApp / Instagram.
  */
+import { darkCrest } from '../../ui/crest.js';
 
 function loadImage(src) {
   return new Promise((resolve) => {
@@ -44,8 +45,8 @@ export async function exportBoardToImage(svgElement, board) {
   const teamB = board.teams.b;
 
   // Logos
-  const logoAUrl = teamA.logo || (teamA.teamId ? `https://a.espncdn.com/i/teamlogos/soccer/500/${teamA.teamId}.png` : null);
-  const logoBUrl = teamB.logo || (teamB.teamId ? `https://a.espncdn.com/i/teamlogos/soccer/500/${teamB.teamId}.png` : null);
+  const logoAUrl = darkCrest(teamA.logo || (teamA.teamId ? `https://a.espncdn.com/i/teamlogos/soccer/500/${teamA.teamId}.png` : null));
+  const logoBUrl = darkCrest(teamB.logo || (teamB.teamId ? `https://a.espncdn.com/i/teamlogos/soccer/500/${teamB.teamId}.png` : null));
 
   const [imgA, imgB] = await Promise.all([loadImage(logoAUrl), loadImage(logoBUrl)]);
 

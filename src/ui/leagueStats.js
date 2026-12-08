@@ -8,6 +8,7 @@
  * - core API `.../leaders`: more categories (shots on target, saves, cards),
  *   but players and teams are links that need fetching (see api.js).
  */
+import { darkCrest } from './crest.js';
 
 const num = (v) => {
   const n = Number(v);
@@ -22,7 +23,7 @@ function teamOf(t) {
     id: String(t.id),
     name: t.displayName || t.name || '',
     abbr: t.abbreviation || '',
-    logo: t.logos?.[0]?.href || t.logo || null,
+    logo: darkCrest(t.logos?.[0]?.href || t.logo || null),
   };
 }
 

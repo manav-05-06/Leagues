@@ -1,4 +1,5 @@
 import { toUrlName, LEAGUE_SEO_DATA } from './leagues.js';
+import { darkCrest } from '../ui/crest.js';
 
 export function matchFromSummary(summary) {
   if (!summary || !summary.header) return null;
@@ -43,7 +44,7 @@ export function matchFromSummary(summary) {
     short: homeTeam.abbreviation || '',
     score: Number(homeComp.score ?? 0),
     color: homeTeam.color ? (homeTeam.color.startsWith('#') ? homeTeam.color.slice(1) : homeTeam.color) : '00ff87',
-    logo: homeTeam.logos?.[0]?.href || '',
+    logo: darkCrest(homeTeam.logos?.[0]?.href || ''),
   };
 
   const away = {
@@ -52,7 +53,7 @@ export function matchFromSummary(summary) {
     short: awayTeam.abbreviation || '',
     score: Number(awayComp.score ?? 0),
     color: awayTeam.color ? (awayTeam.color.startsWith('#') ? awayTeam.color.slice(1) : awayTeam.color) : '00f2fe',
-    logo: awayTeam.logos?.[0]?.href || '',
+    logo: darkCrest(awayTeam.logos?.[0]?.href || ''),
   };
 
   // Goals from keyEvents

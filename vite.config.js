@@ -44,7 +44,8 @@ export default defineConfig(({ mode }) => {
         // In dev the app always calls /api (see src/analyticsApi.js) and this
         // forwards it server-side, so the API's CORS list doesn't need localhost.
         // Target: VITE_API_URL when set (e.g. the Render API), else a local backend.
-        '/api': {
+        // /api/push/* are this site's own functions (vercel dev), not the analytics API.
+        '^/api/(?!push/)': {
           target: env.VITE_API_URL || 'http://localhost:8000',
           changeOrigin: true,
           rewrite: (path) => path.replace(/^\/api/, ''),

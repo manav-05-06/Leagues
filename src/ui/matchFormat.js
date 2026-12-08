@@ -1,6 +1,7 @@
 import { ALL_LEAGUES } from '../constants/leagues.js';
 import { DEFAULT_CHIP_IDS } from './leagueOrder.js';
 import { dayLabel, toIsoDateKey, getTodayIsoKey } from './dateStrip.js';
+import { baseImportance, matchImportance, TOP_MATCH_MIN } from './importance.js';
 
 /**
  * Returns formatted status object for a match:
@@ -122,9 +123,11 @@ export function leagueOrder(slug) {
 }
 
 /**
- * Groups matches by league, sorted by leagueOrder.
+ * Groups matches by league. Groups are ranked by their biggest match
+ * (baseImportance: competition + teams + followed), then by leagueOrder.
+ * @param ctx.followedIds  followed team ids (boosts their league)
  */
-export function groupByLeague(matches = []) {
+export function groupByLeague(matches = [], ctx = {}) {
   const map = new Map();
 
   matches.forEach((m) => {
@@ -138,13 +141,17 @@ export function groupByLeague(matches = []) {
         name,
         logo,
         matches: [],
+        importance: 0,
       });
     }
-    map.get(slug).matches.push(m);
+    const g = map.get(slug);
+    g.matches.push(m);
+    g.importance = Math.max(g.importance, baseImportance(m, ctx));
   });
 
   const groups = Array.from(map.values());
   groups.sort((a, b) => {
+    if (a.importance !== b.importance) return b.importance - a.importance;
     const orderA = leagueOrder(a.id);
     const orderB = leagueOrder(b.id);
     if (orderA !== orderB) return orderA - orderB;
@@ -200,41 +207,71 @@ const kickoffTime = (m) => {
 const earliestFirst = (list) => [...list].sort((a, b) => kickoffTime(a) - kickoffTime(b));
 
 /**
- * Picks the one match for the featured card (day view):
- * 1. a live match in a covered league (earliest kick-off first)
- * 2. otherwise any live match
- * 3. otherwise the soonest upcoming covered-league match kicking off within 24 hours
- * 4. otherwise (a finished day) the "big result": the covered-league finished match
- *    with the most goals, then the latest kick-off
- * 5. otherwise null
+ * Picks the one match for the featured card (day view): the biggest match
+ * that is live or about to start, so a marquee game isn't buried behind an
+ * earlier, smaller one.
+ *
+ * Candidates: every live match, plus upcoming matches kicking off within
+ * 24 hours in a covered league (or involving a followed team).
+ * Score: matchImportance (competition + teams + followed + live state),
+ * minus 1 point per hour until kick-off for upcoming games. Ties go to the
+ * earliest kick-off.
+ *
+ * With no candidate (a finished day): the biggest finished covered/followed
+ * match, then the most goals, then the latest kick-off. Otherwise null.
+ * @param ctx.followedIds  followed team ids
  */
-export function pickFeatured(matches = [], now = new Date()) {
+export function pickFeatured(matches = [], now = new Date(), ctx = {}) {
   if (!Array.isArray(matches) || matches.length === 0) return null;
-  const isCovered = (m) => COVERED_LEAGUE_IDS.includes(m.leagueSlug);
-  const live = matches.filter((m) => m.status === 'live');
-
-  const liveCovered = earliestFirst(live.filter(isCovered));
-  if (liveCovered.length) return liveCovered[0];
-
-  const liveAny = earliestFirst(live);
-  if (liveAny.length) return liveAny[0];
+  const followed = new Set([...(ctx.followedIds || [])].map(String));
+  const isFollowed = (m) =>
+    followed.has(String(m.homeTeamId ?? m.homeTeam?.id)) || followed.has(String(m.awayTeamId ?? m.awayTeam?.id));
+  const eligible = (m) => COVERED_LEAGUE_IDS.includes(m.leagueSlug) || isFollowed(m);
 
   const nowMs = new Date(now).getTime();
-  const dayMs = 24 * 60 * 60 * 1000;
-  const soon = earliestFirst(
-    matches.filter((m) => {
-      if (m.status !== 'upcoming' || !isCovered(m)) return false;
-      const t = kickoffTime(m);
-      return t > nowMs && t - nowMs <= dayMs;
-    })
-  );
-  if (soon[0]) return soon[0];
+  const hourMs = 60 * 60 * 1000;
+  const score = (m) => {
+    const base = matchImportance(m, ctx);
+    if (m.status !== 'upcoming') return base;
+    return base - Math.max(0, kickoffTime(m) - nowMs) / hourMs;
+  };
+
+  const candidates = matches.filter((m) => {
+    if (m.status === 'live') return true;
+    if (m.status !== 'upcoming' || !eligible(m)) return false;
+    const t = kickoffTime(m);
+    return t > nowMs && t - nowMs <= 24 * hourMs;
+  });
+  if (candidates.length) {
+    return [...candidates].sort((a, b) => score(b) - score(a) || kickoffTime(a) - kickoffTime(b))[0];
+  }
 
   const goals = (m) => (Number(m.score?.home) || 0) + (Number(m.score?.away) || 0);
   const finished = matches
-    .filter((m) => m.status === 'finished' && isCovered(m))
-    .sort((a, b) => goals(b) - goals(a) || kickoffTime(b) - kickoffTime(a));
+    .filter((m) => m.status === 'finished' && eligible(m))
+    .sort((a, b) =>
+      baseImportance(b, ctx) - baseImportance(a, ctx) || goals(b) - goals(a) || kickoffTime(b) - kickoffTime(a)
+    );
   return finished[0] || null;
+}
+
+/**
+ * The day's other big games for the "Top matches" strip under the featured
+ * card: highest matchImportance first, leaving out `exclude` (the featured
+ * match). A match qualifies on its neutral score (>= TOP_MATCH_MIN) or
+ * because the user follows one of its teams.
+ */
+export function topMatches(matches = [], ctx = {}, { exclude = null, limit = 3 } = {}) {
+  if (!Array.isArray(matches)) return [];
+  const followed = new Set([...(ctx.followedIds || [])].map(String));
+  const isFollowed = (m) =>
+    followed.has(String(m.homeTeamId ?? m.homeTeam?.id)) || followed.has(String(m.awayTeamId ?? m.awayTeam?.id));
+  const neutralCtx = { ...ctx, followedIds: [] };
+  return matches
+    .filter((m) => m && m.id !== exclude?.id && m.status !== 'postponed')
+    .filter((m) => isFollowed(m) || baseImportance(m, neutralCtx) >= TOP_MATCH_MIN)
+    .sort((a, b) => matchImportance(b, ctx) - matchImportance(a, ctx) || kickoffTime(a) - kickoffTime(b))
+    .slice(0, limit);
 }
 
 /** Matches for the /live page, split into its three sections. */

@@ -653,3 +653,179 @@ body {
 @media (min-width: 1440px) {
   .match-groups-wrapper { columns: 3; }
 }
+
+/* ---------- Big-match tag on rows (ui/importance.js isBigMatch) ---------- */
+.big-tag {
+  display: inline-block;
+  padding: 1px 4px;
+  border-radius: var(--radius-s);
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 9px;
+  font-weight: 800;
+  line-height: 1.3;
+  letter-spacing: 0.08em;
+  /* sits above the row's link overlay so the tooltip shows */
+  position: relative;
+  pointer-events: auto;
+  cursor: default;
+}
+
+/* ---------- Top matches strip under the featured card ---------- */
+.top-matches {
+  margin: 0 0 16px;
+}
+
+.top-matches-title {
+  margin: 0 0 8px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-2);
+}
+
+.top-matches-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.top-match {
+  display: block;
+  height: 100%;
+  padding: 10px 12px;
+  border-radius: var(--radius-m);
+  border-top: 2px solid var(--accent);
+  background: var(--surface);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.top-match:hover {
+  background: var(--surface-2);
+}
+
+.top-match.is-live {
+  border-top-color: var(--live);
+}
+
+.top-match-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.top-match-league {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--text-3);
+}
+
+.top-match-reason {
+  flex-shrink: 0;
+  color: var(--accent);
+}
+
+.top-match-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.top-match-team {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.top-match-team.home {
+  flex-direction: row-reverse;
+  text-align: right;
+}
+
+.top-match-name {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.top-match-crest {
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+}
+
+.top-match-crest-fallback {
+  display: inline-block;
+  border-radius: 50%;
+  background: var(--surface-2);
+}
+
+.top-match-centre {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-display);
+  font-size: 20px;
+  line-height: 1;
+}
+
+.top-match-centre.live {
+  color: var(--live);
+}
+
+.top-match-state {
+  display: block;
+  margin-top: 4px;
+  text-align: center;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--text-3);
+}
+
+.top-match-state.live {
+  color: var(--live);
+}
+
+@media (min-width: 768px) {
+  .top-matches-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* ---------- Day view: row-first masonry of league groups (ui/masonry.js) ---------- */
+.match-groups-masonry {
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 1), minmax(0, 1fr));
+  gap: 0 24px;
+  align-items: start;
+}
+
+.match-groups-col {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+@media (min-width: 1024px) {
+  .match-groups-col { gap: 22px; }
+  /* Inside a column, results stack in one list (as in .match-groups-wrapper). */
+  .match-groups-masonry .match-group-list { display: block; }
+}

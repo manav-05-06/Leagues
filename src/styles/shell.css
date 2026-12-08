@@ -893,6 +893,14 @@
 .alerts-perm.is-granted { box-shadow: inset 3px 0 0 #2fbf71; }
 .alerts-perm.is-denied, .alerts-perm.is-unsupported { box-shadow: inset 3px 0 0 var(--text-3); }
 .alerts-perm.is-default { box-shadow: inset 3px 0 0 var(--accent); }
+/* Phone notifications (web push): src/push.js */
+.alerts-push { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px; border-radius: 6px; background: var(--surface-2); box-shadow: inset 3px 0 0 var(--accent); font-size: 0.85rem; color: var(--text-2); }
+.alerts-push.is-on { box-shadow: inset 3px 0 0 #2fbf71; }
+.alerts-push p { margin: 0; }
+.alerts-push .alerts-sub { display: inline-flex; align-items: center; gap: 6px; margin: 0; }
+.alerts-push-error { color: var(--live, #ff4545); }
+.alerts-btn.alerts-btn-quiet { background: transparent; color: var(--text); box-shadow: inset 0 0 0 1px var(--line, #2a2a2e); }
+.alerts-btn:disabled { opacity: 0.6; cursor: progress; }
 .alerts-btn { min-height: 40px; padding: 0 14px; background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 6px; font: 700 0.88rem var(--font-text); cursor: pointer; }
 .alerts-btn:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 

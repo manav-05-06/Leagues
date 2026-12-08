@@ -178,3 +178,32 @@ export function useTeamSchedules(teamIds = []) {
     })),
   });
 }
+
+/**
+ * Standings for the ranked leagues playing in `matches`, for the importance
+ * "top-of-table clash" bonus. One request per league, shared with the Tables
+ * page cache and kept for 6 hours (table positions barely move within a day).
+ * @returns { [leagueSlug]: standings } for the leagues that have loaded
+ */
+export function useDayStandings(matches = [], rankedLeagueIds = []) {
+  const leagues = new Map();
+  for (const m of matches || []) {
+    if (rankedLeagueIds.includes(m.leagueSlug) && m.seasonYear && !leagues.has(m.leagueSlug)) {
+      leagues.set(m.leagueSlug, m.seasonYear);
+    }
+  }
+  const entries = [...leagues.entries()];
+  const results = useQueries({
+    queries: entries.map(([slug, season]) => ({
+      queryKey: ['standings', slug, season],
+      queryFn: () => fetchLeagueStandings(slug, season),
+      staleTime: 6 * 60 * 60 * 1000,
+      retry: 1,
+    })),
+  });
+  const out = {};
+  entries.forEach(([slug], i) => {
+    if (results[i]?.data) out[slug] = results[i].data;
+  });
+  return out;
+}
