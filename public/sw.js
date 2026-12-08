@@ -107,8 +107,9 @@ self.addEventListener('push', (event) => {
   event.waitUntil((async () => {
     // App open and in front: it shows its own in-app alert, so skip the duplicate.
     // (Safari on iPhone/iPad requires a notification for every push, so always show there.)
+    // A test notification (Saved page button) always shows.
     const appleMobile = /iphone|ipad|ipod/i.test(self.navigator.userAgent || '');
-    if (!appleMobile) {
+    if (!appleMobile && !data.test) {
       const tabs = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
       if (tabs.some((c) => c.focused && c.visibilityState === 'visible')) return;
     }

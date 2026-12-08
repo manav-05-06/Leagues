@@ -899,6 +899,7 @@
 .alerts-push p { margin: 0; }
 .alerts-push .alerts-sub { display: inline-flex; align-items: center; gap: 6px; margin: 0; }
 .alerts-push-error { color: var(--live, #ff4545); }
+.alerts-push-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .alerts-btn.alerts-btn-quiet { background: transparent; color: var(--text); box-shadow: inset 0 0 0 1px var(--line, #2a2a2e); }
 .alerts-btn:disabled { opacity: 0.6; cursor: progress; }
 .alerts-btn { min-height: 40px; padding: 0 14px; background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 6px; font: 700 0.88rem var(--font-text); cursor: pointer; }

@@ -16,6 +16,9 @@
     },
     "api/push/tick.js": {
       "maxDuration": 30
+    },
+    "api/push/test.js": {
+      "maxDuration": 20
     }
   },
   "rewrites": [
