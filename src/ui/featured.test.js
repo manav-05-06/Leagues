@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { pickFeatured, liveSections, COVERED_LEAGUE_IDS } from './matchFormat.js';
+import { pickFeatured, liveSections, groupByLeague, COVERED_LEAGUE_IDS } from './matchFormat.js';
+import { teamTier, matchImportance, stageBonus, buildRankIndex, tableBonus } from './importance.js';
 
 const NOW = new Date('2026-11-29T14:00:00Z');
 const at = (h, m = 0) => new Date(Date.UTC(2026, 10, 29, h, m)).toISOString();
@@ -16,9 +17,11 @@ test('pickFeatured: covered live match wins, earliest kick-off first', () => {
   assert.equal(pickFeatured(list, NOW).id, 'c');
 });
 
-test('pickFeatured: any live match when no covered league is live', () => {
-  const list = [mk('a', 'live', 'ksa.1', at(13)), mk('b', 'live', 'usa.1', at(12)), mk('d', 'upcoming', 'eng.1', at(15))];
-  assert.equal(pickFeatured(list, NOW).id, 'b');
+test('pickFeatured: any live match when no covered league is live; bigger competition wins', () => {
+  const list = [mk('a', 'live', 'ksa.1', at(13)), mk('b', 'live', 'bra.1', at(12)), mk('d', 'upcoming', 'eng.1', at(15))];
+  assert.equal(pickFeatured(list, NOW).id, 'a');
+  const sameWeight = [mk('a', 'live', 'bra.1', at(13)), mk('b', 'live', 'mex.1', at(12))];
+  assert.equal(pickFeatured(sameWeight, NOW).id, 'b');
 });
 
 test('pickFeatured: soonest covered upcoming within 24 hours', () => {
@@ -77,4 +80,189 @@ test('scarfColor: known leagues get their colour, unknown get neutral', async ()
   assert.equal(scarfColor('uefa.champions'), '#2346c4');
   assert.equal(scarfColor('nope'), NEUTRAL_SCARF);
   assert.equal(scarfColor(undefined), NEUTRAL_SCARF);
+});
+
+const team = (id, name) => ({ id: String(id), name });
+const mkT = (id, status, leagueSlug, kickoff, home, away, extra = {}) => ({
+  id, status, leagueSlug, kickoff, homeTeam: home, awayTeam: away, homeTeamId: home.id, awayTeamId: away.id, ...extra,
+});
+const BARCA = team(83, 'Barcelona');
+const CITY = team(382, 'Manchester City');
+const VIKING = team(510, 'Viking FK');
+const FEYENOORD = team(142, 'Feyenoord Rotterdam');
+
+test('pickFeatured: big upcoming match beats an earlier small one in the same competition', () => {
+  const list = [
+    mkT('small', 'upcoming', 'uefa.champions', at(17, 45), VIKING, FEYENOORD),
+    mkT('big', 'upcoming', 'uefa.champions', at(20), BARCA, CITY),
+  ];
+  assert.equal(pickFeatured(list, NOW).id, 'big');
+});
+
+test('pickFeatured: a followed team lifts its match, even outside covered leagues', () => {
+  const list = [
+    mkT('big', 'upcoming', 'uefa.champions', at(20), BARCA, CITY),
+    mkT('mine', 'upcoming', 'nor.1', at(18), VIKING, team(999, 'Brann')),
+  ];
+  assert.equal(pickFeatured(list, NOW, { followedIds: ['510'] }).id, 'mine');
+});
+
+test('pickFeatured: live match beats an equal upcoming one', () => {
+  const list = [
+    mkT('up', 'upcoming', 'eng.1', at(15), team(1, 'A'), team(2, 'B')),
+    mkT('live', 'live', 'eng.1', at(13), team(3, 'C'), team(4, 'D')),
+  ];
+  assert.equal(pickFeatured(list, NOW).id, 'live');
+});
+
+test('teamTier: by id, by name fallback, untiered', () => {
+  assert.equal(teamTier(BARCA), 1);
+  assert.equal(teamTier({ id: 'x', name: 'Atletico Madrid' }), 2);
+  assert.equal(teamTier(VIKING), 0);
+  assert.equal(teamTier(null), 0);
+});
+
+test('matchImportance: live and tight-finish bonuses', () => {
+  const base = mkT('m', 'upcoming', 'eng.1', at(15), team(1, 'A'), team(2, 'B'));
+  assert.equal(matchImportance(base), 25);
+  assert.equal(matchImportance({ ...base, status: 'live', statusDetail: "30'", score: { home: '0', away: '3' } }), 55);
+  assert.equal(matchImportance({ ...base, status: 'live', statusDetail: "81'", score: { home: '1', away: '1' } }), 65);
+});
+
+test('groupByLeague: league with the biggest match comes first', () => {
+  const list = [
+    mkT('e', 'upcoming', 'eng.1', at(15), team(1, 'A'), team(2, 'B')),
+    mkT('u', 'upcoming', 'uefa.champions', at(20), BARCA, CITY),
+    mkT('s', 'upcoming', 'ksa.1', at(16), team(5, 'E'), team(6, 'F')),
+  ];
+  assert.deepEqual(groupByLeague(list).map((g) => g.id), ['uefa.champions', 'eng.1', 'ksa.1']);
+  assert.deepEqual(groupByLeague(list, { followedIds: ['5'] }).map((g) => g.id), ['ksa.1', 'uefa.champions', 'eng.1']);
+});
+
+test('stageBonus: knockout rounds from ESPN season slugs; league phase and leagues get 0', () => {
+  assert.equal(stageBonus({ stage: 'league-phase' }), 0);
+  assert.equal(stageBonus({ stage: '2026-27-english-premier-league' }), 0);
+  assert.equal(stageBonus({ stage: 'knockout-round-playoffs' }), 10);
+  assert.equal(stageBonus({ stage: 'round-of-16' }), 15);
+  assert.equal(stageBonus({ stage: 'quarterfinals', leg: 2 }), 27);
+  assert.equal(stageBonus({ stage: 'semifinals' }), 30);
+  assert.equal(stageBonus({ stage: 'final' }), 40);
+  assert.equal(stageBonus({}), 0);
+});
+
+const table = (ids) => ({ groups: [{ entries: ids.map((id, i) => ({ id: String(id), rank: i + 1, team: { id: String(id) } })) }] });
+
+test('buildRankIndex: single tables only', () => {
+  const idx = buildRankIndex({ 'eng.1': table([1, 2, 3]), 'xyz.1': { groups: [table([1]).groups[0], table([2]).groups[0]] } });
+  assert.equal(idx.get('eng.1').get('3'), 3);
+  assert.equal(idx.has('xyz.1'), false);
+});
+
+test('tableBonus: top-4 and top-6 clashes; none in knockouts or without ranks', () => {
+  const ranks = buildRankIndex({ 'eng.1': table([1, 2, 3, 4, 5, 6, 7]) });
+  const g = (h, a, extra = {}) => mkT('m', 'upcoming', 'eng.1', at(15), team(h, 'H'), team(a, 'A'), extra);
+  assert.equal(tableBonus(g(1, 4), { ranks }), 15);
+  assert.equal(tableBonus(g(2, 6), { ranks }), 8);
+  assert.equal(tableBonus(g(1, 7), { ranks }), 0);
+  assert.equal(tableBonus(g(1, 2, { stage: 'final' }), { ranks }), 0);
+  assert.equal(tableBonus(g(1, 2), {}), 0);
+});
+
+test('pickFeatured: a knockout tie and a top-of-table clash lift untiered teams', () => {
+  const ranks = buildRankIndex({ 'eng.1': table([11, 12, 13, 14]) });
+  const list = [
+    mkT('plain', 'upcoming', 'eng.1', at(15), team(13, 'C'), team(99, 'Z')),
+    mkT('clash', 'upcoming', 'eng.1', at(17), team(11, 'A'), team(12, 'B')),
+  ];
+  assert.equal(pickFeatured(list, NOW, { ranks }).id, 'clash');
+  const ko = [
+    mkT('big-league', 'upcoming', 'uefa.champions', at(15), BARCA, team(1, 'X'), { stage: 'league-phase' }),
+    mkT('semi', 'upcoming', 'uefa.champions', at(17), team(2, 'Y'), team(3, 'Z'), { stage: 'semifinals' }),
+  ];
+  assert.equal(pickFeatured(ko, NOW).id, 'semi');
+});
+
+test('darkCrest: ESPN soccer crests move to the dark-background folder; others untouched', async () => {
+  const { darkCrest, lightCrest } = await import('./crest.js');
+  const url = 'https://a.espncdn.com/i/teamlogos/soccer/500/111.png';
+  assert.equal(darkCrest(url), 'https://a.espncdn.com/i/teamlogos/soccer/500-dark/111.png');
+  assert.equal(darkCrest(darkCrest(url)), darkCrest(url));
+  assert.equal(lightCrest(darkCrest(url)), url);
+  assert.equal(darkCrest('https://example.com/500/1.png'), 'https://example.com/500/1.png');
+  assert.equal(darkCrest(null), null);
+  assert.equal(darkCrest(''), '');
+});
+
+test('isBigMatch and importanceReason', async () => {
+  const { isBigMatch, importanceReason } = await import('./importance.js');
+  const big = mkT('b', 'upcoming', 'uefa.champions', at(20), BARCA, CITY);
+  const small = mkT('s', 'upcoming', 'uefa.champions', at(18), VIKING, FEYENOORD);
+  assert.equal(isBigMatch(big), true);
+  assert.equal(isBigMatch(small), false);
+  assert.equal(isBigMatch(small, { followedIds: ['510'] }), false, 'following does not make a match BIG');
+  assert.equal(importanceReason(big), 'Heavyweight clash');
+  assert.equal(importanceReason(small), null);
+  assert.equal(importanceReason(small, { followedIds: ['510'] }), 'Your team');
+  assert.equal(importanceReason({ ...small, stage: 'quarterfinals', leg: 2 }), 'Quarter-final · 2nd leg');
+  assert.equal(importanceReason({ ...small, stage: 'final' }), 'Final');
+  const ranks = buildRankIndex({ 'eng.1': table([1, 2, 3, 4]) });
+  assert.equal(importanceReason(mkT('t', 'upcoming', 'eng.1', at(15), team(1, 'A'), team(4, 'D')), { ranks }), 'Top-4 clash');
+});
+
+test('topMatches: biggest first, excludes the featured match and small games, keeps followed ones', async () => {
+  const { topMatches } = await import('./matchFormat.js');
+  const list = [
+    mkT('feat', 'upcoming', 'uefa.champions', at(20), BARCA, CITY),
+    mkT('villa-psg', 'upcoming', 'uefa.champions', at(20), team(362, 'Aston Villa'), team(160, 'Paris Saint-Germain')),
+    mkT('bayern', 'upcoming', 'uefa.champions', at(20), team(132, 'Bayern Munich'), team(494, 'Slavia Prague')),
+    mkT('small', 'upcoming', 'uefa.champions', at(18), VIKING, FEYENOORD),
+  ];
+  const ids = (r) => r.map((m) => m.id);
+  assert.deepEqual(ids(topMatches(list, {}, { exclude: list[0] })), ['villa-psg', 'bayern']);
+  assert.deepEqual(ids(topMatches(list, { followedIds: ['510'] }, { exclude: list[0] })), ['small', 'villa-psg', 'bayern']);
+  assert.deepEqual(ids(topMatches(list, {}, { limit: 1 })), ['feat']);
+});
+
+test('derbies: bonus, label, either order, and they can earn the BIG tag', async () => {
+  const { derbyOf, derbyBonus, isBigMatch, importanceReason } = await import('./importance.js');
+  const SPURS = team(367, 'Tottenham Hotspur');
+  const ARSENAL = team(359, 'Arsenal');
+  const nld = mkT('nld', 'finished', 'eng.1', at(12), SPURS, ARSENAL);
+  assert.deepEqual(derbyOf(nld), { name: 'North London derby', kind: 'classic' });
+  assert.equal(derbyBonus(mkT('r', 'upcoming', 'eng.1', at(15), ARSENAL, SPURS)), 20);
+  assert.equal(derbyBonus(mkT('t', 'upcoming', 'eng.1', at(15), team(361, 'Newcastle'), team(366, 'Sunderland'))), 12);
+  assert.equal(derbyBonus(mkT('x', 'upcoming', 'eng.1', at(15), SPURS, team(368, 'Everton'))), 0);
+  assert.equal(isBigMatch(nld), true, '25 + 20 + 10 + 20 = 75');
+  assert.equal(importanceReason(nld), 'North London derby');
+  assert.equal(importanceReason({ ...nld, stage: 'final' }), 'Final', 'stage beats derby name');
+});
+
+test('masonryColumns: ranks 1..n make the top row; later groups fill the shortest column', async () => {
+  const { masonryColumns, groupSize } = await import('./masonry.js');
+  const g = (id, n) => ({ id, matches: Array(n).fill(0) });
+  const groups = [g('epl', 3), g('bund', 2), g('liga', 4), g('mls', 3), g('seriea', 4)];
+  const cols = masonryColumns(groups, 3, (x) => groupSize(x));
+  assert.deepEqual(cols.map((c) => c.map((x) => x.id)), [['epl', 'seriea'], ['bund', 'mls'], ['liga']]);
+  assert.deepEqual(masonryColumns(groups, 1).map((c) => c.length), [5]);
+  assert.equal(groupSize(g('x', 4), true), 1.3);
+});
+
+test('stage bonus scales with the competition: MLS conference semis < UCL semis', async () => {
+  const { baseImportance } = await import('./importance.js');
+  const m = (leagueSlug, stage) => mkT('m', 'upcoming', leagueSlug, at(15), team(1, 'A'), team(2, 'B'), { stage });
+  assert.equal(baseImportance(m('uefa.champions', 'semifinals')), 60);
+  assert.equal(baseImportance(m('usa.1', 'western-conference-playoffs---semifinals')), 18);
+  assert.ok(baseImportance(m('usa.1', 'final')) < baseImportance(m('esp.1', '2026-27-laliga')) + 5);
+});
+
+test('appUpdate: reload only right after resuming, never on the tactics board; checks are throttled', async () => {
+  const { shouldReloadNow, shouldCheck, RESUME_WINDOW_MS, CHECK_EVERY_MS } = await import('./appUpdate.js');
+  assert.equal(shouldReloadNow({ msSinceResume: 2000, pathname: '/' }), true);
+  assert.equal(shouldReloadNow({ msSinceResume: RESUME_WINDOW_MS + 1, pathname: '/' }), false, 'mid-use: wait');
+  assert.equal(shouldReloadNow({ msSinceResume: 500, pathname: '/tactics' }), false);
+  assert.equal(shouldReloadNow({ msSinceResume: 500, pathname: '/tactics/board' }), false);
+  assert.equal(shouldReloadNow({ msSinceResume: 500, pathname: '/tactics-guide' }), true);
+  assert.equal(shouldCheck({ now: 1000, lastCheck: 0 }), true);
+  assert.equal(shouldCheck({ now: 1000 + CHECK_EVERY_MS - 1, lastCheck: 1000 }), false);
+  assert.equal(shouldCheck({ now: 1000 + CHECK_EVERY_MS, lastCheck: 1000 }), true);
 });

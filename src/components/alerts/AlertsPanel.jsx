@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BellOff, BellRing, X } from 'lucide-react';
+import { BellOff, BellRing, Smartphone, X } from 'lucide-react';
 import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '../../store.js';
 import { notificationPermission } from '../../hooks/useMatchAlerts.jsx';
 import { ALERT_KINDS } from '../../ui/alerts.js';
 import { paths } from '../../routes.js';
+import { darkCrest } from '../../ui/crest.js';
+import { isPushSupported, pushNeedsInstall, enablePush, disablePush, watchPayload } from '../../push.js';
 
 const PERMISSION_TEXT = {
   granted: 'Notifications are on. Alerts also arrive when this tab is in the background.',
@@ -14,16 +16,44 @@ const PERMISSION_TEXT = {
   unsupported: 'This browser can’t show notifications. Alerts still show while the page is open.',
 };
 
+const PUSH_ERROR = {
+  denied: 'Notifications are blocked. Allow them for this site in your phone’s settings, then try again.',
+  install: 'Add the app to your Home Screen first, then open it from there.',
+  'no-worker': 'Open the installed app (or reload this page) and try again.',
+  unsupported: 'This browser can’t receive notifications while the app is closed.',
+  server: 'Couldn’t turn on notifications right now. Please try again in a minute.',
+};
+
 /** Alert settings: browser permission, which alerts, and followed teams. */
 export default function AlertsPanel() {
-  const { followedTeams, favorites, alertPrefs, setAlertPref, toggleFollowTeam } = useAppStore(useShallow((s) => ({
+  const { followedTeams, favorites, alertPrefs, setAlertPref, toggleFollowTeam, pushEnabled, setPushEnabled } = useAppStore(useShallow((s) => ({
     followedTeams: s.followedTeams,
     favorites: s.favorites,
     alertPrefs: s.alertPrefs,
     setAlertPref: s.setAlertPref,
     toggleFollowTeam: s.toggleFollowTeam,
+    pushEnabled: s.pushEnabled,
+    setPushEnabled: s.setPushEnabled,
   })));
   const [perm, setPerm] = useState(notificationPermission);
+  const [pushBusy, setPushBusy] = useState(false);
+  const [pushError, setPushError] = useState(null);
+
+  const turnPushOn = async () => {
+    setPushBusy(true);
+    setPushError(null);
+    const result = await enablePush(watchPayload({ followedTeams, favorites, alertPrefs }));
+    setPerm(notificationPermission());
+    if (result.ok) setPushEnabled(true);
+    else setPushError(result.reason);
+    setPushBusy(false);
+  };
+  const turnPushOff = async () => {
+    setPushBusy(true);
+    await disablePush();
+    setPushEnabled(false);
+    setPushBusy(false);
+  };
 
   const ask = async () => {
     try { setPerm(await Notification.requestPermission()); } catch { setPerm(notificationPermission()); }
@@ -37,8 +67,31 @@ export default function AlertsPanel() {
       </h2>
       <p className="alerts-note">
         For teams you follow and the {favorites.length === 1 ? 'match' : 'matches'} you star
-        {favorites.length ? ` (${favorites.length})` : ''}. Alerts work while Matchday Arena is open in a tab.
+        {favorites.length ? ` (${favorites.length})` : ''}.
+        {pushEnabled ? ' Phone notifications are on, so alerts arrive even when the app is closed.' : ' Alerts work while Matchday Arena is open, or turn on phone notifications below.'}
       </p>
+
+      <div className={`alerts-push ${pushEnabled ? 'is-on' : ''}`}>
+        <h3 className="alerts-sub"><Smartphone size={16} aria-hidden="true" /> Phone notifications</h3>
+        {!isPushSupported() ? (
+          <p>This browser can’t receive notifications while the app is closed.</p>
+        ) : pushNeedsInstall() ? (
+          <p>On iPhone and iPad: tap <strong>Share</strong> → <strong>Add to Home Screen</strong>, open Matchday Arena from your Home Screen, then turn this on (iOS 16.4 or later).</p>
+        ) : pushEnabled ? (
+          <>
+            <p>On for this device. Goals, kick-offs and results for your teams arrive in your notification panel, even when the app is closed.</p>
+            <button type="button" className="alerts-btn alerts-btn-quiet" onClick={turnPushOff} disabled={pushBusy}>Turn off</button>
+          </>
+        ) : (
+          <>
+            <p>Get alerts for your teams in your phone’s notification panel, like any other app, even when Matchday Arena is closed.</p>
+            <button type="button" className="alerts-btn" onClick={turnPushOn} disabled={pushBusy}>
+              {pushBusy ? 'Turning on…' : 'Turn on phone notifications'}
+            </button>
+            {pushError && <p className="alerts-push-error" role="alert">{PUSH_ERROR[pushError] || PUSH_ERROR.server}</p>}
+          </>
+        )}
+      </div>
 
       <div className={`alerts-perm is-${perm}`}>
         <p>{PERMISSION_TEXT[perm]}</p>
@@ -66,7 +119,7 @@ export default function AlertsPanel() {
             {followedTeams.map((t) => (
               <li key={t.id}>
                 <Link to={paths.team({ id: t.id, name: t.name })} className="alerts-team">
-                  {t.logo ? <img src={t.logo} alt="" width="24" height="24" loading="lazy" /> : <span className="alerts-team-blank" aria-hidden="true" />}
+                  {t.logo ? <img src={darkCrest(t.logo)} alt="" width="24" height="24" loading="lazy" /> : <span className="alerts-team-blank" aria-hidden="true" />}
                   <span>{t.name}</span>
                 </Link>
                 <button type="button" className="alerts-unfollow" onClick={() => toggleFollowTeam(t)} aria-label={`Unfollow ${t.name}`}>

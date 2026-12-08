@@ -22,6 +22,7 @@
     "react-router-dom": "^7.18.6",
     "recharts": "^3.10.1",
     "three": "^0.187.0",
+    "web-push": "^4.0.0",
     "zustand": "^5.0.15"
   },
   "devDependencies": {

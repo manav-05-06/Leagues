@@ -2,6 +2,7 @@
  * Team page helpers: fixtures and results from ESPN's team schedule, and the
  * squad grouped by position.
  */
+import { darkCrest } from './crest.js';
 
 function competitorsOf(event) {
   return event?.competitions?.[0]?.competitors || [];
@@ -19,7 +20,7 @@ function teamOf(c) {
     id: t.id != null ? String(t.id) : '',
     name: t.displayName || t.name || 'TBC',
     short: t.abbreviation || t.shortDisplayName || '',
-    logo: t.logos?.[0]?.href || t.logo || '',
+    logo: darkCrest(t.logos?.[0]?.href || t.logo || ''),
   };
 }
 

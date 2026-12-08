@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { paths } from '../../routes.js';
 import { countdown, statusCell } from '../../ui/matchFormat.js';
 import { featuredKits } from '../../ui/kitColors.js';
+import { importanceReason } from '../../ui/importance.js';
 
 // Re-render once a minute so "Kick-off in 2h 15m" stays current.
 function useMinuteClock() {
@@ -25,7 +26,7 @@ function Crest({ team }) {
  * Terrace featured card: the two kit colours meet on a diagonal behind a big
  * scoreboard score. featuredKits() darkens kit colours just enough for white text.
  */
-export default function FeaturedMatch({ match, onMatchClick }) {
+export default function FeaturedMatch({ match, onMatchClick, ctx }) {
   const now = useMinuteClock();
   if (!match) return null;
 
@@ -41,13 +42,15 @@ export default function FeaturedMatch({ match, onMatchClick }) {
   const untilKickoff = match.status === 'upcoming' ? countdown(match.kickoff, now) : null;
 
   const tag = isLive ? status.text : isFinished ? 'Full-time' : 'Kick-off';
-  const band = isLive
+  const reason = importanceReason(match, ctx);
+  const baseBand = isLive
     ? `Live now · ${status.text}`
     : isFinished
-      ? 'Full-time · big result of the day'
+      ? (reason ? 'Full-time' : 'Full-time · big result of the day')
       : untilKickoff
         ? `Kick-off ${untilKickoff}`
         : `Kick-off ${status.text}`;
+  const band = reason ? `${baseBand} · ${reason}` : baseBand;
 
   const scoreLabel = hasScore
     ? `${home.name} ${homeScore}, ${away.name} ${awayScore}`
