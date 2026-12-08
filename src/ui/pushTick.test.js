@@ -52,7 +52,7 @@ test('pushPayload: opens the match', () => {
 
 test('sanitizeSubscription: accepts a real-shaped subscription, rejects junk, caps lists', () => {
   const good = {
-    subscription: { endpoint: 'https://fcm.googleapis.com/fcm/send/abc', keys: { p256dh: 'BNcRdreALRFX', auth: 'tBHItJI5svbpez7KI4CCXg' } },
+    subscription: { endpoint: 'https://fcm.googleapis.com/fcm/send/abc', keys: { p256dh: 'test_p256dh_key', auth: 'test_auth_key' } },
     teamIds: ['359', 367, 'x<script>', ...Array.from({ length: 80 }, (_, i) => String(i))],
     matchIds: ['900'],
     prefs: { goals: false },
