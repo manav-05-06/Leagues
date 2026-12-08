@@ -64,7 +64,7 @@ async function save(subscription, watch) {
 /**
  * Turns phone notifications on. Call it straight from a tap (browsers only show
  * the permission dialog for a user action).
- * @returns {{ ok: true } | { ok: false, reason: 'unsupported'|'install'|'denied'|'no-worker'|'server' }}
+ * @returns {{ ok: true } | { ok: false, reason: 'unsupported'|'install'|'denied'|'no-worker'|'not-configured'|'server' }}
  */
 export async function enablePush(watch) {
   if (!isPushSupported()) return { ok: false, reason: 'unsupported' };
@@ -77,6 +77,7 @@ export async function enablePush(watch) {
     let sub = await reg.pushManager.getSubscription();
     if (!sub) {
       const res = await fetch(API);
+      if (res.status === 503) return { ok: false, reason: 'not-configured' };
       if (!res.ok) return { ok: false, reason: 'server' };
       const { publicKey } = await res.json();
       sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(publicKey) });
@@ -107,4 +108,29 @@ export async function disablePush() {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ endpoint }),
   }).catch(() => {});
+}
+
+/**
+ * Asks the server to send this device a test notification through the real
+ * push path. delaySeconds (0-10) gives time to close the app first.
+ * @returns {{ ok: true } | { ok: false, reason: 'not-subscribed'|'expired'|'wait'|'server' }}
+ */
+export async function sendTestPush(delaySeconds = 0) {
+  const sub = await currentSubscription();
+  if (!sub) return { ok: false, reason: 'not-subscribed' };
+  try {
+    const res = await fetch('/api/push/test', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ endpoint: sub.endpoint, delaySeconds }),
+      keepalive: true, // keep going if the app is closed during the delay
+    });
+    if (res.ok) return { ok: true };
+    if (res.status === 404) return { ok: false, reason: 'not-subscribed' };
+    if (res.status === 410) return { ok: false, reason: 'expired' };
+    if (res.status === 429) return { ok: false, reason: 'wait' };
+    return { ok: false, reason: 'server' };
+  } catch {
+    return { ok: false, reason: 'server' };
+  }
 }
