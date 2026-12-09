@@ -58,7 +58,7 @@ export default function AboutPage() {
           <span>Data Sources</span>
         </h2>
         <p style={{ lineHeight: 1.7, color: '#cbd5e1', marginBottom: '14px' }}>
-          Fixtures, live match timelines, squad rosters, and official league standings are collected in real-time from public soccer feeds. Deep analytics (xG, shot maps, momentum timelines) are computed through our open-source Python analytics engine for 6 primary competitions:
+          Fixtures, live match timelines, squad rosters and league standings come from ESPN&apos;s public website data. Matchday Arena is an independent fan site, not affiliated with or endorsed by ESPN or any league or club. Deep analytics (xG, shot maps, momentum timelines) are computed through our open-source Python analytics engine for 6 primary competitions:
         </p>
         <ul style={{ lineHeight: 1.8, color: '#94a3b8', paddingLeft: '20px' }}>
           <li><strong style={{ color: '#f8fafc' }}>English Premier League</strong></li>

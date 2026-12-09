@@ -4,6 +4,7 @@ import Pitch from '../analytics/pitch/Pitch';
 import { buildLiveFeed, phaseOf, momentum, scoreAt, liveStats, attackingX } from '../../ui/liveFeed.js';
 import { featuredKits } from '../../ui/kitColors.js';
 import { formatKickoff } from '../../api';
+import ErrorBoundary from '../ErrorBoundary.jsx';
 import './LiveMatch.css';
 
 // Three.js is big: load it only when someone opens the 3D view.
@@ -247,17 +248,19 @@ export default function LiveMatchView({ summary, kickoff }) {
         {momentumView === 'chart' ? (
           <Momentum buckets={buckets} homeColour={kits.home} awayColour={kits.away} />
         ) : (
-          <Suspense fallback={<p className="p3d-loading">Loading 3D view…</p>}>
-            <Pitch3D
-              events={events}
-              shown={shown}
-              buckets={buckets}
-              kits={kits}
-              home={feed.home}
-              away={feed.away}
-              currentMinute={current?.minute}
-            />
-          </Suspense>
+          <ErrorBoundary variant="inline" label="the 3D view">
+            <Suspense fallback={<p className="p3d-loading">Loading 3D view…</p>}>
+              <Pitch3D
+                events={events}
+                shown={shown}
+                buckets={buckets}
+                kits={kits}
+                home={feed.home}
+                away={feed.away}
+                currentMinute={current?.minute}
+              />
+            </Suspense>
+          </ErrorBoundary>
         )}
       </section>
 

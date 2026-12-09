@@ -225,3 +225,7 @@
   .pc-stat:last-child:nth-child(n) { grid-column: auto; }
   .pc-stat:last-child:nth-child(2n + 1) { grid-column: span 2; }
 }
+
+/* Credit line for Wikipedia photos (required by their licences). */
+.pc-photo-credit { margin: 6px 20px 0; font-size: 11px; line-height: 1.4; color: var(--text-muted, #94a3b8); }
+.pc-photo-credit a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
