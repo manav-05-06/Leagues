@@ -43,6 +43,10 @@ ruff check .
 
 ### Operational Training & Refresh Commands
 ```bash
+# All three refresh steps (results, ratings, backtest) in one go.
+# Run weekly in CI by .github/workflows/refresh-models.yml.
+uv run python -m training.refresh_all
+
 # Backfill historical match results into SQLite
 python training/backfill_results.py
 

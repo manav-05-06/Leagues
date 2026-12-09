@@ -147,3 +147,12 @@ def test_dixon_coles_prediction_probabilities(sample_league_matches):
     # 6. Over 2.5 and BTTS bounds
     assert 0.0 <= pred["over_25"] <= 1.0
     assert 0.0 <= pred["btts"] <= 1.0
+
+
+def test_backfill_years_roll_forward():
+    from datetime import UTC, datetime
+
+    from training.backfill_results import recent_years
+
+    assert recent_years(datetime(2026, 12, 9, tzinfo=UTC)) == ["2023", "2024", "2025", "2026"]
+    assert recent_years(datetime(2027, 1, 2, tzinfo=UTC)) == ["2024", "2025", "2026", "2027"]

@@ -21,8 +21,18 @@ TARGET_LEAGUES = [
     "uefa.champions",  # Champions League
 ]
 
-# Calendar years to fetch to cover last 2 complete seasons (e.g. 2023/24 and 2024/25)
-YEARS_TO_FETCH = ["2023", "2024", "2025", "2026"]
+def recent_years(now: datetime | None = None, count: int = 4) -> list[str]:
+    """The last `count` calendar years up to this one, e.g. 2023-2026 in 2026.
+
+    Four calendar years cover the last three complete seasons plus the current
+    one. Computed, not hard-coded, so the weekly refresh keeps finding new
+    matches after the year changes.
+    """
+    year = (now or datetime.now(UTC)).year
+    return [str(y) for y in range(year - count + 1, year + 1)]
+
+
+YEARS_TO_FETCH = recent_years()
 
 
 def init_db(db_path: Path = DB_PATH) -> sqlite3.Connection:
