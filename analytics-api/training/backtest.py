@@ -13,7 +13,9 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 from app.models.dixon_coles import ARTIFACTS_DIR, DixonColesModel
 
 DB_PATH = Path(__file__).parent.parent / "data" / "results.db"
-LEAGUES = ["eng.1", "esp.1", "ger.1", "ita.1", "fra.1"]
+# The Champions League has far fewer matches than a domestic league, so its
+# numbers are less certain; the site's accuracy page says so.
+LEAGUES = ["eng.1", "esp.1", "ger.1", "ita.1", "fra.1", "uefa.champions"]
 
 
 def calculate_rps(p_home: float, p_draw: float, outcome: str) -> float:
@@ -212,6 +214,11 @@ def backtest_league(
     results = {
         "league": league,
         "test_matches": len(test_matches),
+        # Dates of the first and last tested match, shown on the site's accuracy page.
+        "test_period": {
+            "from": test_matches[0]["date"][:10] if test_matches else None,
+            "to": test_matches[-1]["date"][:10] if test_matches else None,
+        },
         "shrink_k": best_k,
         "base_rates": base_rates,
         "hit_rate": hit_rate,

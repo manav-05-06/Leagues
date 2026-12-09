@@ -11,7 +11,7 @@ import { useMatches, useTodayMatches, useFavoriteMatches } from "./hooks/useMatc
 import { useAppStore } from "./store";
 import { useShallow } from "zustand/react/shallow";
 import OfflineBar from "./components/OfflineBar.jsx";
-import { PlayerProfileModal, TeamPage, AboutPage, ComparePage, PlayerPage, PageLoading, PrivacyPage } from "./app/lazyPages.jsx";
+import { PlayerProfileModal, TeamPage, AboutPage, ComparePage, PlayerPage, PageLoading, PrivacyPage, AccuracyPage } from "./app/lazyPages.jsx";
 import { HomeRoute, LeagueMatchesRoute, LeagueTableRoute, MatchModalRoute } from "./app/matchRoutes.jsx";
 import { TacticsRoute, ReplayRoute, LiveRoute, PlayersRoute, SavedRoute } from "./app/otherRoutes.jsx";
 
@@ -160,6 +160,7 @@ function App() {
           <Route path="/replay" element={<ReplayRoute />} />
           <Route path="/about" element={<AboutPage />} />
           <Route path="/privacy" element={<PrivacyPage />} />
+          <Route path="/accuracy" element={<AccuracyPage />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
         </Suspense>

@@ -3,6 +3,7 @@ import InfoButton from './InfoButton';
 import Legend from './Legend';
 import { normalizePercentages } from './teamColors';
 import { usePrematchPrediction } from '../../hooks/usePrematchPrediction';
+import SlowServiceNote from '../SlowServiceNote';
 
 const INFO_TEXT =
   "Our estimate of each result, based on the score, the time left, red cards and how good each team's chances have been. Before kickoff it uses each team's recent results.";
@@ -30,7 +31,12 @@ export default function PredictionCard({
   }, [prediction]);
 
   if (isLoading) {
-    return <div className="analytics-skeleton-card" style={{ minHeight: '180px' }} />;
+    return (
+      <div>
+        <div className="analytics-skeleton-card" style={{ minHeight: '180px' }} />
+        <SlowServiceNote />
+      </div>
+    );
   }
 
   if (isError || !prediction) {

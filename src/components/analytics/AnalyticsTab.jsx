@@ -15,6 +15,7 @@ import TopPerformers from './TopPerformers';
 import PredictionCard from './PredictionCard';
 import AccuracySheet from './AccuracySheet';
 import StatsBombCredit from './StatsBombCredit';
+import SlowServiceNote from '../SlowServiceNote';
 
 const COVERED_LEAGUES = new Set([
   'eng.1',
@@ -167,6 +168,7 @@ export default function AnalyticsTab({ match, onPlayerClick }) {
         <div className="analytics-skeleton-card" style={{ minHeight: '80px' }} />
         <div className="analytics-skeleton-card" style={{ minHeight: '160px' }} />
         <div className="analytics-skeleton-card" style={{ minHeight: '140px' }} />
+        <SlowServiceNote />
       </div>
     );
   }

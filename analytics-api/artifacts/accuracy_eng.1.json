@@ -1,6 +1,10 @@
 {
   "league": "eng.1",
   "test_matches": 1085,
+  "test_period": {
+    "from": "2023-12-16",
+    "to": "2026-11-22"
+  },
   "shrink_k": 0.26,
   "base_rates": {
     "home": 0.441,

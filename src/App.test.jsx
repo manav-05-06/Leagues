@@ -26,6 +26,7 @@ const ROUTES = [
   '/tactics',
   '/about',
   '/privacy',
+  '/accuracy',
   '/no-such-page',
 ];
 

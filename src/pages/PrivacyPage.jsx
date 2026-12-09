@@ -5,7 +5,7 @@ import './PrivacyPage.css';
 
 // Where people can reach you about privacy (an email address or a contact page URL).
 // Until it is set, the "Contact" section is left out. Set it before relying on this page.
-export const PRIVACY_CONTACT = '';
+export const PRIVACY_CONTACT = 'manavkhandelwal72@gmail.com';
 
 const LAST_UPDATED = '9 December 2026';
 

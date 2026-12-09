@@ -1,6 +1,10 @@
 {
   "league": "fra.1",
   "test_matches": 857,
+  "test_period": {
+    "from": "2024-01-14",
+    "to": "2026-11-22"
+  },
   "shrink_k": 0.3,
   "base_rates": {
     "home": 0.439,

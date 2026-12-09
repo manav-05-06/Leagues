@@ -3,8 +3,12 @@
   "xi": 0.0019,
   "home_adv": 0.2947,
   "rho": 0.0719,
-  "shrink_k": 0.0,
-  "base_rates": {},
+  "shrink_k": 0.42,
+  "base_rates": {
+    "home": 0.5066,
+    "draw": 0.1672,
+    "away": 0.3262
+  },
   "last_trained": "2026-11-23T06:35:02.934312+00:00",
   "teams": [
     "102",
