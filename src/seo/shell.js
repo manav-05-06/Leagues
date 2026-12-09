@@ -169,6 +169,13 @@ export const STATIC_PAGES = {
       'Expected goals (xG), win chances and player ratings are worked out by our own model from shot locations and match events. This page explains how, and how accurate the predictions have been.',
     ],
   },
+  privacy: {
+    h1: 'Privacy',
+    text: [
+      'Matchday Arena has no accounts and sets no cookies. Your saved matches, followed teams and settings stay in your browser.',
+      'This page explains what phone notifications send us, how visits are counted, and which other services your browser contacts.',
+    ],
+  },
   live: {
     h1: 'Live football scores',
     text: ['Every match being played right now across 19 competitions, with kick-offs in the next two hours and the latest results.'],

@@ -55,7 +55,7 @@ export async function fetchLeagueStandings(leagueSlug = 'eng.1', season) {
   });
 
   return {
-    leagueName: data.name || 'Official Standings',
+    leagueName: data.name || 'Standings',
     season: data.season || season,
     groups,
   };

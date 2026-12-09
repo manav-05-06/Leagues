@@ -48,7 +48,7 @@ export function isIndexable(page) {
   }
 
   if (page.kind === 'static') {
-    return ['tactics', 'replay', 'about'].includes(page.page);
+    return ['tactics', 'replay', 'about', 'privacy'].includes(page.page);
   }
 
   if (page.kind === 'match') {
@@ -402,6 +402,12 @@ export function buildHead(page, siteUrl = resolveSiteUrl()) {
       ogTitle = 'About Matchday Arena: data sources and how our xG works';
       title = `${ogTitle} | ${brand}`;
       description = 'Where our data comes from, how expected goals and win chances are calculated, and how accurate our predictions have been.';
+      imagePath = `${base}/og/site/default.png`;
+    } else if (page.page === 'privacy') {
+      canonicalPath = paths.privacy();
+      ogTitle = 'Privacy: what Matchday Arena stores and shares';
+      title = `${ogTitle} | ${brand}`;
+      description = 'No accounts and no cookies. What stays on your device, what phone notifications send us, and which services your browser talks to.';
       imagePath = `${base}/og/site/default.png`;
     } else if (page.page === 'live') {
       canonicalPath = paths.live();

@@ -1,7 +1,7 @@
 // Players: profiles, season stats, photos and search.
 // ESPN's public soccer API; src/api.js re-exports everything here.
 
-import { pickWikiPhoto } from '../ui/playerCard.js';
+import { pickWikiPhoto, wikiFileName, parseWikiCredit } from '../ui/playerCard.js';
 
 export async function fetchPlayerProfile(playerId, leagueSlug = 'eng.1') {
   if (!playerId) return null;
@@ -81,12 +81,30 @@ export async function fetchPlayerPhoto(name, year) {
   const params = new URLSearchParams({
     action: 'query', format: 'json', formatversion: '2', origin: '*',
     generator: 'search', gsrsearch: `${name} footballer`, gsrlimit: '3',
-    prop: 'pageimages|description', piprop: 'thumbnail', pithumbsize: '400',
+    // pilicense 'free': only freely licensed images, never non-free (fair use) ones.
+    prop: 'pageimages|description', piprop: 'thumbnail', pithumbsize: '400', pilicense: 'free',
   });
   const res = await fetch(`https://en.wikipedia.org/w/api.php?${params}`);
   if (!res.ok) return '';
   const data = await res.json();
   return pickWikiPhoto(data?.query?.pages, name, year);
+}
+
+/**
+ * Who took a Wikipedia player photo and under which licence, for the credit
+ * line the licence requires. Returns null when unknown.
+ */
+export async function fetchPhotoCredit(photoUrl) {
+  const file = wikiFileName(photoUrl);
+  if (!file) return null;
+  const params = new URLSearchParams({
+    action: 'query', format: 'json', formatversion: '2', origin: '*',
+    titles: `File:${file}`, prop: 'imageinfo', iiprop: 'extmetadata|url',
+    iiextmetadatafilter: 'Artist|Credit|LicenseShortName|LicenseUrl',
+  });
+  const res = await fetch(`https://en.wikipedia.org/w/api.php?${params}`);
+  if (!res.ok) return null;
+  return parseWikiCredit(await res.json());
 }
 
 export async function searchPlayers(query) {

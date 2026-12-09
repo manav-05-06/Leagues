@@ -59,6 +59,7 @@ ${sitemaps
       const urls = [
         `${siteUrl}${paths.home()}`,
         `${siteUrl}${paths.about()}`,
+        `${siteUrl}${paths.privacy()}`,
         `${siteUrl}${paths.tactics()}`,
         `${siteUrl}${paths.replay()}`,
       ];

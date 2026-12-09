@@ -14,6 +14,7 @@ const ROUTE_PATTERNS = [
   '/tactics',
   '/replay',
   '/about',
+  '/privacy',
   '/live',
   '/players',
   '/saved',
