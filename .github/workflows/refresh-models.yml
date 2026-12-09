@@ -42,11 +42,11 @@ jobs:
       run:
         working-directory: analytics-api
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: main
 
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@v7
         with:
           version: "0.13.9" # same uv as the Dockerfile and the Checks workflow
           enable-cache: true
@@ -81,7 +81,7 @@ jobs:
 
       - name: Open or update the pull request
         id: pr
-        uses: peter-evans/create-pull-request@v7
+        uses: peter-evans/create-pull-request@v8
         with:
           branch: automation/refresh-models
           base: main
