@@ -48,7 +48,7 @@ export function isIndexable(page) {
   }
 
   if (page.kind === 'static') {
-    return ['tactics', 'replay', 'about', 'privacy'].includes(page.page);
+    return ['tactics', 'replay', 'about', 'privacy', 'accuracy'].includes(page.page);
   }
 
   if (page.kind === 'match') {
@@ -408,6 +408,12 @@ export function buildHead(page, siteUrl = resolveSiteUrl()) {
       ogTitle = 'Privacy: what Matchday Arena stores and shares';
       title = `${ogTitle} | ${brand}`;
       description = 'No accounts and no cookies. What stays on your device, what phone notifications send us, and which services your browser talks to.';
+      imagePath = `${base}/og/site/default.png`;
+    } else if (page.page === 'accuracy') {
+      canonicalPath = paths.accuracy();
+      ogTitle = 'How accurate are our football predictions?';
+      title = `${ogTitle} | ${brand}`;
+      description = 'How often our pre-match predictions picked the right result in Europe\'s top five leagues and the Champions League: real predictions saved before kick-off, plus a test on thousands of past matches. Updated weekly.';
       imagePath = `${base}/og/site/default.png`;
     } else if (page.page === 'live') {
       canonicalPath = paths.live();

@@ -1,5 +1,8 @@
 import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
+import { paths } from '../../routes.js';
 import { fetchModelAccuracy } from '../../analyticsApi';
+import SlowServiceNote from '../SlowServiceNote';
 
 export default function AccuracySheet({ isOpen, onClose, league = 'eng.1' }) {
   const [data, setData] = useState(null);
@@ -70,7 +73,10 @@ export default function AccuracySheet({ isOpen, onClose, league = 'eng.1' }) {
 
         <div className="accuracy-sheet-body">
           {loading ? (
-            <p style={{ color: 'var(--text-muted)' }}>Loading accuracy backtest numbers...</p>
+            <>
+              <p style={{ color: 'var(--text-muted)' }}>Loading accuracy backtest numbers...</p>
+              <SlowServiceNote />
+            </>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
               <p style={{ margin: 0 }}>
@@ -87,6 +93,11 @@ export default function AccuracySheet({ isOpen, onClose, league = 'eng.1' }) {
               <p style={{ margin: 0 }}>
                 When we say a team has about a 70% chance, they win about{' '}
                 <strong>{winWhen70Pct}%</strong> of the time.
+              </p>
+              <p style={{ margin: 0 }}>
+                <Link to={paths.accuracy()} onClick={onClose} style={{ color: 'var(--accent-primary, #00ff87)' }}>
+                  See the results for every league
+                </Link>
               </p>
             </div>
           )}

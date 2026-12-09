@@ -30,7 +30,7 @@ export default function SiteFooter() {
             <p style={{ lineHeight: 1.6, marginBottom: '16px', color: '#94a3b8' }}>
               Real-time football scores, expected goals (xG), shot maps, interactive tactics boards and 2D tracking replays across 19 global competitions.
             </p>
-            <div style={{ display: 'flex', gap: '14px' }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 14px' }}>
               <Link to={paths.about()} style={{ color: 'var(--accent-primary, #00ff87)', textDecoration: 'none', fontWeight: 600 }}>
                 About & Data
               </Link>
@@ -39,6 +39,9 @@ export default function SiteFooter() {
               </Link>
               <Link to={paths.replay()} style={{ color: '#f8fafc', textDecoration: 'none' }}>
                 2D Replay
+              </Link>
+              <Link to={paths.accuracy()} style={{ color: '#f8fafc', textDecoration: 'none' }}>
+                Accuracy
               </Link>
               <Link to={paths.privacy()} style={{ color: '#f8fafc', textDecoration: 'none' }}>
                 Privacy

@@ -20,6 +20,7 @@ test('isIndexable accurately follows all G4 rules', () => {
   assert.equal(isIndexable({ kind: 'static', page: 'tactics' }), true);
   assert.equal(isIndexable({ kind: 'static', page: 'replay' }), true);
   assert.equal(isIndexable({ kind: 'static', page: 'about' }), true);
+  assert.equal(isIndexable({ kind: 'static', page: 'accuracy' }), true);
   assert.equal(isIndexable({ kind: 'static', page: 'live' }), false);
   assert.equal(isIndexable({ kind: 'static', page: 'players' }), false);
   assert.equal(isIndexable({ kind: 'static', page: 'saved' }), false);

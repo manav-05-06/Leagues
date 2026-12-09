@@ -42,6 +42,17 @@ export async function fetchModelAccuracy(league = 'all') {
   return res.json();
 }
 
+/** Real predictions saved before kick-off, scored once the results are in. Null if the API has no record yet. */
+export async function fetchTrackRecord() {
+  const res = await fetch(`${BASE}/models/track-record`);
+  if (res.status === 404) return null;
+  if (!res.ok) {
+    const errData = await res.json().catch(() => ({}));
+    throw new Error(errData.detail || `Failed to fetch track record (${res.status})`);
+  }
+  return res.json();
+}
+
 export async function checkApiHealth() {
   const res = await fetch(`${BASE}/health`);
   return res.ok;
