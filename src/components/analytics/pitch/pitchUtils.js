@@ -19,7 +19,7 @@ export function getGoalMouthCoords(shot) {
   }
 
   // Vertical position
-  let normY = 0.5;
+  let normY;
   if (shot.height === 'top') {
     normY = 0.22;
   } else if (shot.height === 'bottom') {

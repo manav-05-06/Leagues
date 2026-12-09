@@ -1,8 +1,23 @@
 import js from '@eslint/js';
 import globals from 'globals';
-import react from 'eslint-plugin-react';
+import eslintReact from '@eslint-react/eslint-plugin';
 import reactHooks from 'eslint-plugin-react-hooks';
 import reactRefresh from 'eslint-plugin-react-refresh';
+
+// React checks (missing keys, unsafe DOM use and so on). eslint-plugin-react
+// doesn't support ESLint 10, so this uses @eslint-react instead.
+const reactRecommended = eslintReact.configs.recommended;
+
+// @eslint-react repeats the Rules of Hooks checks that eslint-plugin-react-hooks
+// (React's own plugin) already makes; keep React's and drop the copies.
+const hookRuleNames = new Set(
+  Object.keys(reactHooks.configs.recommended.rules).map((name) => name.split('/')[1]),
+);
+const reactRules = Object.fromEntries(
+  Object.entries(reactRecommended.rules).filter(
+    ([name]) => !hookRuleNames.has(name.replace('@eslint-react/', '')),
+  ),
+);
 
 export default [
   { ignores: ['dist', 'analytics-api/**'] },
@@ -17,19 +32,21 @@ export default [
         sourceType: 'module',
       },
     },
-    settings: { react: { version: '18.3' } },
+    settings: reactRecommended.settings,
     plugins: {
-      react,
+      ...reactRecommended.plugins,
       'react-hooks': reactHooks,
       'react-refresh': reactRefresh,
     },
     rules: {
       ...js.configs.recommended.rules,
-      ...react.configs.recommended.rules,
-      ...react.configs['jsx-runtime'].rules,
+      ...reactRules,
       ...reactHooks.configs.recommended.rules,
-      'react/jsx-no-target-blank': 'off',
-      'react/prop-types': 'off',
+      // Style preferences from @eslint-react that this codebase doesn't follow:
+      // index keys are fine for the fixed lists they're used on here (chart ticks,
+      // story lines, skeleton rows), and refs aren't all named "...Ref".
+      '@eslint-react/no-array-index-key': 'off',
+      '@eslint-react/naming-convention-ref-name': 'off',
       'react-refresh/only-export-components': [
         'warn',
         { allowConstantExport: true },
