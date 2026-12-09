@@ -4,7 +4,7 @@ export default function handler(req, res) {
   const isProd = process.env.VERCEL_ENV === 'production';
   const siteUrl = resolveSiteUrl();
 
-  let content = '';
+  let content;
   if (isProd) {
     content = `User-agent: *\nDisallow: /api/\nSitemap: ${siteUrl}/sitemap.xml\n`;
   } else {

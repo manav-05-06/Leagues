@@ -32,7 +32,7 @@ export default async function handler(req, res) {
   const siteUrl = resolveSiteUrl();
   const { file = 'index' } = req.query;
 
-  let xml = '';
+  let xml;
   let cacheHeader = 'public, s-maxage=3600, stale-while-revalidate=86400';
 
   try {

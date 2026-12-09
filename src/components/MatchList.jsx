@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import MatchGroup from './matches/MatchGroup.jsx';
 import MatchRow from './matches/MatchRow.jsx';
 import { isBigMatch, importanceReason } from '../ui/importance.js';
@@ -15,10 +15,12 @@ export default function MatchList({
   importanceCtx,
 }) {
   const [visibleCount, setVisibleCount] = useState(60);
-
-  useEffect(() => {
+  // A new list starts from the top again (adjusted while rendering, not in an effect).
+  const [shownFor, setShownFor] = useState(matches);
+  if (shownFor !== matches) {
+    setShownFor(matches);
     setVisibleCount(60);
-  }, [matches]);
+  }
 
   const sortedMatches = useMemo(() => {
     return sortMatches(matches);

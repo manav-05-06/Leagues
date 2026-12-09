@@ -110,8 +110,8 @@ export default async function handler(req, res) {
   }
 
   let statusCode = 200;
-  let cacheControl = 'public, s-maxage=3600, stale-while-revalidate=86400';
-  let pageData = null;
+  let cacheControl;
+  let pageData;
   let bodyHtml = '';
 
   const badId = (kind === 'match' || kind === 'team' || kind === 'player') && !isValidEspnId(id);
@@ -357,7 +357,7 @@ export default async function handler(req, res) {
               const comps = e.competitions?.[0]?.competitors || [];
               const home = comps.find((c) => c.homeAway === 'home')?.team?.displayName || '';
               const away = comps.find((c) => c.homeAway === 'away')?.team?.displayName || '';
-              let day = '';
+              let day;
               try {
                 day = new Intl.DateTimeFormat('en-GB', { timeZone: tz, weekday: 'short', day: 'numeric', month: 'short' }).format(new Date(e.date));
               } catch {

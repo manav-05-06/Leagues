@@ -76,7 +76,7 @@ export function useMatchAlerts() {
 
   const prev = useRef(null);
   const fired = useRef(null);
-  if (!fired.current) fired.current = loadFired();
+  if (fired.current == null) fired.current = loadFired();
 
   useEffect(() => {
     const next = data?.matches;

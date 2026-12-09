@@ -41,28 +41,28 @@ export default function LiveMatchView({ summary, kickoff }) {
   const [speed, setSpeed] = useState(1);
   const [momentumView, setMomentumView] = useState('chart');
 
-  // First data load, or the match going live while the view is open.
-  useEffect(() => {
-    if (index === -1 && last >= 0) setIndex(last);
-  }, [index, last]);
-  useEffect(() => {
-    if (isLive) setMode((m) => (m === 'paused' && index >= last ? 'follow' : m));
-  }, [isLive]); // eslint-disable-line react-hooks/exhaustive-deps
+  // These adjustments happen while rendering (React's advice), not in effects,
+  // so the screen never shows a frame with the stale value first.
+  // First data load: start at the newest event.
+  // Far behind (tab was asleep): skip to the last few events.
+  if (index === -1 && last >= 0) setIndex(last);
+  else if (mode === 'follow' && index < last && last - index > 5) setIndex(last - 3);
+  // The match going live while the view is open: follow it if we were at the end.
+  const [wasLive, setWasLive] = useState(isLive);
+  if (isLive !== wasLive) {
+    setWasLive(isLive);
+    if (isLive && mode === 'paused' && index >= last) setMode('follow');
+  }
+  // A replay that reached the end goes back to following (or pauses if finished).
+  if (mode === 'replay' && index >= last) setMode(isLive ? 'follow' : 'paused');
 
+  // Step forward one event at a time.
   useEffect(() => {
-    if (mode === 'paused' || index >= last) {
-      if (mode === 'replay' && index >= last) setMode(isLive ? 'follow' : 'paused');
-      return undefined;
-    }
-    // Far behind (tab was asleep): skip to the last few events.
-    if (mode === 'follow' && last - index > 5) {
-      setIndex(last - 3);
-      return undefined;
-    }
+    if (mode === 'paused' || index >= last) return undefined;
     const wait = mode === 'replay' ? REPLAY_STEP_MS / speed : FOLLOW_STEP_MS;
     const t = setTimeout(() => setIndex((i) => Math.min(i + 1, last)), wait);
     return () => clearTimeout(t);
-  }, [mode, index, last, speed, isLive]);
+  }, [mode, index, last, speed]);
 
   const shown = Math.max(-1, Math.min(index, last));
   const current = shown >= 0 ? events[shown] : null;
@@ -74,12 +74,13 @@ export default function LiveMatchView({ summary, kickoff }) {
   }, [events, shown]);
 
   // Shots: ball starts at the shooter, then flies to where the shot ended.
-  const [flown, setFlown] = useState(false);
+  // Which shot's ball has finished flying; a new shot starts unflown.
+  const [flownKey, setFlownKey] = useState(null);
   const flightKey = current?.end ? current.id : null;
+  const flown = flightKey != null && flownKey === flightKey;
   useEffect(() => {
-    setFlown(false);
     if (!flightKey) return undefined;
-    const t = setTimeout(() => setFlown(true), SHOT_FLIGHT_DELAY_MS);
+    const t = setTimeout(() => setFlownKey(flightKey), SHOT_FLIGHT_DELAY_MS);
     return () => clearTimeout(t);
   }, [flightKey]);
 

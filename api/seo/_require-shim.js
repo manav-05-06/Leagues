@@ -12,7 +12,7 @@ if (typeof globalThis.require === 'undefined') {
   globalThis.require = require;
 }
 
-let ogEntry = null;
+let ogEntry;
 try {
   ogEntry = require.resolve('@vercel/og');
 } catch {

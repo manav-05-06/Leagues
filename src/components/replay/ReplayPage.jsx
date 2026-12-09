@@ -60,26 +60,39 @@ export default function ReplayPage({ initialMatchId = null }) {
     };
   }, [selectedMatchId]);
 
-  // 2. Fetch metadata when selected match changes
-  useEffect(() => {
-    if (!selectedMatchId) return;
+  // 2. A different match: reset playback while rendering (not in an effect),
+  // then fetch its metadata below.
+  const [shownMatchId, setShownMatchId] = useState(selectedMatchId);
+  if (selectedMatchId !== shownMatchId) {
+    setShownMatchId(selectedMatchId);
     setLoading(true);
     setError(null);
     setIsPlaying(false);
     setCurrentTime(0);
+    setCurrentChunk(null);
+  }
+
+  useEffect(() => {
+    if (!selectedMatchId) return undefined;
     chunkCacheRef.current.clear();
     pendingRequestsRef.current.clear();
-    setCurrentChunk(null);
 
+    // Ignore a slow answer for a match that is no longer selected.
+    let cancelled = false;
     fetchReplayMeta(selectedMatchId)
       .then((data) => {
+        if (cancelled) return;
         setMeta(data);
         setLoading(false);
       })
       .catch((err) => {
+        if (cancelled) return;
         setError(err.message);
         setLoading(false);
       });
+    return () => {
+      cancelled = true;
+    };
   }, [selectedMatchId]);
 
   // 3. Prefetch / fetch chunk helper
