@@ -13,7 +13,8 @@ export function saveBoardToStorage(name, code) {
   try {
     const list = getSavedBoards();
     const newBoard = {
-      id: `board-${Date.now()}`,
+      // Random suffix: two saves in the same millisecond must not share an id.
+      id: `board-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
       name: name || 'Custom Board',
       savedAt: new Date().toISOString(),
       code,

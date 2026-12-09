@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo, useRef, lazy, Suspense } from "react";
-import { Routes, Route, useParams, useSearchParams, useNavigate } from "react-router-dom";
+import { Routes, Route, useParams, useSearchParams, useNavigate, useLocation } from "react-router-dom";
+import ErrorBoundary from "./components/ErrorBoundary.jsx";
 import { Toaster } from "react-hot-toast";
 import { useMatchAlerts } from "./hooks/useMatchAlerts.jsx";
 import TopBar from "./components/layout/TopBar";
@@ -502,15 +503,17 @@ function MatchModalRoute({ matches, todayMatches, onPlayerSelect, ...layoutProps
         onMatchSelect={() => {}}
         onPlayerSelect={onPlayerSelect}
       />
-      <Suspense fallback={null}>
-        <MatchDetailModal
-          match={activeMatch}
-          onClose={handleClose}
-          onPlayerClick={(pid, teamId, leagueSlug) =>
-            onPlayerSelect({ id: pid, teamId, leagueSlug })
-          }
-        />
-      </Suspense>
+      <ErrorBoundary variant="overlay" label="this match" onClose={handleClose}>
+        <Suspense fallback={null}>
+          <MatchDetailModal
+            match={activeMatch}
+            onClose={handleClose}
+            onPlayerClick={(pid, teamId, leagueSlug) =>
+              onPlayerSelect({ id: pid, teamId, leagueSlug })
+            }
+          />
+        </Suspense>
+      </ErrorBoundary>
     </>
   );
 }
@@ -601,6 +604,7 @@ function SavedRoute({ favoriteMatches, loadingFavorites }) {
 
 function App() {
   const navigate = useNavigate();
+  const location = useLocation();
 
   // 1. Get our UI state from Zustand with shallow selector
   const {
@@ -697,6 +701,8 @@ function App() {
 
       <main className="main-content">
         <OfflineBar />
+        {/* A crash in one page keeps the top bar and tabs working; navigating away retries. */}
+        <ErrorBoundary variant="page" label="this page" resetKey={location.pathname}>
         <Routes>
           <Route path="/" element={<HomeRoute {...commonProps} />} />
           <Route path="/league/:leagueName" element={<LeagueMatchesRoute {...commonProps} />} />
@@ -741,22 +747,25 @@ function App() {
           <Route path="/about" element={<AboutPage />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
+        </ErrorBoundary>
       </main>
 
       <SiteFooter />
       <BottomTabs liveCount={liveMatchesCount} />
 
-      <Suspense fallback={null}>
-        {selectedPlayer && (
-          <PlayerProfileModal
-            playerId={selectedPlayer.id}
-            teamId={selectedPlayer.teamId}
-            leagueSlug={selectedPlayer.leagueSlug}
-            season={selectedSeason}
-            onClose={() => setSelectedPlayer(null)}
-          />
-        )}
-      </Suspense>
+      {selectedPlayer && (
+        <ErrorBoundary variant="overlay" label="this player" onClose={() => setSelectedPlayer(null)}>
+          <Suspense fallback={null}>
+            <PlayerProfileModal
+              playerId={selectedPlayer.id}
+              teamId={selectedPlayer.teamId}
+              leagueSlug={selectedPlayer.leagueSlug}
+              season={selectedSeason}
+              onClose={() => setSelectedPlayer(null)}
+            />
+          </Suspense>
+        </ErrorBoundary>
+      )}
     </div>
   );
 }
