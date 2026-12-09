@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",
-    "test": "node --test src/seo/*.test.js src/ui/*.test.js src/components/*/*.test.js",
+    "test": "npm run test:unit && npm run test:components",
+    "test:unit": "node --test src/seo/*.test.js src/ui/*.test.js src/components/*/*.test.js",
+    "test:components": "vitest run",
     "preview": "vite preview"
   },
   "dependencies": {
@@ -26,6 +28,9 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.13.0",
+    "@testing-library/jest-dom": "^6.9.1",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.14",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
@@ -34,7 +39,9 @@
     "eslint-plugin-react-hooks": "^5.0.0",
     "eslint-plugin-react-refresh": "^0.4.14",
     "globals": "^15.11.0",
-    "vite": "^8.4.2"
+    "happy-dom": "^21.0.4",
+    "vite": "^8.4.2",
+    "vitest": "^4.1.12"
   },
   "engines": {
     "node": "22.x"
