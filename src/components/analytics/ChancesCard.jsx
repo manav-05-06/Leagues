@@ -1,16 +1,7 @@
 import { useState, useMemo } from 'react';
-import {
-  ResponsiveContainer,
-  LineChart,
-  Line,
-  XAxis,
-  YAxis,
-  Tooltip,
-  CartesianGrid,
-  ReferenceDot,
-} from 'recharts';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import InfoButton from './InfoButton';
+import LineChart, { ChartTip } from './LineChart';
 import Legend from './Legend';
 
 const INFO_TEXT =
@@ -70,9 +61,17 @@ export default function ChancesCard({
     }));
   }, [xg.timeline]);
 
+  const chartSeries = useMemo(() => [
+    { key: 'home', color: colors.home, curve: 'step' },
+    { key: 'away', color: colors.away, curve: 'step' },
+  ], [colors.home, colors.away]);
+
   const goalMarkers = useMemo(
-    () => timelineData.filter((pt) => Boolean(pt.goal)),
-    [timelineData]
+    () => timelineData.filter((pt) => Boolean(pt.goal)).map((pt) => ({
+      x: pt.minute, y: pt.goal === 'home' ? pt.home : pt.away,
+      fill: '#ffffff', stroke: pt.goal === 'home' ? colors.home : colors.away,
+    })),
+    [timelineData, colors.home, colors.away]
   );
 
   return (
@@ -145,92 +144,19 @@ export default function ChancesCard({
           </button>
 
           {showTimeline && (
-            <div style={{ width: '100%', height: '180px', marginTop: '12px' }}>
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart
-                  data={timelineData}
-                  margin={{ top: 12, right: 12, left: -22, bottom: 0 }}
-                >
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(255, 255, 255, 0.05)" />
-                  <XAxis
-                    dataKey="minute"
-                    stroke="var(--text-muted, #94a3b8)"
-                    fontSize={11}
-                    tickLine={false}
-                    tickFormatter={(v) => `${v}'`}
-                  />
-                  <YAxis
-                    stroke="var(--text-muted, #94a3b8)"
-                    fontSize={11}
-                    tickLine={false}
-                    tickFormatter={(v) => Number(v).toFixed(1)}
-                  />
-                  <Tooltip
-                    content={({ active, payload }) => {
-                      if (!active || !payload || !payload.length) return null;
-                      const d = payload[0]?.payload;
-                      return (
-                        <div
-                          style={{
-                            background: '#0f172a',
-                            border: '1px solid rgba(255, 255, 255, 0.15)',
-                            borderRadius: '8px',
-                            padding: '8px 10px',
-                            fontSize: '12px',
-                            color: '#f8fafc',
-                          }}
-                        >
-                          <div
-                            style={{
-                              fontWeight: 700,
-                              marginBottom: '4px',
-                              borderBottom: '1px solid rgba(255, 255, 255, 0.1)',
-                              paddingBottom: '3px',
-                            }}
-                          >
-                            Minute {d.minute}&apos;
-                            {d.goal && ` · ⚽ ${d.shooter || 'Goal'}`}
-                          </div>
-                          <div style={{ color: colors.home }}>
-                            {homeName}: {Number(d.home).toFixed(2)} xG
-                          </div>
-                          <div style={{ color: colors.away }}>
-                            {awayName}: {Number(d.away).toFixed(2)} xG
-                          </div>
-                        </div>
-                      );
-                    }}
-                  />
-                  <Line
-                    type="stepAfter"
-                    dataKey="home"
-                    stroke={colors.home}
-                    strokeWidth={2}
-                    dot={false}
-                    isAnimationActive={false}
-                  />
-                  <Line
-                    type="stepAfter"
-                    dataKey="away"
-                    stroke={colors.away}
-                    strokeWidth={2}
-                    dot={false}
-                    isAnimationActive={false}
-                  />
-
-                  {goalMarkers.map((gm, i) => (
-                    <ReferenceDot
-                      key={`goal-marker-${i}`}
-                      x={gm.minute}
-                      y={gm.goal === 'home' ? gm.home : gm.away}
-                      r={5}
-                      fill="#ffffff"
-                      stroke={gm.goal === 'home' ? colors.home : colors.away}
-                      strokeWidth={2}
-                    />
-                  ))}
-                </LineChart>
-              </ResponsiveContainer>
+            <div style={{ width: '100%', marginTop: '12px' }}>
+              <LineChart
+                data={timelineData}
+                yTickFormat={(v) => Number(v).toFixed(1)}
+                series={chartSeries}
+                markers={goalMarkers}
+                renderTooltip={(d) => (
+                  <ChartTip title={<span>Minute {d.minute}&apos;{d.goal && ` · ⚽ ${d.shooter || 'Goal'}`}</span>}>
+                    <div style={{ color: colors.home }}>{homeName}: {Number(d.home).toFixed(2)} xG</div>
+                    <div style={{ color: colors.away }}>{awayName}: {Number(d.away).toFixed(2)} xG</div>
+                  </ChartTip>
+                )}
+              />
               <Legend
                 homeName={homeName}
                 homeColor={colors.home}

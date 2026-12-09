@@ -1,17 +1,10 @@
 import { useMemo } from 'react';
-import {
-  ResponsiveContainer,
-  LineChart,
-  Line,
-  XAxis,
-  YAxis,
-  Tooltip,
-  CartesianGrid,
-  ReferenceDot,
-} from 'recharts';
+import LineChart, { ChartTip } from './LineChart';
 import InfoButton from './InfoButton';
 import Legend from './Legend';
 import { normalizePercentages } from './teamColors';
+
+const WIN_DOMAIN = [0, 100];
 
 const INFO_TEXT =
   "Our estimate of each result, based on the score, the time left, red cards and how good each team's chances have been. Before kickoff it uses each team's recent results.";
@@ -67,8 +60,23 @@ export default function WinChanceCard({
     });
   }, [history]);
 
-  const goalPoints = useMemo(() => chartData.filter((d) => Boolean(d.goal)), [chartData]);
-  const redCardPoints = useMemo(() => chartData.filter((d) => Boolean(d.red_card)), [chartData]);
+  const chartSeries = useMemo(() => [
+    { key: 'home', color: colors.home, curve: 'monotone' },
+    { key: 'draw', color: colors.draw, width: 1.5, dash: '4 4', curve: 'monotone' },
+    { key: 'away', color: colors.away, curve: 'monotone' },
+  ], [colors.home, colors.draw, colors.away]);
+
+  // Goals: white dot in the scoring team's colour. Red cards: red dot.
+  const chartMarkers = useMemo(() => [
+    ...chartData.filter((d) => d.goal).map((d) => ({
+      x: d.minute, y: d.goal === 'home' ? d.home : d.away,
+      fill: '#ffffff', stroke: d.goal === 'home' ? colors.home : colors.away,
+    })),
+    ...chartData.filter((d) => d.red_card).map((d) => ({
+      x: d.minute, y: d.red_card === 'home' ? d.home : d.away,
+      fill: '#ff3366', stroke: '#ffffff', strokeWidth: 1.5,
+    })),
+  ], [chartData, colors.home, colors.away]);
 
   return (
     <div className="analytics-card">
@@ -130,118 +138,21 @@ export default function WinChanceCard({
 
       {/* History Line Chart */}
       {chartData.length >= 2 && (
-        <div style={{ width: '100%', height: '180px', marginTop: '6px' }}>
-          <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={chartData} margin={{ top: 12, right: 12, left: -22, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="rgba(255, 255, 255, 0.05)" />
-              <XAxis
-                dataKey="minute"
-                stroke="var(--text-muted, #94a3b8)"
-                fontSize={11}
-                tickLine={false}
-                tickFormatter={(v) => `${v}'`}
-              />
-              <YAxis
-                domain={[0, 100]}
-                stroke="var(--text-muted, #94a3b8)"
-                fontSize={11}
-                tickLine={false}
-                tickFormatter={(v) => `${v}%`}
-              />
-              <Tooltip
-                content={({ active, payload }) => {
-                  if (!active || !payload || !payload.length) return null;
-                  const d = payload[0]?.payload;
-                  return (
-                    <div
-                      style={{
-                        background: '#0f172a',
-                        border: '1px solid rgba(255, 255, 255, 0.15)',
-                        borderRadius: '8px',
-                        padding: '8px 10px',
-                        fontSize: '12px',
-                        color: '#f8fafc',
-                      }}
-                    >
-                      <div
-                        style={{
-                          fontWeight: 700,
-                          borderBottom: '1px solid rgba(255, 255, 255, 0.1)',
-                          paddingBottom: '4px',
-                          marginBottom: '4px',
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          gap: '12px',
-                        }}
-                      >
-                        <span>{d.label}</span>
-                        <span>Score: {d.score}</span>
-                      </div>
-                      <div style={{ color: colors.home }}>
-                        {homeName}: {d.home}%
-                      </div>
-                      <div style={{ color: colors.draw }}>Draw: {d.draw}%</div>
-                      <div style={{ color: colors.away }}>
-                        {awayName}: {d.away}%
-                      </div>
-                    </div>
-                  );
-                }}
-              />
-
-              <Line
-                type="monotone"
-                dataKey="home"
-                stroke={colors.home}
-                strokeWidth={2}
-                dot={false}
-                isAnimationActive={false}
-              />
-              <Line
-                type="monotone"
-                dataKey="draw"
-                stroke={colors.draw}
-                strokeWidth={1.5}
-                strokeDasharray="4 4"
-                dot={false}
-                isAnimationActive={false}
-              />
-              <Line
-                type="monotone"
-                dataKey="away"
-                stroke={colors.away}
-                strokeWidth={2}
-                dot={false}
-                isAnimationActive={false}
-              />
-
-              {/* Goal markers */}
-              {goalPoints.map((gp, i) => (
-                <ReferenceDot
-                  key={`goal-${i}`}
-                  x={gp.minute}
-                  y={gp.goal === 'home' ? gp.home : gp.away}
-                  r={5}
-                  fill="#ffffff"
-                  stroke={gp.goal === 'home' ? colors.home : colors.away}
-                  strokeWidth={2}
-                />
-              ))}
-
-              {/* Red card markers */}
-              {redCardPoints.map((rp, i) => (
-                <ReferenceDot
-                  key={`red-${i}`}
-                  x={rp.minute}
-                  y={rp.red_card === 'home' ? rp.home : rp.away}
-                  r={5}
-                  fill="#ff3366"
-                  stroke="#ffffff"
-                  strokeWidth={1.5}
-                />
-              ))}
-            </LineChart>
-          </ResponsiveContainer>
+        <div style={{ width: '100%', marginTop: '6px' }}>
+          <LineChart
+            data={chartData}
+            yDomain={WIN_DOMAIN}
+            yTickFormat={(v) => `${v}%`}
+            series={chartSeries}
+            markers={chartMarkers}
+            renderTooltip={(d) => (
+              <ChartTip title={<><span>{d.label}</span><span>Score: {d.score}</span></>}>
+                <div style={{ color: colors.home }}>{homeName}: {d.home}%</div>
+                <div style={{ color: colors.draw }}>Draw: {d.draw}%</div>
+                <div style={{ color: colors.away }}>{awayName}: {d.away}%</div>
+              </ChartTip>
+            )}
+          />
 
           <Legend
             homeName={homeName}

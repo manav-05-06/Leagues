@@ -529,14 +529,7 @@
   color: var(--text-2);
 }
 
-.replay-spinner {
-  width: 42px;
-  height: 42px;
-  border: 3px solid rgba(245, 217, 10, 0.2);
-  border-top-color: var(--accent);
-  border-radius: 50%;
-  animation: spin 0.8s linear infinite;
-}
+/* .replay-spinner lives in styles/shell.css: route loading screens use it before this file loads. */
 
 @keyframes spin {
   to { transform: rotate(360deg); }
