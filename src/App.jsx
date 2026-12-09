@@ -14,15 +14,11 @@ import { pickFeatured, topMatches } from "./ui/matchFormat.js";
 import TopMatches from "./components/matches/TopMatches.jsx";
 import LeagueChips from "./components/layout/LeagueChips.jsx";
 import LeaguePickerSheet from "./components/layout/LeaguePickerSheet.jsx";
-import LeagueTable from "./components/LeagueTable";
-import PlayerSearch from "./components/PlayerSearch";
 import DateStrip from "./components/layout/DateStrip.jsx";
 import { toIsoDateKey, shiftDate, parseDate } from "./ui/dateStrip.js";
 import { isTodayKey } from "./api.js";
 import SiteFooter from "./components/SiteFooter";
 import NotFound from "./components/NotFound";
-import SavedPage from "./pages/SavedPage";
-import LivePage from "./pages/LivePage";
 import { useMatches, useTodayMatches, useFavoriteMatches, useDayStandings } from "./hooks/useMatches";
 import { buildRankIndex, RANKED_LEAGUE_IDS } from "./ui/importance.js";
 import SkeletonCard from "./components/SkeletonCard";
@@ -42,6 +38,17 @@ const TeamPage = lazy(() => import("./pages/TeamPage"));
 const AboutPage = lazy(() => import("./pages/AboutPage"));
 const ComparePage = lazy(() => import("./pages/ComparePage"));
 const PlayerPage = lazy(() => import("./pages/PlayerPage"));
+// Not needed for the home page, so kept out of the first download.
+const LeagueTable = lazy(() => import("./components/LeagueTable"));
+const PlayerSearch = lazy(() => import("./components/PlayerSearch"));
+const SavedPage = lazy(() => import("./pages/SavedPage"));
+const LivePage = lazy(() => import("./pages/LivePage"));
+
+const PAGE_LOADING = (
+  <div className="content-layout" style={{ minHeight: 450, display: "flex", alignItems: "center", justifyContent: "center" }}>
+    <div className="replay-spinner" />
+  </div>
+);
 function MatchesLayout({
   matches,
   loading,
@@ -703,6 +710,7 @@ function App() {
         <OfflineBar />
         {/* A crash in one page keeps the top bar and tabs working; navigating away retries. */}
         <ErrorBoundary variant="page" label="this page" resetKey={location.pathname}>
+        <Suspense fallback={PAGE_LOADING}>
         <Routes>
           <Route path="/" element={<HomeRoute {...commonProps} />} />
           <Route path="/league/:leagueName" element={<LeagueMatchesRoute {...commonProps} />} />
@@ -747,6 +755,7 @@ function App() {
           <Route path="/about" element={<AboutPage />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
+        </Suspense>
         </ErrorBoundary>
       </main>
 
