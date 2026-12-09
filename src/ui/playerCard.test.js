@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { playerCard, pickWikiPhoto, nameKey, metricHeight, birthYear, initials } from './playerCard.js';
+import { playerCard, pickWikiPhoto, nameKey, metricHeight, birthYear, initials, wikiFileName, parseWikiCredit } from './playerCard.js';
 
 const wirtz = {
   id: '303748', displayName: 'Florian Wirtz', firstName: 'Florian', lastName: 'Wirtz', jersey: '7',
@@ -61,4 +61,33 @@ test('pickWikiPhoto takes the matching footballer only', () => {
   const alex = [{ index: 1, title: 'Alex Pereira (footballer, born 1999)', description: 'Brazilian footballer', thumbnail: { source: 'a.jpg' } }];
   assert.equal(pickWikiPhoto(alex, 'Alex Pereira'), 'a.jpg', 'disambiguated title still matches the name');
   assert.equal(pickWikiPhoto([{ index: 1, title: 'Alexandre Pereira', description: 'Portuguese footballer', thumbnail: { source: 'b.jpg' } }], 'Alex Pereira'), '');
+});
+
+test('wikiFileName reads the file behind a Wikimedia image URL', () => {
+  assert.equal(wikiFileName('https://upload.wikimedia.org/wikipedia/commons/thumb/4/4a/Mohamed_Salah_2018.jpg/400px-Mohamed_Salah_2018.jpg'), 'Mohamed_Salah_2018.jpg');
+  assert.equal(wikiFileName('https://upload.wikimedia.org/wikipedia/commons/4/4a/Jo%C3%A3o_Neves.jpg'), 'João_Neves.jpg');
+  // Current thumbnail host, with tracking query string and an encoded name.
+  assert.equal(wikiFileName('https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a6/Mohamed_Salah_7_July_2026-163_%28cropped%29.jpg/500px-Mohamed_Salah_7_July_2026-163_%28cropped%29.jpg?utm_source=en.wikipedia.org'), 'Mohamed_Salah_7_July_2026-163_(cropped).jpg');
+  assert.equal(wikiFileName('https://a.espncdn.com/i/headshots/soccer/players/full/1.png'), '');
+  assert.equal(wikiFileName(''), '');
+});
+
+test('parseWikiCredit gives author, licence and links, as plain text', () => {
+  const data = { query: { pages: [{ imageinfo: [{
+    descriptionurl: 'https://commons.wikimedia.org/wiki/File:X.jpg',
+    extmetadata: {
+      Artist: { value: '<a href="//commons.wikimedia.org/wiki/User:Jane">Jane &amp; Co</a>' },
+      LicenseShortName: { value: 'CC BY-SA 4.0' },
+      LicenseUrl: { value: 'https://creativecommons.org/licenses/by-sa/4.0' },
+    },
+  }] }] } };
+  assert.deepEqual(parseWikiCredit(data), {
+    author: 'Jane & Co',
+    license: 'CC BY-SA 4.0',
+    licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0',
+    fileUrl: 'https://commons.wikimedia.org/wiki/File:X.jpg',
+  });
+  // No Artist: fall back to Credit; nothing at all: null.
+  assert.equal(parseWikiCredit({ query: { pages: [{ imageinfo: [{ extmetadata: { Credit: { value: 'Own work' } } }] }] } }).author, 'Own work');
+  assert.equal(parseWikiCredit({ query: { pages: [{ missing: true }] } }), null);
 });

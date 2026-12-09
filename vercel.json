@@ -87,6 +87,10 @@
       "destination": "/api/seo/page?kind=static&page=about"
     },
     {
+      "source": "/privacy",
+      "destination": "/api/seo/page?kind=static&page=privacy"
+    },
+    {
       "source": "/live",
       "destination": "/api/seo/page?kind=static&page=live"
     },

@@ -3,8 +3,8 @@ import { Link, useLocation } from 'react-router-dom';
 import { ArrowLeftRight, ExternalLink } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { usePlayerProfile } from '../hooks/useMatches';
-import { fetchPlayerPhoto } from '../api';
-import { playerCard, birthYear, initials } from '../ui/playerCard.js';
+import { fetchPlayerPhoto, fetchPhotoCredit } from '../api';
+import { playerCard, birthYear, initials, wikiFileName } from '../ui/playerCard.js';
 import { paths } from '../routes.js';
 import { playerParam } from '../ui/playerCompare.js';
 import Modal from './Modal';
@@ -65,6 +65,16 @@ export function PlayerCard({ card, year, leagueSlug, onClose, asPage = false }) 
     retry: 1,
   });
   const photo = !needWiki ? card.photo : (!wikiFailed && wikiPhoto) || '';
+  // Wikipedia photos need a credit (author and licence).
+  const wikiFile = photo && photo === wikiPhoto ? wikiFileName(photo) : '';
+  const { data: credit } = useQuery({
+    queryKey: ['photoCredit', wikiFile],
+    queryFn: () => fetchPhotoCredit(photo),
+    enabled: Boolean(wikiFile),
+    staleTime: Infinity,
+    gcTime: 24 * 60 * 60 * 1000,
+    retry: 1,
+  });
 
 
   return (
@@ -104,6 +114,8 @@ export function PlayerCard({ card, year, leagueSlug, onClose, asPage = false }) 
           )}
         </div>
       </header>
+
+      {wikiFile && <PhotoCredit credit={credit} file={wikiFile} />}
 
       <dl className="pc-facts">
         {card.nationality && (
@@ -150,5 +162,25 @@ export function PlayerCard({ card, year, leagueSlug, onClose, asPage = false }) 
         </div>
       )}
     </article>
+  );
+}
+
+/** "Photo: Author, CC BY-SA 4.0, via Wikimedia Commons", as the photo's licence asks. */
+function PhotoCredit({ credit, file }) {
+  const fileUrl = credit?.fileUrl || `https://en.wikipedia.org/wiki/File:${encodeURIComponent(file)}`;
+  return (
+    <p className="pc-photo-credit">
+      Photo:{' '}
+      <a href={fileUrl} target="_blank" rel="noopener noreferrer">{credit?.author || 'Wikipedia'}</a>
+      {credit?.license && (
+        <>
+          ,{' '}
+          {credit.licenseUrl
+            ? <a href={credit.licenseUrl} target="_blank" rel="noopener noreferrer">{credit.license}</a>
+            : credit.license}
+        </>
+      )}
+      , via Wikimedia Commons
+    </p>
   );
 }

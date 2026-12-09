@@ -14,6 +14,7 @@ import LineupPitch from './LineupPitch';
 import TopPerformers from './TopPerformers';
 import PredictionCard from './PredictionCard';
 import AccuracySheet from './AccuracySheet';
+import StatsBombCredit from './StatsBombCredit';
 
 const COVERED_LEAGUES = new Set([
   'eng.1',
@@ -154,16 +155,7 @@ export default function AnalyticsTab({ match, onPlayerClick }) {
           onClose={() => setIsAccuracyOpen(false)}
           league={leagueSlug}
         />
-        <footer className="analytics-footer-credits">
-          <span>Expected goals model trained on</span>
-          <a
-            href="https://github.com/statsbomb/open-data"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            StatsBomb open data
-          </a>
-        </footer>
+        <StatsBombCredit />
       </div>
     );
   }
@@ -361,17 +353,7 @@ export default function AnalyticsTab({ match, onPlayerClick }) {
         league={leagueSlug}
       />
 
-      {/* Footer Attribution (StatsBomb License requirement) */}
-      <footer className="analytics-footer-credits">
-        <span>Expected goals model trained on</span>
-        <a
-          href="https://github.com/statsbomb/open-data"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          StatsBomb open data
-        </a>
-      </footer>
+      <StatsBombCredit />
     </div>
   );
 }

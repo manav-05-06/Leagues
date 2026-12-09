@@ -25,6 +25,7 @@ const ROUTES = [
   '/saved',
   '/tactics',
   '/about',
+  '/privacy',
   '/no-such-page',
 ];
 
