@@ -1,8 +1,9 @@
 # Weekly refresh of the prediction models (analytics-api).
 #
 # Fetches the latest results, refits each league's team ratings, re-runs the
-# accuracy backtest, and opens (or updates) a pull request with the new
-# data/results.db and artifacts/*.json. Nothing reaches main until you merge
+# accuracy backtest, saves predictions for the coming week's matches (the
+# track record on the site's accuracy page), and opens (or updates) a pull
+# request with the new data/results.db and artifacts/*.json. Nothing reaches main until you merge
 # it; Render then redeploys the API with the fresh files.
 #
 # Run it any time from the Actions tab: "Refresh prediction models" → Run workflow.
@@ -27,7 +28,7 @@ permissions:
 
 jobs:
   refresh:
-    name: Refresh results, ratings and accuracy
+    name: Refresh results, ratings, accuracy and predictions
     runs-on: ubuntu-latest
     timeout-minutes: 20
     defaults:
@@ -47,7 +48,7 @@ jobs:
       - name: Install
         run: uv sync --frozen
 
-      - name: Refresh results, ratings and accuracy
+      - name: Refresh results, ratings, accuracy and predictions
         run: uv run python -m training.refresh_all
 
       # The API must still load the new files and pass its tests.
@@ -59,7 +60,7 @@ jobs:
           {
             echo "Weekly refresh of the prediction models, made by the **Refresh prediction models** workflow."
             echo
-            echo "- \`data/results.db\`: latest results from ESPN"
+            echo "- \`data/results.db\`: latest results from ESPN, and predictions saved for the next 8 days' matches"
             echo "- \`artifacts/ratings_*.json\`: team ratings refitted"
             echo "- \`artifacts/accuracy_*.json\`: accuracy backtest re-run"
             echo
@@ -68,6 +69,7 @@ jobs:
             uv run python -c "from training.refresh_all import summary; print(summary())"
             echo
             echo "Merging redeploys the analytics API on Render with these files."
+            echo "Merge before the next weekly run: an unmerged refresh is replaced, and the predictions it saved for this week's matches go with it."
           } > "$RUNNER_TEMP/pr-body.md"
 
       - name: Open or update the pull request
@@ -79,6 +81,6 @@ jobs:
           add-paths: |
             analytics-api/data/results.db
             analytics-api/artifacts/*.json
-          commit-message: "Refresh prediction models: latest results, ratings and accuracy"
+          commit-message: "Refresh prediction models: latest results, ratings, accuracy and predictions"
           title: "Weekly refresh: prediction models"
           body-path: ${{ runner.temp }}/pr-body.md

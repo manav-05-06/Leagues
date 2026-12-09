@@ -1,6 +1,10 @@
 {
   "league": "ita.1",
   "test_matches": 1110,
+  "test_period": {
+    "from": "2023-12-11",
+    "to": "2026-11-22"
+  },
   "shrink_k": 0.0,
   "base_rates": {
     "home": 0.4081,

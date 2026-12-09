@@ -20,6 +20,9 @@ async def test_get_model_accuracy_endpoint():
         assert data_eng["league"] == "eng.1"
         assert data_eng["rps_beats_base_rate"] is True
         assert "calibration" in data_eng
+        # The site's accuracy page shows which matches were tested.
+        period = data_eng["test_period"]
+        assert period["from"] <= period["to"]
 
 
 @pytest.mark.asyncio

@@ -43,9 +43,13 @@ ruff check .
 
 ### Operational Training & Refresh Commands
 ```bash
-# All three refresh steps (results, ratings, backtest) in one go.
-# Run weekly in CI by .github/workflows/refresh-models.yml.
+# All four refresh steps (results, ratings, backtest, saving next week's
+# predictions) in one go. Run weekly in CI by .github/workflows/refresh-models.yml.
 uv run python -m training.refresh_all
+
+# Save predictions for matches in the next 8 days (the track record behind
+# GET /models/track-record). Never replaces a saved prediction.
+uv run python -m training.record_predictions
 
 # Backfill historical match results into SQLite
 python training/backfill_results.py

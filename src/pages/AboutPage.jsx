@@ -1,4 +1,6 @@
+import { Link } from 'react-router-dom';
 import { useDocumentHead } from '../hooks/useDocumentHead.js';
+import { paths } from '../routes.js';
 import { Target, Activity, Database, ShieldCheck } from 'lucide-react';
 
 export default function AboutPage() {
@@ -48,6 +50,11 @@ export default function AboutPage() {
         </h2>
         <p style={{ lineHeight: 1.7, color: '#cbd5e1', marginBottom: '14px' }}>
           Before kickoff, our pre-match model evaluates offensive ratings, defensive efficiencies, home advantage, and form over the last 15 fixtures to project win, draw, and loss chances. During live matches, the probability chart updates dynamically after every shot, goal, and card to reflect real-time game state.
+        </p>
+        <p style={{ lineHeight: 1.7, color: '#cbd5e1', margin: 0 }}>
+          <Link to={paths.accuracy()} style={{ color: 'var(--accent-primary, #00ff87)', fontWeight: 600 }}>
+            See how accurate our predictions have been, league by league
+          </Link>
         </p>
       </section>
 

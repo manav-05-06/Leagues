@@ -1,0 +1,61 @@
+{
+  "league": "uefa.champions",
+  "test_matches": 224,
+  "test_period": {
+    "from": "2025-10-21",
+    "to": "2026-11-04"
+  },
+  "shrink_k": 0.42,
+  "base_rates": {
+    "home": 0.5066,
+    "draw": 0.1672,
+    "away": 0.3262
+  },
+  "hit_rate": 0.5938,
+  "always_home_hit_rate": 0.5089,
+  "dixon_coles": {
+    "rps": 0.2116,
+    "brier": 0.1833,
+    "log_loss": 0.9298
+  },
+  "baselines": {
+    "league_base_rate": {
+      "rps": 0.2382,
+      "brier": 0.201,
+      "log_loss": 0.9972,
+      "rates": {
+        "home": 0.505,
+        "draw": 0.179,
+        "away": 0.316
+      }
+    },
+    "uniform": {
+      "rps": 0.2532
+    }
+  },
+  "rps_beats_base_rate": true,
+  "rps_beats_uniform": true,
+  "calibration": [
+    {
+      "bin": "20-40%",
+      "count": 70,
+      "predicted": 0.304,
+      "observed": 0.257,
+      "error": -0.047
+    },
+    {
+      "bin": "40-60%",
+      "count": 85,
+      "predicted": 0.497,
+      "observed": 0.518,
+      "error": 0.021
+    },
+    {
+      "bin": "60-80%",
+      "count": 69,
+      "predicted": 0.688,
+      "observed": 0.754,
+      "error": 0.066
+    }
+  ]
+}

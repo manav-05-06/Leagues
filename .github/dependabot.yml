@@ -1,0 +1,38 @@
+# Dependabot opens pull requests when dependencies have updates.
+# Once a month; minor and patch updates arrive grouped into one PR per
+# ecosystem, and each major update gets its own PR so it can be checked alone.
+# Security fixes are sent as soon as they are published, regardless of this
+# schedule, once "Dependabot security updates" is on in the repository's security settings.
+#
+# Not covered: the Dockerfile's Python and uv images. uv is pinned to the same
+# version in the Dockerfile and both workflows, so bump those together by hand.
+version: 2
+updates:
+  # The website (React/Vite) and its Vercel functions.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 5
+    groups:
+      npm-minor-and-patch:
+        update-types: [minor, patch]
+
+  # The analytics API (FastAPI), managed with uv.
+  - package-ecosystem: uv
+    directory: /analytics-api
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 5
+    groups:
+      python-minor-and-patch:
+        update-types: [minor, patch]
+
+  # Actions used by .github/workflows.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
