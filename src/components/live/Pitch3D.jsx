@@ -117,6 +117,9 @@ export default function Pitch3D({ events, shown, buckets, kits, home, away, curr
     try {
       renderer = new THREE.WebGLRenderer({ antialias: true });
     } catch {
+      // No WebGL in this browser: show the flat fallback. Only known once the
+      // renderer is tried, and happens at most once per mount.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setFailed(true);
       return undefined;
     }
@@ -195,8 +198,10 @@ export default function Pitch3D({ events, shown, buckets, kits, home, away, curr
     const ro = new ResizeObserver(resize);
     ro.observe(wrap);
 
-    controls.addEventListener('change', () => { state.dirty = true; });
-    controls.addEventListener('start', () => { state.moved = true; });
+    const onControlsChange = () => { state.dirty = true; };
+    const onControlsStart = () => { state.moved = true; };
+    controls.addEventListener('change', onControlsChange);
+    controls.addEventListener('start', onControlsStart);
 
     // Grow bars towards their target height; render only when something moved.
     const tick = () => {
@@ -249,6 +254,8 @@ export default function Pitch3D({ events, shown, buckets, kits, home, away, curr
       renderer.domElement.removeEventListener('pointermove', pick);
       renderer.domElement.removeEventListener('pointerdown', pick);
       renderer.domElement.removeEventListener('pointerleave', leave);
+      controls.removeEventListener('change', onControlsChange);
+      controls.removeEventListener('start', onControlsStart);
       controls.dispose();
       scene.traverse((o) => {
         if (o.geometry) o.geometry.dispose();

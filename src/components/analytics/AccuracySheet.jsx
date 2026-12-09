@@ -1,37 +1,18 @@
-import { useState, useEffect } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { paths } from '../../routes.js';
 import { fetchModelAccuracy } from '../../analyticsApi';
 import SlowServiceNote from '../SlowServiceNote';
 
 export default function AccuracySheet({ isOpen, onClose, league = 'eng.1' }) {
-  const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    if (!isOpen) return;
-
-    let cancelled = false;
-    setLoading(true);
-
-    fetchModelAccuracy(league)
-      .then((res) => {
-        if (!cancelled) {
-          setData(res);
-          setLoading(false);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setData(null);
-          setLoading(false);
-        }
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [isOpen, league]);
+  // Fetched when the sheet first opens; kept for an hour (the report changes weekly).
+  const { data = null, isLoading: loading } = useQuery({
+    queryKey: ['accuracy', league],
+    queryFn: () => fetchModelAccuracy(league),
+    enabled: isOpen,
+    staleTime: 60 * 60 * 1000,
+    retry: false,
+  });
 
   if (!isOpen) return null;
 

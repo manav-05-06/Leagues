@@ -29,6 +29,8 @@ export default class ErrorBoundary extends Component {
 
   componentDidUpdate(prevProps) {
     if (this.state.error && prevProps.resetKey !== this.props.resetKey) {
+      // Navigating elsewhere (a new resetKey) clears the error; guarded, so it runs once.
+      // eslint-disable-next-line @eslint-react/no-set-state-in-component-did-update
       this.setState({ error: null, reloading: false });
     }
   }

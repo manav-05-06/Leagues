@@ -66,7 +66,7 @@ async function handler(req, res) {
   const cleanId = String(file).replace(/\.png$/, "");
   const kind = (requestedKind === "match" || requestedKind === "team") && !isValidEspnId(cleanId) ? "site" : requestedKind;
   let cacheHeader = "public, s-maxage=86400, stale-while-revalidate=86400";
-  let jsxElement = null;
+  let jsxElement;
   try {
     if (kind === "match") {
       const summaryUrl = `https://site.api.espn.com/apis/site/v2/sports/soccer/all/summary?event=${cleanId}`;
