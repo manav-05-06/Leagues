@@ -1,8 +1,11 @@
 import json
+import sqlite3
 
 from fastapi import APIRouter, HTTPException, Query
 
 from app.models.dixon_coles import ARTIFACTS_DIR
+from app.routers.predict import DB_PATH
+from app.track_record import build_track_record
 
 router = APIRouter(prefix="/models", tags=["accuracy"])
 
@@ -31,3 +34,18 @@ async def get_model_accuracy(league: str = Query("all", description="League slug
             status_code=500,
             detail=f"Failed to load accuracy report: {exc}",
         ) from exc
+
+
+@router.get("/track-record")
+def get_track_record():
+    """
+    How the predictions saved before kick-off have done once the results came in.
+    Read-only: predictions are saved by the weekly refresh, never by the API.
+    """
+    if not DB_PATH.exists():
+        return build_track_record(sqlite3.connect(":memory:"))
+    conn = sqlite3.connect(f"file:{DB_PATH}?mode=ro", uri=True)
+    try:
+        return build_track_record(conn)
+    finally:
+        conn.close()

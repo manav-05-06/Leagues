@@ -6,6 +6,7 @@ import {
 } from '../../analyticsApi';
 import ReplayCanvas from './ReplayCanvas';
 import ReplayControls from './ReplayControls';
+import SlowServiceNote from '../SlowServiceNote';
 import { Shield, Users, Info, ChevronDown } from 'lucide-react';
 import './Replay.css';
 
@@ -281,6 +282,7 @@ export default function ReplayPage({ initialMatchId = null }) {
         <div className="replay-loading-state">
           <div className="replay-spinner" />
           <p>Loading tactical tracking data and team shapes...</p>
+          <SlowServiceNote />
         </div>
       ) : error ? (
         <div className="replay-error-state">

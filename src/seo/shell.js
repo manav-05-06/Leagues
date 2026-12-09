@@ -176,6 +176,13 @@ export const STATIC_PAGES = {
       'This page explains what phone notifications send us, how visits are counted, and which other services your browser contacts.',
     ],
   },
+  accuracy: {
+    h1: 'How accurate are our predictions?',
+    text: [
+      'Before each match in the Premier League, La Liga, Serie A, Bundesliga, Ligue 1 and the Champions League we give a chance of a home win, a draw and an away win.',
+      'Every week we save those predictions before kick-off and check them after full time. This page shows that record, plus a test on thousands of past matches: how often the model picked the right result, league by league, and whether a 70% chance really comes true about 7 times in 10.',
+    ],
+  },
   live: {
     h1: 'Live football scores',
     text: ['Every match being played right now across 19 competitions, with kick-offs in the next two hours and the latest results.'],

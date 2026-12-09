@@ -91,6 +91,10 @@
       "destination": "/api/seo/page?kind=static&page=privacy"
     },
     {
+      "source": "/accuracy",
+      "destination": "/api/seo/page?kind=static&page=accuracy"
+    },
+    {
       "source": "/live",
       "destination": "/api/seo/page?kind=static&page=live"
     },

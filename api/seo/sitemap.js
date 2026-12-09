@@ -60,6 +60,7 @@ ${sitemaps
         `${siteUrl}${paths.home()}`,
         `${siteUrl}${paths.about()}`,
         `${siteUrl}${paths.privacy()}`,
+        `${siteUrl}${paths.accuracy()}`,
         `${siteUrl}${paths.tactics()}`,
         `${siteUrl}${paths.replay()}`,
       ];

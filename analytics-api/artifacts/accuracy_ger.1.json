@@ -1,6 +1,10 @@
 {
   "league": "ger.1",
   "test_matches": 799,
+  "test_period": {
+    "from": "2024-03-02",
+    "to": "2026-11-22"
+  },
   "shrink_k": 0.07,
   "base_rates": {
     "home": 0.4351,
