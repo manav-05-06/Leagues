@@ -54,6 +54,7 @@ export default function AlertsPanel() {
   const turnPushOn = async () => {
     setPushBusy(true);
     setPushError(null);
+    setTestState(null);
     const result = await enablePush(watchPayload({ followedTeams, favorites, alertPrefs }));
     setPerm(notificationPermission());
     if (result.ok) setPushEnabled(true);
@@ -75,6 +76,7 @@ export default function AlertsPanel() {
   const turnPushOff = async () => {
     setPushBusy(true);
     await disablePush();
+    setTestState(null);
     setPushEnabled(false);
     setPushBusy(false);
   };
@@ -117,6 +119,8 @@ export default function AlertsPanel() {
           </>
         ) : (
           <>
+            {/* A failed test turns push off (subscription gone): still say why. */}
+            {TEST_TEXT[testState]?.error && <p className="alerts-push-error" role="alert">{TEST_TEXT[testState].text}</p>}
             <p>Get alerts for your teams in your phone’s notification panel, like any other app, even when Matchday Arena is closed.</p>
             <button type="button" className="alerts-btn" onClick={turnPushOn} disabled={pushBusy}>
               {pushBusy ? 'Turning on…' : 'Turn on phone notifications'}
