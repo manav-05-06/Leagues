@@ -186,11 +186,9 @@ export default function TacticsBoard() {
 
   // 1. Initial Load: Seed from match, URL hash, or defaults (Al Ahli vs Al Nassr)
   useEffect(() => {
-    let handled = false;
 
     // Check seed first
     if (tacticsSeed && tacticsSeed.home && tacticsSeed.away) {
-      handled = true;
       const { league, eventId, home, away } = tacticsSeed;
       setTacticsSeed(null); // clear seed once consumed
 
@@ -236,13 +234,12 @@ export default function TacticsBoard() {
     const hash = window.location.hash || '';
     if (hash.startsWith('#tactics=')) {
       const code = hash.replace('#tactics=', '').trim();
-      handled = true;
       loadFromCode(code);
       return;
     }
 
     // Default: Arsenal v Chelsea (Premier League): both have ESPN squads and distinct kits.
-    if (!handled && !state.teams.a.teamId) {
+    if (!state.teams.a.teamId) {
       loadTeamData('a', 'eng.1', '359', { name: 'Arsenal', color: '#ef0107' });
       loadTeamData('b', 'eng.1', '363', { name: 'Chelsea', color: '#034694' });
     }

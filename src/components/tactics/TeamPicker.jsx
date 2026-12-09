@@ -16,19 +16,20 @@ const POPULAR_LEAGUES = [
 export default function TeamPicker({ isOpen, onClose, side, currentTeam, onSelectTeam }) {
   const [selectedLeague, setSelectedLeague] = useState(() => currentTeam?.league || 'eng.1');
   const [searchQuery, setSearchQuery] = useState('');
-  const [crossLeagueMatches, setCrossLeagueMatches] = useState([]);
-  const [isSearchingGlobal, setIsSearchingGlobal] = useState(false);
+  // Other-league results, tagged with the search they answer, so a stale answer is never shown.
+  const [crossLeague, setCrossLeague] = useState({ key: '', teams: [] });
 
-  // Sync selected league when modal opens or current team changes
-  useEffect(() => {
+  // When the picker opens (or the current team's league changes): start on that
+  // league with an empty search. Adjusted while rendering, not in an effect.
+  const openKey = isOpen ? `open|${currentTeam?.league || ''}` : 'closed';
+  const [lastOpenKey, setLastOpenKey] = useState('closed');
+  if (openKey !== lastOpenKey) {
+    setLastOpenKey(openKey);
     if (isOpen) {
-      if (currentTeam?.league) {
-        setSelectedLeague(currentTeam.league);
-      }
+      if (currentTeam?.league) setSelectedLeague(currentTeam.league);
       setSearchQuery('');
-      setCrossLeagueMatches([]);
     }
-  }, [isOpen, currentTeam?.league]);
+  }
 
   // Load teams for current league (cached for 24 hours)
   const { data: teams = [], isLoading } = useLeagueTeams(selectedLeague, {
@@ -46,18 +47,18 @@ export default function TeamPicker({ isOpen, onClose, side, currentTeam, onSelec
     );
   }, [teams, searchQuery]);
 
-  // Cross-league search if query doesn't yield many results in current league
+  // Search the other popular leagues too, once at least 2 letters are typed.
+  const globalQuery = searchQuery.toLowerCase().trim();
+  const searchKey = globalQuery.length >= 2 ? `${selectedLeague}|${globalQuery}` : '';
+  const crossLeagueMatches = searchKey && crossLeague.key === searchKey ? crossLeague.teams : [];
+  const isSearchingGlobal = Boolean(searchKey) && crossLeague.key !== searchKey;
+
   useEffect(() => {
-    const q = searchQuery.toLowerCase().trim();
-    if (q.length < 2) {
-      setCrossLeagueMatches([]);
-      setIsSearchingGlobal(false);
-      return;
-    }
+    if (!searchKey) return undefined;
+    const q = globalQuery;
 
     let isCancelled = false;
     const timer = setTimeout(async () => {
-      setIsSearchingGlobal(true);
       try {
         const otherLeagues = POPULAR_LEAGUES.filter((l) => l.id !== selectedLeague);
         const results = await Promise.all(
@@ -72,13 +73,9 @@ export default function TeamPicker({ isOpen, onClose, side, currentTeam, onSelec
             }
           })
         );
-        if (!isCancelled) {
-          setCrossLeagueMatches(results.flat());
-        }
+        if (!isCancelled) setCrossLeague({ key: searchKey, teams: results.flat() });
       } catch {
-        if (!isCancelled) setCrossLeagueMatches([]);
-      } finally {
-        if (!isCancelled) setIsSearchingGlobal(false);
+        if (!isCancelled) setCrossLeague({ key: searchKey, teams: [] });
       }
     }, 250);
 
@@ -86,7 +83,7 @@ export default function TeamPicker({ isOpen, onClose, side, currentTeam, onSelec
       isCancelled = true;
       clearTimeout(timer);
     };
-  }, [searchQuery, selectedLeague]);
+  }, [searchKey, globalQuery, selectedLeague]);
 
   if (!isOpen) return null;
 

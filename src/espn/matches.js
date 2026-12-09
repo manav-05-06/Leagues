@@ -26,8 +26,8 @@ export function mapEvent(event, defaultLeagueInfo = {}) {
   const isCompleted = Boolean(statusType.completed);
   const detail = statusType.detail || statusType.description || '';
 
-  let status = 'upcoming';
-  let statusDetail = detail;
+  let status;
+  let statusDetail;
 
   if (statusState === 'in') {
     status = 'live';

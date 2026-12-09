@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useRef } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useMatchSummary } from '../hooks/useMatches';
 import { useAppStore } from '../store';
@@ -38,13 +38,11 @@ export default function MatchDetailModal({ match, onClose, onPlayerClick }) {
   useDocumentHead(normalized);
 
   // Opened from a link (status unknown at first): show the live view once we learn it's live.
-  const pickedTab = useRef(false);
-  useEffect(() => {
-    if (!pickedTab.current && normalized?.status) {
-      pickedTab.current = true;
-      if (normalized.status === 'live') setActiveTab('live');
-    }
-  }, [normalized?.status]);
+  const [pickedTab, setPickedTab] = useState(false);
+  if (!pickedTab && normalized?.status) {
+    setPickedTab(true);
+    if (normalized.status === 'live') setActiveTab('live');
+  }
 
   // Canonical slug redirect if slug is missing or wrong
   useEffect(() => {

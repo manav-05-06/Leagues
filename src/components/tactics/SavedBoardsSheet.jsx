@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { decode } from './boardCodec';
 import {
   getSavedBoards,
@@ -15,11 +15,12 @@ export default function SavedBoardsSheet({ isOpen, onClose, onLoadBoardCode }) {
     setBoards(getSavedBoards());
   };
 
-  useEffect(() => {
-    if (isOpen) {
-      refreshList();
-    }
-  }, [isOpen]);
+  // Reload the list each time the sheet opens (adjusted while rendering, not in an effect).
+  const [wasOpen, setWasOpen] = useState(false);
+  if (isOpen !== wasOpen) {
+    setWasOpen(isOpen);
+    if (isOpen) refreshList();
+  }
 
   if (!isOpen) return null;
 
