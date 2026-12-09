@@ -1,75 +1,114 @@
-# MATCHDAY ARENA (Leagues)
+# Matchday Arena
 
-A fast, responsive soccer dashboard and matchday tracker built with React 18, Vite, Zustand, and TanStack React Query, powered by ESPN's public soccer APIs.
+**Live site: [leagues-fb.vercel.app](https://leagues-fb.vercel.app)**
+
+A fast, mobile-first football site: live scores and fixtures for 19 competitions, match centres with expected goals (xG) and win chances, team and player pages, a tactics board, 2D tracking replays, and match alerts that can reach your phone even when the app is closed.
+
+Matchday Arena is an independent fan project. It is not affiliated with or endorsed by ESPN or any league, competition or club.
 
 ## Features
 
-- **Matchday Fixtures & Results:**
-  - **All Fixtures:** Single-day schedule view with day-by-day navigation (◀ / ▶) and quick "Today" reset across 19 global competitions.
-  - **Single League View:** Full-season calendar fixtures and results for 19 leagues (Premier League, La Liga, Champions League, Serie A, Bundesliga, MLS, and more), filterable by season (e.g. 2024-25, 2025-26).
-  - Status filters (All, Live Now, Upcoming, Results) and team search/dropdown filters.
-- **Matchday Live Radar:** Real-time scoreboard modal displaying all matches currently in progress worldwide with auto-refreshing scores.
-- **Match Analytics & Expected Goals (xG):**
-  - Metric pitch shot maps sized by xG and colored by outcome.
-  - Behind-the-keeper Goal Mouth view with goal placement coordinates.
-  - Cumulative team xG step timelines.
-  - 3×3 pitch zone event maps for fouls, corners, and offsides.
-  - Dixon–Coles pre-match scoreline probabilities and live win-probability progression.
-  - Rolling 5-minute attacking momentum wave.
-  - Tactical lineup pitch (4-3-3, 4-2-3-1, 3-5-2, etc.) and goalkeeper goals prevented card ($\text{PSxG} - \text{goals conceded}$).
-- **Tactical 2D Replay (Open Tracking Data):**
-  - Full 22-player tracking playback at 10 fps powered by SkillCorner open data.
-  - Real-time team convex hull outline, centroid, defensive line depth, and pressing player auras.
-  - Voronoi space control map powered by `d3-delaunay`.
-  - Scrubbable timeline with goal markers, speed controls (0.5×-4×), and interactive player spotlight.
-- **Match Hub (Stadium Modal):** Deep match statistics, comparison bars, event timelines (goals, cards, substitutions), YouTube highlights search, and Man of the Match awards for completed games.
-- **Global Player Scout:** Search players across world football, view calculated scouting ratings ("Fun rating"), and inspect FUT-style player cards with interactive performance bar charts.
-- **League Standings:** Live league tables with official qualification and relegation zones direct from competition data.
-- **Favorites:** Star matches across any competition to track them in a dedicated tab with persistent storage.
-- **Accessibility & Mobile-First Design:** Accessible modals with focus trapping, Escape key closing, keyboard navigation, horizontal swipeable navigation bars, and responsive layouts.
+- **Scores and fixtures**: day-by-day fixtures across 19 competitions (top five European leagues, Champions, Europa and Conference League, cups, MLS, Saudi Pro League, internationals). League pages show full-season fixtures, tables and player stat leaders.
+- **Match centre**: score, scorers, key moments, line-ups, stats, head-to-head and player ratings. Live matches poll for updates and have an animated 2D pitch, with an optional 3D view.
+- **Analytics**: xG per shot, shot maps, a goal-mouth view, cumulative xG, pre-match and live win chances, momentum, and a prediction-accuracy report. These come from our own analytics API (`analytics-api/`).
+- **Teams and players**: team pages with results, fixtures, squad and a fixtures calendar download (`.ics`); player cards; side-by-side player comparison.
+- **Saved and alerts**: star matches and follow teams. Alerts (starting soon, kick-off, goals, red cards, full time) appear while the site is open, or as phone notifications when it isn't.
+- **Tactics board**: drag players into formations, load a match's real line-up, save boards, share them as a link or export an image.
+- **2D replay**: full matches from SkillCorner's open tracking data, with team shape, defensive line and space control.
+- **Installable app**: add it to the home screen. Without a connection it still opens and says it's offline; scores need a connection.
+- **Search-friendly**: server-rendered page text, share images and sitemaps for match, team, player and league pages.
 
-## Tech Stack
+## Tech stack
 
-- **Framework:** React 18 + Vite
-- **Data Fetching & Cache:** TanStack React Query (`@tanstack/react-query`)
-- **State Management:** Zustand (`zustand`)
-- **Icons:** Lucide React (`lucide-react`)
-- **Charts:** Recharts (`recharts`)
-- **Notifications:** React Hot Toast (`react-hot-toast`)
+- **Frontend:** React 19, Vite 8, React Router 7, TanStack Query, Zustand, three.js (3D pitch only, loaded on demand).
+- **Server functions (Vercel):** page text and share images for search engines and link previews (`api/seo/`), and phone notifications (`api/push/`) using Upstash Redis and QStash.
+- **Analytics API:** Python, FastAPI (`analytics-api/`, deployed to Render). See [analytics-api/README.md](analytics-api/README.md).
 
-## Getting Started
+## Project layout
 
-### Prerequisites
-
-- Node.js (v18+ recommended)
-- npm or yarn
-
-### Installation
-
-```bash
-# Navigate to the project directory
-cd Leagues
-
-# Install dependencies
-npm install
-
-# Start development server
-npm run dev
-
-# Build for production
-npm run build
-
-# Run linter
-npm run lint
+```
+src/
+  App.jsx          app shell: top bar, routes, popups
+  app/             route components, shared fixtures layout, lazily loaded pages
+  espn/            ESPN data, by area (matches, players, standings, teams, dates);
+                   src/api.js re-exports all of it
+  components/      UI, grouped by feature (analytics, alerts, live, match, tactics, replay…)
+  pages/           team, player, compare, live, saved, about, privacy
+  hooks/           data and browser hooks
+  ui/              pure logic (formatting, ratings, alerts, charts…), unit-tested
+  seo/             page metadata and server-rendered page text
+api/               Vercel functions: seo/ (pages, share images, sitemaps), push/ (notifications)
+analytics-api/     Python analytics service
+public/            service worker, web app manifest, icons
 ```
 
-## Data Source & API Notes
+## Getting started
 
-Data is sourced from ESPN's public soccer endpoints (`site.api.espn.com`):
-- `scoreboard?dates=YYYYMMDD`: Single-day match results and live scores per league.
-- `scoreboard?dates=YYYY`: Full calendar year match schedules.
-- `summary?event=ID`: Detailed match summary, lineups, box score statistics, and timelines.
-- `standings`: League table rankings and official qualification notes.
-- `athletes?search=QUERY`: Player search across club rosters.
+Requires **Node 22** (the version CI and Vercel use). With nvm: `nvm install 22 && nvm use 22`.
 
-> **Note:** ESPN's public API is unauthenticated and rate-limited. Requests are cached via React Query (30-second polling for active live matches, 5-minute stale time for current day fixtures, and 10-minute cache for seasonal schedules).
+```bash
+npm install
+cp .env.example .env   # then fill in what you need (see below)
+npm run dev            # http://localhost:5173
+```
+
+In development the app calls `/api/...` and Vite forwards it to the analytics API set in `VITE_API_URL`. Remove that line to use a local backend on `localhost:8000` instead (see the analytics API's README for running it).
+
+### Scripts
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Dev server with hot reload |
+| `npm run build` | Production build into `dist/` |
+| `npm run preview` | Serve the production build locally |
+| `npm run lint` | ESLint |
+| `npm test` | All tests: unit, then component |
+| `npm run test:unit` | Logic tests (`*.test.js`) with Node's built-in test runner |
+| `npm run test:components` | Component tests (`*.test.jsx`) with Vitest, Testing Library and happy-dom |
+
+GitHub Actions runs lint, build and tests for the frontend, and ruff and pytest for the analytics API, on every push to `main` and every pull request.
+
+## Environment variables
+
+All variables are documented in [.env.example](.env.example). In production, set them in Vercel (Settings → Environment Variables).
+
+| Variable | Needed for |
+|---|---|
+| `VITE_SITE_URL`, `SITE_URL` | Canonical links and sitemaps. Optional: defaults to Vercel's production domain. |
+| `VITE_API_URL`, `ANALYTICS_API_URL` | The analytics API (xG, predictions), for the browser and the server functions. |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Phone notifications: keys from `npx web-push generate-vapid-keys`. |
+| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Phone notifications: stores each device's subscription and followed teams. |
+| `QSTASH_CURRENT_SIGNING_KEY`, `QSTASH_NEXT_SIGNING_KEY` | Phone notifications: verifies the 2-minute check comes from QStash. |
+| `CRON_SECRET` | Optional: lets another scheduler (or you) trigger the check. |
+
+Without the notification variables the site still works; only "Turn on phone notifications" reports that it isn't set up.
+
+## Phone notifications
+
+`api/push/tick.js` checks today's matches every 2 minutes and sends goals, kick-offs and results to subscribed devices. Setup:
+
+1. Generate VAPID keys and set the three `VAPID_*` variables.
+2. Create a free Upstash Redis database and set its REST URL and token.
+3. In Upstash QStash, create a schedule that POSTs to `https://<your-site>/api/push/tick` with cron `*/2 * * * *`, and set the two signing keys.
+
+On iPhone and iPad, notifications work only from the installed app (Add to Home Screen, iOS 16.4+).
+
+## Deployment
+
+- **Site and functions:** Vercel. `vercel.json` routes page URLs through `api/seo/page` (server-rendered text for search engines) and configures each function.
+- **Analytics API:** Render, via the blueprint in [render.yaml](render.yaml). Set `ALLOWED_ORIGINS` to the site's address.
+
+## Data sources and credits
+
+- **ESPN**: scores, fixtures, line-ups, tables, team crests. These are ESPN's public website endpoints, which are undocumented and come with no licence: they can change or be blocked without notice, and ESPN's terms limit them to personal, non-commercial use. A licensed data provider would be needed before any commercial use.
+- **StatsBomb open data**: training data for the xG model, credited in the app.
+- **SkillCorner open data** (MIT licence): tracking data for the 2D replays.
+- **Wikipedia and Wikimedia Commons**: player photos, freely licensed only, with the author and licence credited on each player card.
+
+What the site stores and which services it contacts is described on the in-app privacy page (`/privacy`).
+
+## Maintenance notes
+
+- **Dev server speed:** `vite.config.js` has a dev-only plugin that drops source maps for pre-bundled dependencies. Vite 8 otherwise inlines them, which roughly doubled page load time in development.
+- **Share images:** `@vercel/og` is pinned to `0.11.1`. Version `1.0.3` fails in a Vercel function because it doesn't ship the `hb.wasm` file it needs, and `npm audit fix --force` would install a broken 2023 release (`1.0.0`). `package.json` overrides `sharp` to `^0.35.6` for its security fixes. `npm audit` still reports a moderate `satori` issue bundled inside `@vercel/og`; it only affects how text is drawn into these images.
+- **Prediction models:** the *Refresh prediction models* workflow ([.github/workflows/refresh-models.yml](.github/workflows/refresh-models.yml)) runs every Tuesday at 04:00 UTC, or on demand from the Actions tab. It fetches the latest results, refits the team ratings, re-runs the accuracy backtest and opens a pull request with the new `analytics-api/data/results.db` and `analytics-api/artifacts/*.json`. Merging it redeploys the API on Render. To run the same refresh locally: `cd analytics-api && uv run python -m training.refresh_all`.

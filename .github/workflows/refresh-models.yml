@@ -1,0 +1,84 @@
+# Weekly refresh of the prediction models (analytics-api).
+#
+# Fetches the latest results, refits each league's team ratings, re-runs the
+# accuracy backtest, and opens (or updates) a pull request with the new
+# data/results.db and artifacts/*.json. Nothing reaches main until you merge
+# it; Render then redeploys the API with the fresh files.
+#
+# Run it any time from the Actions tab: "Refresh prediction models" → Run workflow.
+#
+# One-time setup: Settings → Actions → General → Workflow permissions →
+# tick "Allow GitHub Actions to create and approve pull requests".
+name: Refresh prediction models
+
+on:
+  schedule:
+    # Tuesdays 04:00 UTC: after the weekend's and Monday's league matches.
+    - cron: "0 4 * * 2"
+  workflow_dispatch:
+
+concurrency:
+  group: refresh-models
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  refresh:
+    name: Refresh results, ratings and accuracy
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: analytics-api
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.13.9" # same uv as the Dockerfile and the Checks workflow
+          enable-cache: true
+          cache-dependency-glob: analytics-api/uv.lock
+
+      - name: Install
+        run: uv sync --frozen
+
+      - name: Refresh results, ratings and accuracy
+        run: uv run python -m training.refresh_all
+
+      # The API must still load the new files and pass its tests.
+      - name: Tests
+        run: uv run pytest -q
+
+      - name: Write pull request description
+        run: |
+          {
+            echo "Weekly refresh of the prediction models, made by the **Refresh prediction models** workflow."
+            echo
+            echo "- \`data/results.db\`: latest results from ESPN"
+            echo "- \`artifacts/ratings_*.json\`: team ratings refitted"
+            echo "- \`artifacts/accuracy_*.json\`: accuracy backtest re-run"
+            echo
+            echo "### Results in the database"
+            echo
+            uv run python -c "from training.refresh_all import summary; print(summary())"
+            echo
+            echo "Merging redeploys the analytics API on Render with these files."
+          } > "$RUNNER_TEMP/pr-body.md"
+
+      - name: Open or update the pull request
+        uses: peter-evans/create-pull-request@v7
+        with:
+          branch: automation/refresh-models
+          base: main
+          delete-branch: true
+          add-paths: |
+            analytics-api/data/results.db
+            analytics-api/artifacts/*.json
+          commit-message: "Refresh prediction models: latest results, ratings and accuracy"
+          title: "Weekly refresh: prediction models"
+          body-path: ${{ runner.temp }}/pr-body.md

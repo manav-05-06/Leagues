@@ -5,7 +5,7 @@ import time
 from typing import Any
 
 import httpx
-from cachetools import TTLCache
+from cachetools import LRUCache, TTLCache
 
 from app.config import settings
 
@@ -13,12 +13,19 @@ logger = logging.getLogger(__name__)
 
 ESPN_BASE_URL = "https://site.api.espn.com/apis/site/v2/sports/soccer/all"
 
-# In-memory TTL cache for responses (live: 20s TTL, finished: 24h TTL)
-_summary_cache: TTLCache = TTLCache(maxsize=1000, ttl=settings.cache_live_ttl)
-_finished_summary_cache: TTLCache = TTLCache(maxsize=1000, ttl=settings.cache_finished_ttl)
+# Memory budget: one ESPN summary is ~400 KB of JSON but ~1.4 MB as Python
+# objects, and the free Render instance has 512 MB. Summaries are only read by
+# the analytics endpoint, which caches its own (much smaller) result, so these
+# caches only need to absorb bursts. Worst case here is ~(32 + 16 + 32) x 1.4 MB.
 
-# Persistent stale fallback cache so 429/5xx serves the last known good data
-_stale_cache: dict[str, dict[str, Any]] = {}
+# Raw summaries (live: 20s TTL, finished: 24h TTL)
+_summary_cache: TTLCache = TTLCache(maxsize=32, ttl=settings.cache_live_ttl)
+_finished_summary_cache: TTLCache = TTLCache(maxsize=16, ttl=settings.cache_finished_ttl)
+
+# Last good copy per URL, so a 429/5xx from ESPN can serve slightly old data.
+# Bounded: it used to keep every summary ever fetched, which grew until the
+# instance ran out of memory.
+_stale_cache: LRUCache = LRUCache(maxsize=32)
 
 # Allow at most 4 concurrent requests to ESPN
 _espn_semaphore = asyncio.Semaphore(4)
