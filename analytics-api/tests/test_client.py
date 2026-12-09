@@ -61,3 +61,19 @@ async def test_get_summary_stale_fallback_on_500():
         assert data["header"]["cached"] is True
 
     await close_http_client()
+
+
+def test_caches_are_bounded():
+    """Every cache has a size limit, so memory can't grow without end (512 MB on Render free)."""
+    from app.espn.client import _finished_summary_cache
+    from app.routers.analytics import _analytics_finished_cache, _analytics_live_cache
+
+    for cache in (_summary_cache, _finished_summary_cache, _stale_cache, _analytics_live_cache, _analytics_finished_cache):
+        assert cache.maxsize <= 200
+
+    _stale_cache.clear()
+    for i in range(_stale_cache.maxsize + 10):
+        _stale_cache[f"url-{i}"] = {"i": i}
+    assert len(_stale_cache) == _stale_cache.maxsize
+    assert "url-0" not in _stale_cache  # oldest dropped first
+    _stale_cache.clear()

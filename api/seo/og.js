@@ -5,11 +5,16 @@ import fs from "node:fs";
 import path from "node:path";
 import { matchFromSummary } from "../../src/seo/normalize.js";
 import { LEAGUE_SEO_DATA, fromUrlName, COVERED_LEAGUES } from "../../src/seo/leagues.js";
-import { isValidEspnId } from "../../src/seo/site.js";
+import { isValidEspnId, resolveSiteUrl } from "../../src/seo/site.js";
 const config = {
   runtime: "nodejs"
 };
 const USER_AGENT = "LeaguesMatchAnalytics/1.0 (Educational open analytics platform)";
+// The site's address as shown on share images, e.g. "leagues-fb.vercel.app".
+// Same source as canonical links: SITE_URL, else Vercel's production domain.
+function siteHost() {
+  return resolveSiteUrl(process.env).replace(/^https?:\/\//, "");
+}
 function darkenColor(hex, factor = 0.4) {
   if (!hex) return "#0d1319";
   let c = hex.replace(/^#/, "");
@@ -206,7 +211,7 @@ async function handler(req, res) {
         },
         /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 14 } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 38 } }, "\u26BD"), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 38, fontWeight: 900, color: "#00ff87" } }, "Matchday Arena")),
         /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexDirection: "column" } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 68, fontWeight: 900, lineHeight: 1.1, color: "#ffffff", marginBottom: 20 } }, "Live Football Scores, xG & Match Analytics"), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 30, color: "#94a3b8" } }, "Live scores \xB7 Expected Goals (xG) \xB7 Tactics board \xB7 2D Replays")),
-        /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", borderTop: "1px solid rgba(255, 255, 255, 0.1)", paddingTop: 20 } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 22, color: "#64748b" } }, "Premier League, La Liga, Serie A, Bundesliga, Ligue 1 & Champions League"), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 22, color: "#00ff87", fontWeight: 700 } }, "matchdayarena.com"))
+        /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", borderTop: "1px solid rgba(255, 255, 255, 0.1)", paddingTop: 20 } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 22, color: "#64748b" } }, "Premier League, La Liga, Serie A, Bundesliga, Ligue 1 & Champions League"), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 22, color: "#00ff87", fontWeight: 700 } }, siteHost()))
       );
     }
     const imageResponse = new ImageResponse(jsxElement, {

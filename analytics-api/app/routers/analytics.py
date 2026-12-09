@@ -17,8 +17,9 @@ from app.models.xg import calculate_xg
 router = APIRouter(prefix="/matches", tags=["analytics"])
 
 # Caches for computed analytics responses: live (20s) and finished (24h)
-_analytics_live_cache: TTLCache = TTLCache(maxsize=500, ttl=settings.cache_live_ttl)
-_analytics_finished_cache: TTLCache = TTLCache(maxsize=500, ttl=settings.cache_finished_ttl)
+# ~0.3 MB per match as Python objects: 200 finished matches is ~60 MB.
+_analytics_live_cache: TTLCache = TTLCache(maxsize=100, ttl=settings.cache_live_ttl)
+_analytics_finished_cache: TTLCache = TTLCache(maxsize=200, ttl=settings.cache_finished_ttl)
 
 
 class XgTimelinePoint(BaseModel):
