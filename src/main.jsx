@@ -8,8 +8,17 @@ import './styles/matches.css';
 import './styles/terrace.css';
 import App from './App.jsx';
 import VisitorStats from './components/VisitorStats.jsx';
+import ErrorBoundary from './components/ErrorBoundary.jsx';
 import { registerServiceWorker } from './pwa.js';
 import { lightCrest } from './ui/crest.js';
+import { reloadForNewVersion } from './ui/errorRecovery.js';
+
+// Vite fires this when a lazily loaded file is missing, usually because a new
+// deploy replaced it. Reload once to get the new files; if that already
+// happened recently, let the error reach the error boundary instead.
+window.addEventListener('vite:preloadError', (e) => {
+  if (reloadForNewVersion()) e.preventDefault();
+});
 
 // Dark-background crests (see ui/crest.js): if ESPN ever lacks a 500-dark
 // file, fall back once to the normal crest instead of showing a broken image.
@@ -30,13 +39,14 @@ const queryClient = new QueryClient({
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    {/* Provide the client to your App */}
-    <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
-        <App />
-        <VisitorStats />
-      </BrowserRouter>
-    </QueryClientProvider>
+    <ErrorBoundary variant="page" label="Matchday Arena">
+      <QueryClientProvider client={queryClient}>
+        <BrowserRouter>
+          <App />
+          <VisitorStats />
+        </BrowserRouter>
+      </QueryClientProvider>
+    </ErrorBoundary>
   </StrictMode>
 );
 

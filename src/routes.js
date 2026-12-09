@@ -78,6 +78,7 @@ export const paths = {
   tactics: () => '/tactics',
   replay: () => '/replay',
   about: () => '/about',
+  privacy: () => '/privacy',
   live: () => '/live',
   players: () => '/players',
   /** a, b: player URL values (see ui/playerCompare.js playerParam) */

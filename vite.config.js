@@ -28,13 +28,30 @@ function homeShellPlugin() {
   }
 }
 
+// Dev only. Vite 8's dev server sends each pre-bundled dependency with its
+// source map inlined, including the full original source of every file in it.
+// That roughly triples what the browser downloads (react-dom 0.9 -> 3.1 MB,
+// lucide-react 1.4 -> 4.6 MB) and doubled the home page's load time in dev.
+// Returning an empty map drops it for node_modules/.vite/deps only; the app's
+// own files keep their source maps.
+function slimDevDepsPlugin() {
+  return {
+    name: 'slim-dev-deps',
+    apply: 'serve',
+    transform(code, id) {
+      if (!id.includes('/node_modules/.vite/deps/')) return null
+      return { code, map: { mappings: '' } }
+    },
+  }
+}
+
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
   const env = { ...process.env, ...loadEnv(mode, process.cwd(), '') }
   const siteUrl = resolveSiteUrl(env)
 
   return {
-    plugins: [react(), siteUrlPlugin(siteUrl), homeShellPlugin()],
+    plugins: [react(), siteUrlPlugin(siteUrl), homeShellPlugin(), slimDevDepsPlugin()],
     define: {
       // The app falls back to window.location.origin when this is empty.
       'import.meta.env.VITE_SITE_URL': JSON.stringify(env.VITE_SITE_URL || env.SITE_URL || (env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${env.VERCEL_PROJECT_PRODUCTION_URL}` : '')),

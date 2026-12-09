@@ -7,7 +7,7 @@ import { notificationPermission } from '../../hooks/useMatchAlerts.jsx';
 import { ALERT_KINDS } from '../../ui/alerts.js';
 import { paths } from '../../routes.js';
 import { darkCrest } from '../../ui/crest.js';
-import { isPushSupported, pushNeedsInstall, enablePush, disablePush, watchPayload } from '../../push.js';
+import { isPushSupported, pushNeedsInstall, enablePush, disablePush, watchPayload, sendTestPush } from '../../push.js';
 
 const PERMISSION_TEXT = {
   granted: 'Notifications are on. Alerts also arrive when this tab is in the background.',
@@ -21,7 +21,19 @@ const PUSH_ERROR = {
   install: 'Add the app to your Home Screen first, then open it from there.',
   'no-worker': 'Open the installed app (or reload this page) and try again.',
   unsupported: 'This browser can’t receive notifications while the app is closed.',
+  'not-configured': 'Phone notifications aren’t set up on the server yet (missing push keys). Nothing to fix on your phone.',
   server: 'Couldn’t turn on notifications right now. Please try again in a minute.',
+};
+
+const TEST_TEXT = {
+  sending: { text: 'Sending…' },
+  sent: { text: 'Sent. It should appear in a few seconds.' },
+  'sent-delayed': { text: 'Sending in 10 seconds: close or leave the app now and watch your notification panel.' },
+  'arrived-delayed': { text: 'Sent. Check your notification panel.' },
+  wait: { text: 'Please wait a few seconds before sending another test.', error: true },
+  expired: { text: 'This device’s subscription expired. Turn phone notifications on again.', error: true },
+  'not-subscribed': { text: 'This device isn’t subscribed any more. Turn phone notifications on again.', error: true },
+  server: { text: 'Couldn’t send the test right now. Please try again in a minute.', error: true },
 };
 
 /** Alert settings: browser permission, which alerts, and followed teams. */
@@ -42,15 +54,29 @@ export default function AlertsPanel() {
   const turnPushOn = async () => {
     setPushBusy(true);
     setPushError(null);
+    setTestState(null);
     const result = await enablePush(watchPayload({ followedTeams, favorites, alertPrefs }));
     setPerm(notificationPermission());
     if (result.ok) setPushEnabled(true);
     else setPushError(result.reason);
     setPushBusy(false);
   };
+  const [testState, setTestState] = useState(null); // null | 'sending' | 'sent' | 'sent-delayed' | reason
+  const sendTest = async (delaySeconds) => {
+    setTestState(delaySeconds ? 'sent-delayed' : 'sending');
+    const result = await sendTestPush(delaySeconds);
+    if (result.ok) setTestState(delaySeconds ? 'arrived-delayed' : 'sent');
+    else {
+      setTestState(result.reason);
+      // The server no longer knows this device: show the "Turn on" button again.
+      if (result.reason === 'expired' || result.reason === 'not-subscribed') setPushEnabled(false);
+    }
+  };
+
   const turnPushOff = async () => {
     setPushBusy(true);
     await disablePush();
+    setTestState(null);
     setPushEnabled(false);
     setPushBusy(false);
   };
@@ -80,10 +106,21 @@ export default function AlertsPanel() {
         ) : pushEnabled ? (
           <>
             <p>On for this device. Goals, kick-offs and results for your teams arrive in your notification panel, even when the app is closed.</p>
-            <button type="button" className="alerts-btn alerts-btn-quiet" onClick={turnPushOff} disabled={pushBusy}>Turn off</button>
+            <div className="alerts-push-actions">
+              <button type="button" className="alerts-btn" onClick={() => sendTest(0)} disabled={testState === 'sending' || testState === 'sent-delayed'}>
+                Send test notification
+              </button>
+              <button type="button" className="alerts-btn alerts-btn-quiet" onClick={() => sendTest(10)} disabled={testState === 'sending' || testState === 'sent-delayed'}>
+                Test in 10 s (then close the app)
+              </button>
+              <button type="button" className="alerts-btn alerts-btn-quiet" onClick={turnPushOff} disabled={pushBusy}>Turn off</button>
+            </div>
+            {testState && <p className={`alerts-push-test ${TEST_TEXT[testState]?.error ? 'alerts-push-error' : ''}`} role="status">{TEST_TEXT[testState]?.text || TEST_TEXT.server.text}</p>}
           </>
         ) : (
           <>
+            {/* A failed test turns push off (subscription gone): still say why. */}
+            {TEST_TEXT[testState]?.error && <p className="alerts-push-error" role="alert">{TEST_TEXT[testState].text}</p>}
             <p>Get alerts for your teams in your phone’s notification panel, like any other app, even when Matchday Arena is closed.</p>
             <button type="button" className="alerts-btn" onClick={turnPushOn} disabled={pushBusy}>
               {pushBusy ? 'Turning on…' : 'Turn on phone notifications'}
@@ -93,10 +130,13 @@ export default function AlertsPanel() {
         )}
       </div>
 
-      <div className={`alerts-perm is-${perm}`}>
-        <p>{PERMISSION_TEXT[perm]}</p>
-        {perm === 'default' && <button type="button" className="alerts-btn" onClick={ask}>Allow notifications</button>}
-      </div>
+      {/* Phone notifications on: that permission is already handled above. */}
+      {!pushEnabled && (
+        <div className={`alerts-perm is-${perm}`}>
+          <p>{PERMISSION_TEXT[perm]}</p>
+          {perm === 'default' && <button type="button" className="alerts-btn" onClick={ask}>Allow notifications</button>}
+        </div>
+      )}
 
       <fieldset className="alerts-kinds">
         <legend>Tell me about</legend>

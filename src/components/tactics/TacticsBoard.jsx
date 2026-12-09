@@ -208,14 +208,14 @@ export default function TacticsBoard() {
                 side: 'a',
                 lineup: lineups.home,
                 sourceType: 'this-match',
-                label: 'Official match lineup',
+                label: 'Lineup from this match',
               });
               dispatch({
                 type: 'LOAD_LINEUP',
                 side: 'b',
                 lineup: lineups.away,
                 sourceType: 'this-match',
-                label: 'Official match lineup',
+                label: 'Lineup from this match',
               });
               return;
             }

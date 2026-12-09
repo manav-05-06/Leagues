@@ -16,6 +16,11 @@ export default function Modal({
   const modalRef = useRef(null);
   const closeBtnRef = useRef(null);
   const prevFocusedElement = useRef(null);
+  // Latest onClose without re-running the effect below: callers often pass a
+  // new function each render, and re-running it would yank focus back to the
+  // close button (e.g. on every live-score poll).
+  const onCloseRef = useRef(onClose);
+  useEffect(() => { onCloseRef.current = onClose; });
 
   useEffect(() => {
     if (!isOpen) return;
@@ -39,7 +44,7 @@ export default function Modal({
       if (e.key === 'Escape') {
         e.preventDefault();
         e.stopPropagation();
-        onClose?.();
+        onCloseRef.current?.();
         return;
       }
 
@@ -76,7 +81,7 @@ export default function Modal({
         prevFocusedElement.current.focus();
       }
     };
-  }, [isOpen, onClose]);
+  }, [isOpen]);
 
   if (!isOpen) return null;
 

@@ -16,6 +16,9 @@
     },
     "api/push/tick.js": {
       "maxDuration": 30
+    },
+    "api/push/test.js": {
+      "maxDuration": 20
     }
   },
   "rewrites": [
@@ -82,6 +85,10 @@
     {
       "source": "/about",
       "destination": "/api/seo/page?kind=static&page=about"
+    },
+    {
+      "source": "/privacy",
+      "destination": "/api/seo/page?kind=static&page=privacy"
     },
     {
       "source": "/live",

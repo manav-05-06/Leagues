@@ -40,6 +40,9 @@ export default function SiteFooter() {
               <Link to={paths.replay()} style={{ color: '#f8fafc', textDecoration: 'none' }}>
                 2D Replay
               </Link>
+              <Link to={paths.privacy()} style={{ color: '#f8fafc', textDecoration: 'none' }}>
+                Privacy
+              </Link>
             </div>
           </div>
 
@@ -107,8 +110,13 @@ export default function SiteFooter() {
         {/* Bottom Credits & Copyright */}
         <div style={{ borderTop: '1px solid rgba(255, 255, 255, 0.05)', paddingTop: '20px', display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: '12px', alignItems: 'center', fontSize: '12px' }}>
           <span>© {new Date().getFullYear()} Matchday Arena. Open analytics & football data platform.</span>
-          <span>Match scores and schedule data courtesy of ESPN. Analytics powered by Matchday Arena ML engine.</span>
+          <span>Scores, fixtures and tables: ESPN. Expected goals and predictions: our own models.</span>
         </div>
+        <p className="site-footer-legal" style={{ marginTop: '14px', fontSize: '11px', lineHeight: 1.6, color: 'rgba(148, 163, 184, 0.8)' }}>
+          Matchday Arena is an independent fan site. It is not affiliated with, endorsed by or sponsored by ESPN or any league,
+          competition or club. Team and competition names, crests and logos belong to their owners and are shown only to identify them.
+          Player photos come from Wikipedia and Wikimedia Commons under their own licences; each player card credits its photo.
+        </p>
       </div>
     </footer>
   );

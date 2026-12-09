@@ -135,6 +135,38 @@ export function pickWikiPhoto(pages, name, year) {
   return '';
 }
 
+/**
+ * The file name behind a Wikimedia image URL, e.g.
+ * .../commons/thumb/a/ab/Mo_Salah.jpg/400px-Mo_Salah.jpg -> "Mo_Salah.jpg"
+ * (served from upload.wikimedia.org or thumb.wikimedia.org).
+ * @returns {string} '' when the URL is not a Wikimedia upload
+ */
+export function wikiFileName(url) {
+  const m = String(url || '').match(/^https:\/\/(?:upload|thumb)\.wikimedia\.org\/wikipedia\/[^/]+\/(?:thumb\/)?[0-9a-f]\/[0-9a-f]{2}\/([^/?#]+)/);
+  if (!m) return '';
+  try { return decodeURIComponent(m[1]); } catch { return m[1]; }
+}
+
+const stripHtml = (html) => String(html || '').replace(/<[^>]*>/g, '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/\s+/g, ' ').trim();
+
+/**
+ * Author and licence of a Wikimedia image, from an imageinfo/extmetadata
+ * API answer (see fetchPhotoCredit).
+ * @returns {{ author: string, license: string, licenseUrl: string, fileUrl: string } | null}
+ */
+export function parseWikiCredit(data) {
+  const info = data?.query?.pages?.[0]?.imageinfo?.[0];
+  if (!info) return null;
+  const meta = info.extmetadata || {};
+  const author = stripHtml(meta.Artist?.value) || stripHtml(meta.Credit?.value);
+  return {
+    author: author.length > 80 ? `${author.slice(0, 77)}…` : author,
+    license: stripHtml(meta.LicenseShortName?.value),
+    licenseUrl: String(meta.LicenseUrl?.value || ''),
+    fileUrl: String(info.descriptionurl || ''),
+  };
+}
+
 export function initials(name = '') {
   return String(name).split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
 }

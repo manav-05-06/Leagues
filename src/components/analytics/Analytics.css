@@ -740,3 +740,6 @@
   .analytics-section.is-players { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
   .analytics-section > .analytics-state-box { grid-column: 1 / -1; }
 }
+
+.analytics-footer-credits a { display: inline-flex; align-items: center; gap: 6px; }
+.analytics-credit-logo { display: block; height: 16px; width: auto; }

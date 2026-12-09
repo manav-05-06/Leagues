@@ -96,3 +96,57 @@ test('subId: stable and does not reveal the endpoint', () => {
   assert.equal(subId(e), subId(e));
   assert.ok(!subId(e).includes('fcm'));
 });
+
+test('api/push/test: only subscribed devices, sends the test payload, rate-limited, drops expired ones', async () => {
+  const { generateVAPIDKeys } = await import('web-push');
+  const vapid = generateVAPIDKeys();
+  const saved = { ...process.env };
+  Object.assign(process.env, {
+    VAPID_PUBLIC_KEY: vapid.publicKey, VAPID_PRIVATE_KEY: vapid.privateKey,
+    UPSTASH_REDIS_REST_URL: 'https://redis.test', UPSTASH_REDIS_REST_TOKEN: 't',
+  });
+  const db = new Map();
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (url, opts) => {
+    if (!String(url).startsWith('https://redis.test')) return realFetch(url, opts);
+    const [cmd, key, ...args] = JSON.parse(opts.body);
+    let result = null;
+    if (cmd === 'HSET') { const h = db.get(key) || new Map(); h.set(args[0], args[1]); db.set(key, h); result = 1; }
+    if (cmd === 'HGET') result = db.get(key)?.get(args[0]) ?? null;
+    if (cmd === 'HDEL') { db.get(key)?.delete(args[0]); result = 1; }
+    if (cmd === 'SET') { if (args.includes('NX') && db.has(key)) result = null; else { db.set(key, args[0]); result = 'OK'; } }
+    return new Response(JSON.stringify({ result }), { status: 200 });
+  };
+  try {
+    const { default: handler, pushDeps, TEST_PAYLOAD } = await import('../../api/push/test.js');
+    const sent = [];
+    pushDeps.sleep = async () => {};
+    pushDeps.send = async (sub, payload) => {
+      if (sub.endpoint.endsWith('/gone')) throw Object.assign(new Error('gone'), { statusCode: 410 });
+      sent.push({ endpoint: sub.endpoint, payload: JSON.parse(payload) });
+    };
+    const call = async (body) => {
+      const r = { code: 0, body: null, setHeader() {} };
+      r.status = (c) => { r.code = c; return r; };
+      r.json = (b) => { r.body = b; return r; };
+      await handler({ method: 'POST', headers: {}, body }, r);
+      return r;
+    };
+    const keys = { p256dh: 'test_p256dh_key', auth: 'test_auth_key' };
+    const phone = 'https://push.test/phone';
+    assert.equal((await call({ endpoint: phone })).code, 404, 'not subscribed yet');
+    db.set('push:subs', new Map([[subId(phone), JSON.stringify({ subscription: { endpoint: phone, keys } })]]));
+    assert.equal((await call({ endpoint: phone, delaySeconds: 10 })).code, 200);
+    assert.deepEqual(sent, [{ endpoint: phone, payload: TEST_PAYLOAD }]);
+    assert.equal(TEST_PAYLOAD.test, true);
+    assert.equal((await call({ endpoint: phone })).code, 429, 'second test within 20 s');
+    const gone = 'https://push.test/gone';
+    db.get('push:subs').set(subId(gone), JSON.stringify({ subscription: { endpoint: gone, keys } }));
+    assert.equal((await call({ endpoint: gone })).code, 410);
+    assert.equal(db.get('push:subs').has(subId(gone)), false, 'expired device removed');
+    assert.equal((await call({ endpoint: 'http://x' })).code, 400);
+  } finally {
+    globalThis.fetch = realFetch;
+    process.env = saved;
+  }
+});
