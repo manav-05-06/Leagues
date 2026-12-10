@@ -47,6 +47,7 @@ test('api/scores/day: one ESPN fetch shared, cached by what is on', async (t) =>
   assert.equal(first.statusCode, 200);
   assert.equal(first.body.matches.length, 1);
   assert.equal(first.headers['cache-control'], 'public, max-age=0, s-maxage=30, stale-while-revalidate=30');
+  assert.equal(first.headers['x-matchday-cache'], 'day');
   await call('20261210');
   assert.equal(calls, 1, 'second request within 30 s is answered from memory');
   clock = new Date(NOW.getTime() + 31 * 1000);
@@ -91,10 +92,12 @@ async function inBrowser(t, fetchImpl, fn) {
   await fn();
   return urls;
 }
-const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+const json = (body, status = 200, headers = {}) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', ...headers } });
+// An answer from the site's cache functions (they mark every one).
+const cached = (body, status = 200) => json(body, status, { 'x-matchday-cache': 'yes' });
 
 test('fetchDayMatches (browser): one request to the shared cache', async (t) => {
-  const urls = await inBrowser(t, () => json({ matches: [{ id: '9' }], failedLeagues: [] }), async () => {
+  const urls = await inBrowser(t, () => cached({ matches: [{ id: '9' }], failedLeagues: [] }), async () => {
     const day = await fetchDayMatches('20261210');
     assert.deepEqual(day, { matches: [{ id: '9' }], failedLeagues: [] });
   });
@@ -102,7 +105,7 @@ test('fetchDayMatches (browser): one request to the shared cache', async (t) => 
 });
 
 test('fetchDayMatches (browser): ESPN refusing via the cache is an error, not 25 direct requests', async (t) => {
-  const urls = await inBrowser(t, () => json({ error: 'refusing', blocked: true }, 503), async () => {
+  const urls = await inBrowser(t, () => cached({ error: 'refusing', blocked: true }, 503), async () => {
     await assert.rejects(fetchDayMatches('20261210'), (err) => err.blocked === true && err.message === 'refusing');
   });
   assert.equal(urls.length, 1);
