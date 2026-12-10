@@ -97,6 +97,23 @@ export default defineConfig(({ mode }) => {
       // The app falls back to window.location.origin when this is empty.
       'import.meta.env.VITE_SITE_URL': JSON.stringify(env.VITE_SITE_URL || env.SITE_URL || (env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${env.VERCEL_PROJECT_PRODUCTION_URL}` : '')),
     },
+    build: {
+      rolldownOptions: {
+        output: {
+          codeSplitting: {
+            groups: [
+              {
+                // React, the router and React Query: most of the first download,
+                // and they rarely change. In their own file, returning visitors
+                // keep it cached across deploys and only fetch the app's code again.
+                name: 'framework',
+                test: /[\\/]node_modules[\\/](react|react-dom|scheduler|react-router|@tanstack[\\/](query-core|react-query))[\\/]/,
+              },
+            ],
+          },
+        },
+      },
+    },
     server: {
       proxy: {
         // The ESPN cache: the live site's (see DEV_ESPN_CACHE above). Listed

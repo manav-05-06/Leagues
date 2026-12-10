@@ -24,7 +24,7 @@ export default function LeagueChips({ onMoreClick }) {
 
   return (
     <div className="league-chips-container" role="region" aria-label="Competition filter">
-      <div className="league-chips" role="tablist">
+      <div className="league-chips">
         {chips.map((chip) => {
           const isAll = chip.id === 'all';
           const isActive = isAll

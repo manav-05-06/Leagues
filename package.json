@@ -8,7 +8,7 @@
     "build": "vite build",
     "lint": "eslint .",
     "test": "npm run test:unit && npm run test:components",
-    "test:unit": "node --test src/seo/*.test.js src/ui/*.test.js src/espn/*.test.js src/components/*/*.test.js",
+    "test:unit": "node --test api/*.test.js src/seo/*.test.js src/ui/*.test.js src/espn/*.test.js src/components/*/*.test.js",
     "test:components": "vitest run",
     "preview": "vite preview"
   },
