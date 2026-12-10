@@ -15,6 +15,9 @@ let memoBytes = 0;
 // While ESPN refuses or fails, answer from memory for this long before trying again.
 const FAIL_HOLD_MS = 30 * 1000;
 
+// On every answer from this function: the app only trusts JSON that has it.
+export const CACHE_MARK = 'X-Matchday-Cache';
+
 export const espnDeps = { fetch: (...a) => globalThis.fetch(...a), now: () => Date.now() };
 
 export function clearEspnMemo() {
@@ -38,6 +41,7 @@ function send(req, res, entry) {
   res.setHeader('Cache-Control', entry.cacheControl);
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   res.setHeader('Vary', 'Accept-Encoding');
+  res.setHeader(CACHE_MARK, 'espn');
   if (entry.stale) res.setHeader('X-Espn-Cache', 'stale');
   const gzipOk = /\bgzip\b/.test(String(req.headers?.['accept-encoding'] || ''));
   res.statusCode = entry.status;
@@ -52,6 +56,7 @@ export default async function handler(req, res) {
   const url = allowedEspnUrl(req.query?.url);
   if (!url) {
     res.setHeader('Cache-Control', 'public, max-age=3600, s-maxage=3600');
+    res.setHeader(CACHE_MARK, 'espn');
     return res.status(400).json({ error: 'Only ESPN soccer API addresses can be fetched here.' });
   }
 
