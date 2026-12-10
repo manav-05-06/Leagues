@@ -1,6 +1,9 @@
 import { useState, useMemo } from 'react';
 import { ChevronDown } from 'lucide-react';
 import MatchRow from './MatchRow.jsx';
+import { useRowShift } from '../../hooks/useRowShift.js';
+import { useStandings } from '../../hooks/useMatches.js';
+import { liveMovements } from '../../ui/leagueTable.js';
 import { isGroupCollapsed, toggleGroupCollapsed } from '../../ui/collapsedGroups.js';
 import { scarfColor } from '../../ui/leagueColors.js';
 
@@ -18,7 +21,20 @@ export default function MatchGroup({ group, onMatchClick, bigReasons }) {
     setCollapsedState(updated.includes(group.id));
   };
 
-  const matches = group.matches || [];
+  const matches = useMemo(() => group.matches || [], [group.matches]);
+  // Live table movement (▲/▼) for teams playing now: this group's league
+  // table (shared cache with the Tables page), when it has one.
+  const liveMatch = matches.find((m) => m.status === 'live' && m.leagueSlug && m.seasonYear);
+  const { data: standings } = useStandings(liveMatch?.leagueSlug, liveMatch ? String(liveMatch.seasonYear) : undefined, {
+    enabled: Boolean(liveMatch),
+    retry: 1,
+  });
+  const moves = useMemo(
+    () => (liveMatch ? liveMovements(standings?.groups, matches, { slug: liveMatch.leagueSlug, season: liveMatch.seasonYear }) : null),
+    [liveMatch, standings, matches]
+  );
+  // Kick-offs and full times reorder the list: rows slide instead of jumping.
+  const rowRef = useRowShift(collapsedState ? [] : matches.map((m) => String(m.id)));
 
   return (
     <section className="match-group-section" aria-labelledby={`group-title-${group.id}`}>
@@ -65,9 +81,11 @@ export default function MatchGroup({ group, onMatchClick, bigReasons }) {
           {matches.map((match) => (
             <MatchRow
               key={match.id}
+              rowRef={rowRef(String(match.id))}
               match={match}
               onMatchClick={onMatchClick}
               bigReason={bigReasons?.get(match.id)}
+              moves={moves}
             />
           ))}
         </ul>

@@ -381,3 +381,46 @@ button.ls-row:focus-visible, a.ls-row:focus-visible { outline: 2px solid var(--a
 }
 .ls-chip.is-W { background: var(--accent); color: var(--accent-ink); }
 .ls-chip.is-L { background: transparent; color: var(--live); box-shadow: inset 0 0 0 1px var(--live); }
+
+/* ---------- Live table ("as it stands") ---------- */
+.lt-live-badge {
+  display: inline-flex; align-items: center; gap: 6px; margin-left: 10px;
+  padding: 2px 8px; border-radius: var(--radius-m);
+  background: rgba(255, 69, 69, 0.12); color: var(--text);
+  font-size: 0.8rem; font-weight: 700; letter-spacing: 0.02em; vertical-align: middle;
+}
+.lt-live-dot {
+  width: 7px; height: 7px; border-radius: 50%; background: var(--live); flex: none;
+  animation: lt-pulse 1.6s ease-in-out infinite;
+}
+@keyframes lt-pulse { 50% { opacity: 0.35; } }
+
+.lt-table tbody tr.is-live { background: rgba(255, 255, 255, 0.03); }
+.lt-table tbody tr { position: relative; }
+
+.lt-pos .table-move { margin-left: 4px; }
+
+.lt-club-cell { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.lt-club-cell .lt-team { min-width: 0; }
+.lt-live-chip {
+  display: inline-flex; align-items: center; gap: 6px; flex: none;
+  padding: 3px 8px; border-radius: var(--radius-m);
+  border: 1px solid var(--line); background: var(--surface-2);
+  color: var(--text-2); font-size: 0.78rem; font-weight: 700; text-decoration: none; white-space: nowrap;
+}
+.lt-live-chip:hover { border-color: var(--text-3); }
+.lt-live-chip.is-win { border-color: var(--accent); color: var(--text); }
+.lt-live-chip.is-loss { color: var(--text-3); }
+.lt-live-chip.is-done .lt-live-min { color: var(--text-3); }
+.lt-live-min { color: var(--live); font-weight: 700; }
+.lt-live-opp { font-weight: 600; }
+
+/* Narrow screens: keep the chip, drop the opponent to save room. */
+@media (max-width: 560px) {
+  .lt-live-opp { display: none; }
+  .lt-live-badge { margin-left: 0; margin-top: 4px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lt-live-dot { animation: none; }
+}

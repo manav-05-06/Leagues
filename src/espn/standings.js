@@ -3,12 +3,12 @@
 
 import { darkCrest } from '../ui/crest.js';
 import { parseCoreLeaders, parseSiteLeaders, withRanks } from '../ui/leagueStats.js';
-import { httpsUrl, mapLimit } from './http.js';
+import { httpsUrl, mapLimit, espnFetch } from './http.js';
 
 export async function fetchLeagueStandings(leagueSlug = 'eng.1', season) {
   const slug = (leagueSlug && leagueSlug !== 'all') ? leagueSlug : 'eng.1';
   const url = `https://site.api.espn.com/apis/v2/sports/soccer/${slug}/standings?season=${season}`;
-  const res = await fetch(url);
+  const res = await espnFetch(url);
   if (!res.ok) {
     throw new Error(`ESPN Standings returned ${res.status}`);
   }
@@ -67,7 +67,7 @@ export async function fetchLeagueStandings(leagueSlug = 'eng.1', season) {
  */
 export async function fetchLeagueLeaders(leagueSlug, season) {
   const slug = (leagueSlug && leagueSlug !== 'all') ? leagueSlug : 'eng.1';
-  const res = await fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/${slug}/statistics?season=${season}`);
+  const res = await espnFetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/${slug}/statistics?season=${season}`);
   if (!res.ok) throw new Error(`ESPN statistics returned ${res.status}`);
   return parseSiteLeaders(await res.json());
 }
@@ -77,7 +77,7 @@ const coreRefCache = new Map();
 function fetchCoreRef(ref) {
   const url = String(ref).replace(/^http:/, 'https:');
   if (!coreRefCache.has(url)) {
-    const p = fetch(url).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    const p = espnFetch(url).then((r) => (r.ok ? r.json() : null)).catch(() => null);
     coreRefCache.set(url, p);
     p.then((v) => { if (!v) coreRefCache.delete(url); }); // let a failed one be retried
   }
@@ -92,7 +92,7 @@ function fetchCoreRef(ref) {
  */
 export async function fetchLeagueExtraLeaders(leagueSlug, season, top = 5) {
   const slug = (leagueSlug && leagueSlug !== 'all') ? leagueSlug : 'eng.1';
-  const res = await fetch(`https://sports.core.api.espn.com/v2/sports/soccer/leagues/${slug}/seasons/${season}/types/1/leaders?lang=en&region=us`);
+  const res = await espnFetch(`https://sports.core.api.espn.com/v2/sports/soccer/leagues/${slug}/seasons/${season}/types/1/leaders?lang=en&region=us`);
   if (!res.ok) throw new Error(`ESPN leaders returned ${res.status}`);
   const cats = parseCoreLeaders(await res.json(), top);
 
@@ -143,9 +143,9 @@ async function loadLeagueTeams(slug) {
   const listUrl = `https://sports.core.api.espn.com/v2/sports/soccer/leagues/${slug}/teams?limit=300`;
   const year = new Date().getFullYear();
   const [res, ...boards] = await Promise.all([
-    fetch(listUrl),
+    espnFetch(listUrl),
     ...[year, year - 1].map((y) =>
-      fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/${slug}/scoreboard?dates=${y}&limit=1000`)
+      espnFetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/${slug}/scoreboard?dates=${y}&limit=1000`)
         .then((r) => (r.ok ? r.json() : null))
         .catch(() => null)),
   ]);
@@ -165,7 +165,7 @@ async function loadLeagueTeams(slug) {
   // 3. Any team the scoreboards missed: fetch it on its own.
   const missing = refs.filter((r) => !known.has(idOf(r)));
   const extra = await mapLimit(missing, 12, async (url) => {
-    const r = await fetch(url);
+    const r = await espnFetch(url);
     return r.ok ? r.json() : null;
   });
   extra.forEach((t) => { if (t?.id) known.set(String(t.id), t); });

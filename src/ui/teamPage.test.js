@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { teamMatch, teamSchedule, squadByPosition } from './teamPage.js';
+import { teamMatch, teamSchedule, squadByPosition, withDayScores } from './teamPage.js';
 
 const team = (id, name, homeAway, score, winner) => ({
   id, homeAway, winner, score: score == null ? undefined : { displayValue: String(score) },
@@ -86,4 +86,25 @@ test('formSummary and kickoffText', async () => {
   assert.match(kickoffText(new Date(2026, 11, 7, 14, 30), now).when, /^Today /);
   assert.match(kickoffText(new Date(2026, 11, 8, 15, 0), now).when, /^Tomorrow /);
   assert.equal(kickoffText(new Date(2026, 11, 10, 15, 0), now).countdown, 'in 3 days');
+});
+
+test('withDayScores: the day scoreboard brings a live or just-finished game up to date', () => {
+  const g = (id, state, date, extra = {}) => ({ id, state, date, home: true, gf: null, ga: null, outcome: null, detail: '', ...extra });
+  const schedule = {
+    live: null,
+    upcoming: [g('a', 'pre', '2026-12-09T22:00:00Z'), g('b', 'pre', '2026-12-13T15:00:00Z')],
+    results: [g('old', 'post', '2026-12-06T15:00:00Z', { gf: 1, ga: 0, outcome: 'W' })],
+  };
+  // Kicked off before midnight, still on: shows live with the score and minute.
+  const live = withDayScores(schedule, [{ id: 'a', status: 'live', statusDetail: "61'", score: { home: '0', away: '2' } }]);
+  assert.equal(live.live.id, 'a');
+  assert.deepEqual([live.live.gf, live.live.ga, live.live.detail], [0, 2, "61'"]);
+  assert.deepEqual(live.upcoming.map((m) => m.id), ['b']);
+  // Then full time: moves to the front of the results.
+  const done = withDayScores(schedule, [{ id: 'a', status: 'finished', statusDetail: 'FT', score: { home: '0', away: '2' } }]);
+  assert.equal(done.live, null);
+  assert.deepEqual(done.results.map((m) => [m.id, m.outcome]), [['a', 'L'], ['old', 'W']]);
+  assert.deepEqual(withDayScores(schedule, [{ id: 'a', status: 'finished', score: { home: '1', away: '1' } }], { results: 1 }).results.map((m) => m.id), ['a']);
+  // Nothing on the day list for this team: unchanged.
+  assert.equal(withDayScores(schedule, [{ id: 'zzz', status: 'live' }]), schedule);
 });

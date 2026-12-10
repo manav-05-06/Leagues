@@ -4,6 +4,7 @@
 import { ALL_LEAGUES, SUPPORTED_LEAGUES } from '../constants/leagues.js';
 import { darkCrest } from '../ui/crest.js';
 import { formatKickoff, getTodayDateKey, normalizeDateKey } from './dates.js';
+import { espnFetch } from './http.js';
 
 export function mapEvent(event, defaultLeagueInfo = {}) {
   if (!event) return null;
@@ -133,7 +134,42 @@ export function mapSummaryHeader(header) {
   });
 }
 
+/**
+ * One day's matches across every covered competition.
+ * In the browser this asks the site's shared cache (/api/scores/day, on
+ * Vercel), one request that every visitor shares, instead of 25 ESPN
+ * scoreboards each: that volume gets a visitor's network blocked by ESPN.
+ * Where the cache isn't there (the Vite dev server, a static preview) it asks
+ * ESPN directly. On the server it always asks ESPN.
+ */
 export async function fetchDayMatches(dateKey) {
+  const key = normalizeDateKey(dateKey);
+  if (typeof window === 'undefined') return fetchDayMatchesFromEspn(key);
+
+  let res;
+  try {
+    res = await fetch(`/api/scores/day?date=${key}`);
+  } catch {
+    return fetchDayMatchesFromEspn(key);
+  }
+  const isJson = (res.headers.get('content-type') || '').includes('application/json');
+  if (!isJson) return fetchDayMatchesFromEspn(key); // no cache here: dev server, preview
+  const body = await res.json().catch(() => null);
+  if (res.ok && Array.isArray(body?.matches)) {
+    return { matches: body.matches, failedLeagues: body.failedLeagues || [] };
+  }
+  if (res.status === 503 && body?.error) {
+    // The cache reached ESPN and ESPN failed: don't go round it from here
+    // (that is the traffic that gets networks blocked).
+    const err = new Error(body.error);
+    err.blocked = Boolean(body.blocked);
+    throw err;
+  }
+  return fetchDayMatchesFromEspn(key);
+}
+
+/** One day's matches straight from ESPN: one scoreboard request per competition. */
+export async function fetchDayMatchesFromEspn(dateKey) {
   const key = normalizeDateKey(dateKey);
   const leagues = SUPPORTED_LEAGUES;
 
@@ -142,7 +178,9 @@ export async function fetchDayMatches(dateKey) {
       const url = `https://site.api.espn.com/apis/site/v2/sports/soccer/${league.id}/scoreboard?dates=${key}`;
       const res = await fetch(url);
       if (!res.ok) {
-        throw new Error(`ESPN API returned ${res.status} for ${league.id}`);
+        const err = new Error(`ESPN API returned ${res.status} for ${league.id}`);
+        err.status = res.status;
+        throw err;
       }
       const data = await res.json();
       return { league, data };
@@ -178,12 +216,20 @@ export async function fetchDayMatches(dateKey) {
         id: league.id,
         name: league.name,
         error: result.reason?.message || 'Failed to load',
+        status: result.reason?.status,
       });
     }
   });
 
   if (failedLeagues.length === leagues.length) {
-    throw new Error('All leagues failed to load matches.');
+    // ESPN refusing us (403/429: too many requests from this network) is not
+    // fixed by asking again at once: say so, and don't retry straight away.
+    const blocked = failedLeagues.some((f) => f.status === 403 || f.status === 429);
+    const err = new Error(blocked
+      ? 'The scores provider (ESPN) is refusing requests from your network for now. This usually clears in a few minutes.'
+      : 'Couldn\u2019t reach the scores provider. Check your connection and try again.');
+    err.blocked = blocked;
+    throw err;
   }
 
   return { matches, failedLeagues };
@@ -203,7 +249,7 @@ export async function fetchLeagueSeason(slug, season) {
 
   const results = await Promise.allSettled(
     endpoints.map(async (url) => {
-      const res = await fetch(url);
+      const res = await espnFetch(url);
       if (!res.ok) throw new Error(`ESPN API returned ${res.status}`);
       return res.json();
     })
@@ -272,7 +318,7 @@ export async function fetchMatchSummary(matchId) {
   if (!matchId) return null;
   // soccer/all/summary works without knowing the league slug
   const url = `https://site.api.espn.com/apis/site/v2/sports/soccer/all/summary?event=${matchId}`;
-  const res = await fetch(url);
+  const res = await espnFetch(url);
   if (!res.ok) {
     throw new Error(`ESPN API returned ${res.status}`);
   }
@@ -282,7 +328,7 @@ export async function fetchMatchSummary(matchId) {
 export async function fetchMatchLineups(eventId) {
   if (!eventId) return { home: null, away: null };
   const url = `https://site.api.espn.com/apis/site/v2/sports/soccer/all/summary?event=${eventId}`;
-  const res = await fetch(url);
+  const res = await espnFetch(url);
   if (!res.ok) return { home: null, away: null };
   const data = await res.json();
 

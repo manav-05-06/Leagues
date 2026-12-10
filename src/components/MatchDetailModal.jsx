@@ -143,7 +143,8 @@ export default function MatchDetailModal({ match, onClose, onPlayerClick }) {
         </div>
       );
     }
-    if (queryError) {
+    // Only when nothing has loaded: a failed refresh (while live) keeps what's on screen.
+    if (queryError && !summary) {
       return <p className="mc-empty">Couldn&apos;t load this match. Check your connection and try again.</p>;
     }
     if (activeTab === 'live') return <LiveMatchView summary={summary} kickoff={m.kickoff} />;

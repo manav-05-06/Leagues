@@ -128,9 +128,9 @@ export default function MatchesLayout({
     );
   }
 
-  if (isError) {
-    return (
-      <div className="content-layout">
+  // Loading failed: the card takes the list's place, but the league chips,
+  // date strip and filters stay so you can still move around.
+  const errorCard = isError ? (
         <div 
           className="error-state-card" 
           style={{ 
@@ -166,9 +166,7 @@ export default function MatchesLayout({
             Retry
           </button>
         </div>
-      </div>
-    );
-  }
+  ) : null;
 
   return (
     <div className="content-layout">
@@ -283,11 +281,12 @@ export default function MatchesLayout({
         onPointerCancel={handlePointerCancel}
       >
         <div className="matches-main-column">
-          {featuredMatch && (
+          {errorCard}
+          {!errorCard && featuredMatch && (
             <FeaturedMatch match={featuredMatch} onMatchClick={onMatchSelect} ctx={importanceCtx} />
           )}
-          <TopMatches matches={topDayMatches} ctx={importanceCtx} onMatchClick={onMatchSelect} />
-          {filteredMatches.length === 0 ? (
+          {!errorCard && <TopMatches matches={topDayMatches} ctx={importanceCtx} onMatchClick={onMatchSelect} />}
+          {errorCard ? null : filteredMatches.length === 0 ? (
             <EmptyDay
               mode={selectedLeague === 'all' ? 'day' : 'league'}
               statusFilter={statusFilter}

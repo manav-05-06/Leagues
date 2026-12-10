@@ -19,6 +19,12 @@
     },
     "api/push/test.js": {
       "maxDuration": 20
+    },
+    "api/scores/day.js": {
+      "maxDuration": 15
+    },
+    "api/espn.js": {
+      "maxDuration": 15
     }
   },
   "rewrites": [

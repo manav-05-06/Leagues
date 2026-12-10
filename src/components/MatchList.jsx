@@ -15,10 +15,13 @@ export default function MatchList({
   importanceCtx,
 }) {
   const [visibleCount, setVisibleCount] = useState(60);
-  // A new list starts from the top again (adjusted while rendering, not in an effect).
-  const [shownFor, setShownFor] = useState(matches);
-  if (shownFor !== matches) {
-    setShownFor(matches);
+  // A new list starts from the top again (adjusted while rendering, not in an
+  // effect). Same matches with fresher scores (polled while live) is not a new
+  // list, so "Show more" stays open.
+  const listKey = useMemo(() => (matches || []).map((m) => m.id).join(','), [matches]);
+  const [shownFor, setShownFor] = useState(listKey);
+  if (shownFor !== listKey) {
+    setShownFor(listKey);
     setVisibleCount(60);
   }
 
