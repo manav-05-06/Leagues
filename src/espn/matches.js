@@ -4,7 +4,7 @@
 import { ALL_LEAGUES, SUPPORTED_LEAGUES } from '../constants/leagues.js';
 import { darkCrest } from '../ui/crest.js';
 import { formatKickoff, getTodayDateKey, normalizeDateKey } from './dates.js';
-import { espnFetch } from './http.js';
+import { espnFetch, isCacheAnswer } from './http.js';
 
 export function mapEvent(event, defaultLeagueInfo = {}) {
   if (!event) return null;
@@ -152,8 +152,7 @@ export async function fetchDayMatches(dateKey) {
   } catch {
     return fetchDayMatchesFromEspn(key);
   }
-  const isJson = (res.headers.get('content-type') || '').includes('application/json');
-  if (!isJson) return fetchDayMatchesFromEspn(key); // no cache here: dev server, preview
+  if (!isCacheAnswer(res)) return fetchDayMatchesFromEspn(key); // no cache here (another server answered)
   const body = await res.json().catch(() => null);
   if (res.ok && Array.isArray(body?.matches)) {
     return { matches: body.matches, failedLeagues: body.failedLeagues || [] };
