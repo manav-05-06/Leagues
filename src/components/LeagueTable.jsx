@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { CalendarDays } from 'lucide-react';
 import { useAppStore } from '../store';
 import { useLiveStandings } from '../hooks/useLiveStandings.js';
+import ScoresDelayedNote from './matches/ScoresDelayedNote.jsx';
 import { useRowShift } from '../hooks/useRowShift.js';
 import TableMove from './TableMove.jsx';
 import { ALL_LEAGUES } from '../constants/leagues';
@@ -26,7 +27,7 @@ export default function LeagueTable({ view = 'table', onPlayerSelect }) {
   const slug = selectedLeague === 'all' ? 'eng.1' : selectedLeague;
 
   // The table as it stands: live scores added, rows moved (see useLiveStandings).
-  const { data, isLoading, error, refetch, isFetching, isLive } = useLiveStandings(slug, selectedSeason);
+  const { data, isLoading, error, refetch, isFetching, isLive, scoresBehind } = useLiveStandings(slug, selectedSeason);
   const league = ALL_LEAGUES.find((l) => l.id === slug);
   const groups = useMemo(() => (data?.groups || []).filter((g) => g.entries?.length), [data]);
   const zones = useMemo(() => tableZones(groups), [groups]);
@@ -76,6 +77,8 @@ export default function LeagueTable({ view = 'table', onPlayerSelect }) {
           </Link>
         </div>
       </header>
+
+      {view === 'table' && scoresBehind && <ScoresDelayedNote />}
 
       <nav className="lt-views" aria-label="Show">
         <Link className="lt-view" to={paths.table(slug)} aria-current={view === 'table' ? 'page' : undefined} replace>Table</Link>

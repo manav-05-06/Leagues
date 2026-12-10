@@ -11,6 +11,7 @@ vi.mock('../hooks/useMatches', () => ({
   useLeagueLeaders: vi.fn(),
   useLeagueExtraLeaders: vi.fn(),
   useLeagueSeason: vi.fn(),
+  useHeadToHeadResults: vi.fn(() => null),
 }));
 
 const team = (id, rank, pts, gf, ga, note = null) => ({
@@ -71,6 +72,16 @@ describe('LeagueTable live', () => {
     show();
     expect(clubsInOrder()[0]).toContain('Club B');
     expect(screen.queryByText(/Couldn.t load this table/)).not.toBeInTheDocument();
+  });
+
+  it('says when the live scores in it may be behind', () => {
+    useLiveWindowMatches.mockReturnValue({ data: { matches: [game(0, 2)] }, delayed: true });
+    show();
+    expect(screen.getByRole('status')).toHaveTextContent(/Scores may be a little behind/);
+    // Not while nothing is live (the official table isn't affected).
+    useLiveWindowMatches.mockReturnValue({ data: { matches: [] }, delayed: true });
+    show();
+    expect(screen.getAllByRole('status')).toHaveLength(1);
   });
 
   it('shows the error when the first load fails', () => {

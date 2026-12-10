@@ -5,6 +5,7 @@ import StatusFilter from "../components/matches/StatusFilter.jsx";
 import FeaturedMatch from "../components/matches/FeaturedMatch.jsx";
 import MyTeams from "../components/home/MyTeams.jsx";
 import EmptyDay from "../components/matches/EmptyDay.jsx";
+import ScoresDelayedNote from "../components/matches/ScoresDelayedNote.jsx";
 import { pickFeatured, topMatches } from "../ui/matchFormat.js";
 import TopMatches from "../components/matches/TopMatches.jsx";
 import LeagueChips from "../components/layout/LeagueChips.jsx";
@@ -27,6 +28,8 @@ export default function MatchesLayout({
   error,
   refetch,
   failedLeagues,
+  scoresBehind = false,
+  scoresAt = null,
   selectedLeague,
   selectedSeason,
   selectedDate,
@@ -170,6 +173,8 @@ export default function MatchesLayout({
 
   return (
     <div className="content-layout">
+      {scoresBehind && !isError && <ScoresDelayedNote updatedAt={scoresAt} />}
+
       {failedLeagues.length > 0 && (
         <div style={{
           padding: '0.75rem 1.2rem',

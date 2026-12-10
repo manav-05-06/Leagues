@@ -67,3 +67,50 @@ export function formatDateKeyDisplay(dateKey) {
   });
   return isToday ? `Today • ${formatted}` : formatted;
 }
+
+/* ---------- ESPN's days vs the visitor's days ---------- */
+
+// ESPN files a match under the US Eastern date of its kick-off (a 00:30 UTC
+// Sunday kick-off is in Saturday's feed), so a visitor's local day elsewhere
+// straddles two of ESPN's days.
+export const ESPN_DAY_ZONE = 'America/New_York';
+const espnDayFormat = new Intl.DateTimeFormat('en-CA', {
+  timeZone: ESPN_DAY_ZONE, year: 'numeric', month: '2-digit', day: '2-digit',
+});
+const HOUR = 60 * 60 * 1000;
+// Asked a little wider than the local day, in case a feed files a match a few
+// hours either side of US Eastern.
+const ESPN_DAY_MARGIN = 3 * HOUR;
+
+/** ESPN's day key (YYYYMMDD) for a moment in time. */
+export function espnDayKeyAt(time) {
+  const parts = espnDayFormat.formatToParts(new Date(time));
+  const get = (type) => parts.find((p) => p.type === type)?.value;
+  return `${get('year')}${get('month')}${get('day')}`;
+}
+
+/** Start and end (ms, end exclusive) of a local day. */
+export function localDayBounds(dateKey) {
+  const norm = normalizeDateKey(dateKey);
+  const y = parseInt(norm.slice(0, 4), 10);
+  const m = parseInt(norm.slice(4, 6), 10) - 1;
+  const d = parseInt(norm.slice(6, 8), 10);
+  return { start: new Date(y, m, d).getTime(), end: new Date(y, m, d + 1).getTime() };
+}
+
+/** ESPN's day keys that can hold matches kicking off on this local day, oldest first. */
+export function espnKeysForLocalDay(dateKey) {
+  const { start, end } = localDayBounds(dateKey);
+  const keys = new Set();
+  for (let t = start - ESPN_DAY_MARGIN; t < end + ESPN_DAY_MARGIN; t += HOUR) keys.add(espnDayKeyAt(t));
+  keys.add(espnDayKeyAt(end + ESPN_DAY_MARGIN - 1));
+  return [...keys].sort();
+}
+
+/** True when a kick-off time falls on this local day; null when the time is unknown. */
+export function kicksOffOnLocalDay(kickoff, dateKey) {
+  const t = kickoff ? Date.parse(kickoff) : NaN;
+  if (Number.isNaN(t)) return null;
+  const { start, end } = localDayBounds(dateKey);
+  return t >= start && t < end;
+}
