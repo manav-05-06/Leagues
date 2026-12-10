@@ -2,12 +2,13 @@
 // ESPN's public soccer API; src/api.js re-exports everything here.
 
 import { pickWikiPhoto, wikiFileName, parseWikiCredit } from '../ui/playerCard.js';
+import { espnFetch } from './http.js';
 
 export async function fetchPlayerProfile(playerId, leagueSlug = 'eng.1') {
   if (!playerId) return null;
   const slug = leagueSlug || 'eng.1';
   const url = `https://site.api.espn.com/apis/common/v3/sports/soccer/${slug}/athletes/${playerId}`;
-  const res = await fetch(url);
+  const res = await espnFetch(url);
   if (!res.ok) {
     throw new Error(`ESPN API returned ${res.status}`);
   }
@@ -19,7 +20,7 @@ export async function fetchPlayerSeasonStats(teamId, season, leagueSlug, playerI
   if (!teamId || !season || !leagueSlug || !playerId) return null;
   try {
     const url = `https://site.api.espn.com/apis/site/v2/sports/soccer/${leagueSlug}/teams/${teamId}/roster?season=${season}`;
-    const res = await fetch(url);
+    const res = await espnFetch(url);
     if (!res.ok) return null;
     const data = await res.json();
 
@@ -110,7 +111,7 @@ export async function fetchPhotoCredit(photoUrl) {
 export async function searchPlayers(query) {
   if (!query || query.trim() === '') return [];
   const url = `https://site.api.espn.com/apis/search/v2?query=${encodeURIComponent(query)}&limit=20`;
-  const res = await fetch(url);
+  const res = await espnFetch(url);
   if (!res.ok) {
     throw new Error(`ESPN Search API returned ${res.status}`);
   }

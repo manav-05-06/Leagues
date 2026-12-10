@@ -829,3 +829,60 @@ body {
   /* Inside a column, results stack in one list (as in .match-groups-wrapper). */
   .match-groups-masonry .match-group-list { display: block; }
 }
+
+/* ---------- Goal flash (home list) ----------
+   A goal while the row is on screen: the row glows, the score pops and the
+   scoring team's name lights up once, then everything settles. */
+.match-row .goal-glow {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgba(245, 217, 10, 0) 0%, rgba(245, 217, 10, 0.22) 50%, rgba(245, 217, 10, 0) 100%);
+  opacity: 0;
+  animation: goal-glow 2.4s ease-out 1;
+}
+@keyframes goal-glow {
+  0% { opacity: 0; }
+  12% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+.match-row-score .score-pop {
+  display: inline-block;
+  animation: score-pop 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) 1;
+}
+@keyframes score-pop {
+  0% { transform: scale(1); color: var(--text); }
+  25% { transform: scale(1.35); color: var(--accent); }
+  100% { transform: scale(1); }
+}
+
+.match-row-col.just-scored .team-name {
+  animation: scored-name 3s ease-out 1;
+}
+@keyframes scored-name {
+  0%, 60% { color: var(--accent); }
+  100% { color: inherit; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .match-row .goal-glow { animation-duration: 0.01s; }
+  .match-row-score .score-pop { animation: none; }
+  .match-row-col.just-scored .team-name { animation: none; }
+}
+
+/* ---------- Live table movement (▲2 / ▼1), table and match list ---------- */
+.table-move {
+  display: inline-block;
+  flex: none;
+  font-family: var(--font-text);
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1;
+  vertical-align: middle;
+  font-variant-numeric: tabular-nums;
+}
+.table-move.is-up { color: var(--accent); }
+.table-move.is-down { color: var(--text-3); }
+.match-row .table-move { position: relative; z-index: 1; pointer-events: none; }

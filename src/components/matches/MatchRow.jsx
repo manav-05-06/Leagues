@@ -1,16 +1,40 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Star } from 'lucide-react';
 import { paths } from '../../routes.js';
 import { statusCell, winnerSide, countdown } from '../../ui/matchFormat.js';
 import { useAppStore } from '../../store.js';
 import { visible } from '../../utils/teamColors.js';
+import TableMove from '../TableMove.jsx';
 
 // Kit colour for the row's edge bar; neutral grey when ESPN has no colour.
 const kitColor = (team) => (team?.color ? visible(team.color) : '#6e6e73');
 
-export default function MatchRow({ match, onMatchClick, bigReason }) {
+/** Which side's score went up between two "h – a" readings, or null. */
+function scorer(prev, next) {
+  const p = String(prev ?? '').split(' – ').map((n) => parseInt(n, 10));
+  const n = String(next ?? '').split(' – ').map((x) => parseInt(x, 10));
+  if (p.length !== 2 || n.length !== 2 || p.some(Number.isNaN) || n.some(Number.isNaN)) return null;
+  if (n[0] > p[0]) return 'home';
+  if (n[1] > p[1]) return 'away';
+  return null;
+}
+
+export default function MatchRow({ match, onMatchClick, bigReason, rowRef, moves }) {
   const favorites = useAppStore((s) => s.favorites);
   const toggleFavorite = useAppStore((s) => s.toggleFavorite);
+  const liveScore = match?.status === 'live'
+    ? `${match.homeTeam?.score ?? match.score?.home ?? ''} – ${match.awayTeam?.score ?? match.score?.away ?? ''}`
+    : null;
+  // A goal while the row is on screen: remember who scored (adjusted while
+  // rendering), so the score and that team flash once. Not on first sight.
+  const [seenScore, setSeenScore] = useState(liveScore);
+  const [goal, setGoal] = useState(null);
+  if (liveScore !== seenScore) {
+    setSeenScore(liveScore);
+    const side = liveScore ? scorer(seenScore, liveScore) : null;
+    if (side) setGoal({ side, score: liveScore });
+  }
 
   if (!match) return null;
 
@@ -40,8 +64,10 @@ export default function MatchRow({ match, onMatchClick, bigReason }) {
   };
 
   return (
-    <li className="match-row-item">
+    <li className="match-row-item" ref={rowRef}>
       <div className={`match-row ${match.status === 'live' ? 'is-live' : ''} ${bigReason ? 'is-big' : ''}`}>
+        {/* Keyed by the score: each goal restarts the flash (CSS, runs once). */}
+        {goal && <span key={goal.score} className="goal-glow" aria-hidden="true" />}
         <span className="kit-bar" style={{ '--kit': kitColor(home) }} aria-hidden="true" />
         {/* Full-row match link overlay */}
         <Link
@@ -66,7 +92,8 @@ export default function MatchRow({ match, onMatchClick, bigReason }) {
         </div>
 
         {/* Column 2: Home Team */}
-        <div className={`match-row-col match-row-home ${winner === 'home' ? 'is-winner' : ''}`}>
+        <div className={`match-row-col match-row-home ${winner === 'home' ? 'is-winner' : ''} ${goal?.side === 'home' ? 'just-scored' : ''}`}>
+          {home.id && moves?.get(String(home.id)) && <TableMove {...moves.get(String(home.id))} />}
           <span className="team-name home-name" title={home.name}>
             {home.shortName || home.name || 'Home'}
           </span>
@@ -98,11 +125,11 @@ export default function MatchRow({ match, onMatchClick, bigReason }) {
 
         {/* Column 3: Score */}
         <div className={`match-row-col match-row-score ${match.status === 'live' ? 'live' : ''} tabular-nums`}>
-          <span>{scoreText}</span>
+          <span key={goal?.score || 'score'} className={goal ? 'score-pop' : undefined}>{scoreText}</span>
         </div>
 
         {/* Column 4: Away Team */}
-        <div className={`match-row-col match-row-away ${winner === 'away' ? 'is-winner' : ''}`}>
+        <div className={`match-row-col match-row-away ${winner === 'away' ? 'is-winner' : ''} ${goal?.side === 'away' ? 'just-scored' : ''}`}>
           {away.id ? (
             <Link
               to={paths.team({ id: away.id, name: away.name })}
@@ -130,6 +157,7 @@ export default function MatchRow({ match, onMatchClick, bigReason }) {
           <span className="team-name away-name" title={away.name}>
             {away.shortName || away.name || 'Away'}
           </span>
+          {away.id && moves?.get(String(away.id)) && <TableMove {...moves.get(String(away.id))} />}
         </div>
 
         {/* Column 5: Save Star (the away kit bar follows) */}

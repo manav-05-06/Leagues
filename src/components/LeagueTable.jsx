@@ -2,7 +2,9 @@ import { useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { CalendarDays } from 'lucide-react';
 import { useAppStore } from '../store';
-import { useStandings } from '../hooks/useMatches';
+import { useLiveStandings } from '../hooks/useLiveStandings.js';
+import { useRowShift } from '../hooks/useRowShift.js';
+import TableMove from './TableMove.jsx';
 import { ALL_LEAGUES } from '../constants/leagues';
 import { paths } from '../routes.js';
 import { tableZones, zoneTone, signed, seasonLabel, gamesPlayed, seasonGlance } from '../ui/leagueTable.js';
@@ -23,7 +25,8 @@ export default function LeagueTable({ view = 'table', onPlayerSelect }) {
   const setSelectedSeason = useAppStore((s) => s.setSelectedSeason);
   const slug = selectedLeague === 'all' ? 'eng.1' : selectedLeague;
 
-  const { data, isLoading, error, refetch, isFetching } = useStandings(slug, selectedSeason);
+  // The table as it stands: live scores added, rows moved (see useLiveStandings).
+  const { data, isLoading, error, refetch, isFetching, isLive } = useLiveStandings(slug, selectedSeason);
   const league = ALL_LEAGUES.find((l) => l.id === slug);
   const groups = useMemo(() => (data?.groups || []).filter((g) => g.entries?.length), [data]);
   const zones = useMemo(() => tableZones(groups), [groups]);
@@ -44,6 +47,9 @@ export default function LeagueTable({ view = 'table', onPlayerSelect }) {
           <p className="lt-sub">
             {seasonLabel(selectedSeason)} {view === 'stats' ? 'stats' : 'table'}
             {view === 'table' && played > 0 && <> · {played} {played === 1 ? 'game' : 'games'} played</>}
+            {view === 'table' && isLive && (
+              <span className="lt-live-badge"><span className="lt-live-dot" aria-hidden="true" />Live · as it stands</span>
+            )}
           </p>
         </div>
         <div className="lt-controls">
@@ -87,7 +93,8 @@ export default function LeagueTable({ view = 'table', onPlayerSelect }) {
         </div>
       )}
 
-      {view === 'table' && !isLoading && error && (
+      {/* A failed refresh (polled while live) keeps the table; the error is only for a first load. */}
+      {view === 'table' && !isLoading && error && !data && (
         <div className="lt-empty">
           <p>Couldn&apos;t load this table. Check your connection and try again.</p>
           <button type="button" className="lt-btn" onClick={() => refetch()} disabled={isFetching}>
@@ -96,14 +103,14 @@ export default function LeagueTable({ view = 'table', onPlayerSelect }) {
         </div>
       )}
 
-      {view === 'table' && !isLoading && !error && groups.length === 0 && (
+      {view === 'table' && !isLoading && data && groups.length === 0 && (
         <div className="lt-empty">
           <p>No table for {name} in {seasonLabel(selectedSeason)}. Knockout cups don&apos;t have one.</p>
           <Link to={paths.league(slug)} className="lt-btn">See fixtures and results</Link>
         </div>
       )}
 
-      {view === 'table' && !isLoading && !error && groups.length > 0 && (
+      {view === 'table' && !isLoading && groups.length > 0 && (
         <div className={`lt-body ${glance.length ? 'has-aside' : ''}`}>
           <div className={isGroups ? 'lt-groups' : 'lt-main'}>
             {groups.map((g) => (
@@ -149,7 +156,27 @@ export default function LeagueTable({ view = 'table', onPlayerSelect }) {
   );
 }
 
+/** The team's game in play (or just finished): "2–0 v Spurs 61'", coloured by how it's going. */
+function LiveChip({ live }) {
+  const state = live.gf > live.ga ? 'is-win' : live.gf < live.ga ? 'is-loss' : 'is-draw';
+  const opp = live.opponent?.abbr || live.opponent?.shortName || live.opponent?.name || '';
+  const done = live.status !== 'live';
+  return (
+    <Link
+      to={paths.match({ id: live.matchId })}
+      className={`lt-live-chip ${state} ${done ? 'is-done' : ''}`}
+      aria-label={`${done ? 'Full time' : 'Live'}: ${live.gf}–${live.ga} ${live.home ? 'v' : 'at'} ${opp}${done ? '' : `, ${live.minute}`}`}
+    >
+      {!done && <span className="lt-live-dot" aria-hidden="true" />}
+      <span className="tabular-nums">{live.gf}–{live.ga}</span>
+      <span className="lt-live-opp">{live.home ? 'v' : '@'} {opp}</span>
+      <span className="lt-live-min">{done ? 'FT' : live.minute}</span>
+    </Link>
+  );
+}
+
 function Table({ entries, zones, compact }) {
+  const rowRef = useRowShift(entries.map((e) => String(e.team?.id ?? e.id ?? e.rank)));
   return (
     <div className="lt-scroll">
       <table className={`lt-table ${compact ? 'is-compact' : ''}`}>
@@ -171,19 +198,27 @@ function Table({ entries, zones, compact }) {
           {entries.map((e) => {
             const tone = zoneTone(e, zones);
             const gd = parseInt(e.stats.goalDiff, 10);
+            const key = String(e.team?.id ?? e.id ?? e.rank);
+            const cls = [tone ? `tone-${tone}` : '', e.live ? 'is-live' : ''].filter(Boolean).join(' ');
             return (
-              <tr key={e.id || e.rank} className={tone ? `tone-${tone}` : undefined} title={e.note?.description || undefined}>
-                <td className="lt-pos">{e.rank}</td>
+              <tr key={key} ref={rowRef(key)} className={cls || undefined} title={e.note?.description || undefined}>
+                <td className="lt-pos">
+                  {e.rank}
+                  <TableMove rank={e.rank} prevRank={e.prevRank} />
+                </td>
                 <th scope="row" className="lt-club">
-                  <Link to={paths.team({ id: e.team.id, name: e.team.name })} className="lt-team">
-                    {e.team.logo ? (
-                      <img src={e.team.logo} alt="" width="22" height="22" loading="lazy" />
-                    ) : (
-                      <span className="lt-team-blank" aria-hidden="true" />
-                    )}
-                    <span className="lt-team-name">{e.team.name}</span>
-                    <span className="lt-team-short" aria-hidden="true">{e.team.shortName || e.team.name}</span>
-                  </Link>
+                  <span className="lt-club-cell">
+                    <Link to={paths.team({ id: e.team.id, name: e.team.name })} className="lt-team">
+                      {e.team.logo ? (
+                        <img src={e.team.logo} alt="" width="22" height="22" loading="lazy" />
+                      ) : (
+                        <span className="lt-team-blank" aria-hidden="true" />
+                      )}
+                      <span className="lt-team-name">{e.team.name}</span>
+                      <span className="lt-team-short" aria-hidden="true">{e.team.shortName || e.team.name}</span>
+                    </Link>
+                    {e.live && <LiveChip live={e.live} />}
+                  </span>
                 </th>
                 <td>{e.stats.played}</td>
                 <td>{e.stats.wins}</td>

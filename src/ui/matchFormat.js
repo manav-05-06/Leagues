@@ -275,6 +275,74 @@ export function topMatches(matches = [], ctx = {}, { exclude = null, limit = 3 }
 }
 
 /** Matches for the /live page, split into its three sections. */
+/** Joins match lists, keeping the first copy of each match id. */
+export function mergeMatches(...lists) {
+  const seen = new Set();
+  const out = [];
+  for (const list of lists) {
+    for (const m of Array.isArray(list) ? list : []) {
+      const id = String(m?.id);
+      if (seen.has(id)) continue;
+      seen.add(id);
+      out.push(m);
+    }
+  }
+  return out;
+}
+
+/**
+ * Yesterday's matches that still belong on today's view just after midnight:
+ * the ones in play, and the ones that finished a moment ago (kicked off in
+ * the last four hours, as on the Live page) so a match doesn't vanish at full time.
+ */
+export function carriedOver(yesterday = [], now = new Date()) {
+  const nowMs = new Date(now).getTime();
+  const hour = 60 * 60 * 1000;
+  return (Array.isArray(yesterday) ? yesterday : []).filter((m) => {
+    if (m.status === 'live') return true;
+    if (m.status !== 'finished') return false;
+    const t = kickoffTime(m);
+    return t <= nowMs && nowMs - t <= 4 * hour;
+  });
+}
+
+/**
+ * A league season's matches (cached for minutes) with the fresher copy from
+ * the day scoreboards wherever both have the match, so live scores, minutes
+ * and full time stay current. Same order and ids as `season`.
+ */
+export function withFreshDayCopies(season = [], day = []) {
+  const byId = new Map((Array.isArray(day) ? day : []).map((m) => [String(m.id), m]));
+  if (!byId.size || !Array.isArray(season)) return season;
+  let changed = false;
+  const out = season.map((m) => {
+    const d = byId.get(String(m.id));
+    if (!d || d === m) return m;
+    changed = true;
+    return d;
+  });
+  return changed ? out : season;
+}
+
+/**
+ * Whether a league's table may be changing: one of its matches (this season)
+ * is in play, or finished a short while ago (kicked off in the last three
+ * hours) while the new points reach the standings.
+ */
+export function leagueTableMoving(matches = [], slug, season, now = new Date()) {
+  if (!slug) return false;
+  const nowMs = new Date(now).getTime();
+  const hour = 60 * 60 * 1000;
+  return (Array.isArray(matches) ? matches : []).some((m) => {
+    if (m.leagueSlug !== slug) return false;
+    if (season != null && m.seasonYear != null && String(m.seasonYear) !== String(season)) return false;
+    if (m.status === 'live') return true;
+    if (m.status !== 'finished') return false;
+    const t = kickoffTime(m);
+    return t <= nowMs && nowMs - t <= 3 * hour;
+  });
+}
+
 export function liveSections(matches = [], now = new Date()) {
   const nowMs = new Date(now).getTime();
   const hour = 60 * 60 * 1000;
