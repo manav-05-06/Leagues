@@ -1,10 +1,12 @@
 // Teams: squads, last lineup, team page data and schedule.
 // ESPN's public soccer API; src/api.js re-exports everything here.
 
+import { espnFetch } from './http.js';
+
 export async function fetchTeamSquad(slug, teamId) {
   if (!slug || !teamId) return [];
   const url = `https://site.api.espn.com/apis/site/v2/sports/soccer/${slug}/teams/${teamId}/roster`;
-  const res = await fetch(url);
+  const res = await espnFetch(url);
   if (!res.ok) {
     throw new Error(`ESPN API returned ${res.status}`);
   }
@@ -72,7 +74,7 @@ function squadStats(athlete) {
 export async function fetchTeamLastLineup(slug, teamId) {
   if (!slug || !teamId) return null;
   const schedUrl = `https://site.api.espn.com/apis/site/v2/sports/soccer/${slug}/teams/${teamId}/schedule`;
-  const schedRes = await fetch(schedUrl);
+  const schedRes = await espnFetch(schedUrl);
   if (!schedRes.ok) return null;
   const schedData = await schedRes.json();
 
@@ -110,7 +112,7 @@ export async function fetchTeamLastLineup(slug, teamId) {
 
   // Fetch summary to extract roster and formation
   const summaryUrl = `https://site.api.espn.com/apis/site/v2/sports/soccer/all/summary?event=${latestMatch.id}`;
-  const summaryRes = await fetch(summaryUrl);
+  const summaryRes = await espnFetch(summaryUrl);
   if (!summaryRes.ok) return null;
   const summaryData = await summaryRes.json();
 
@@ -180,7 +182,7 @@ export async function fetchTeamScheduleRaw(teamId) {
   if (!teamId) return null;
   const base = `https://site.api.espn.com/apis/site/v2/sports/soccer/all/teams/${teamId}/schedule`;
   const getJson = async (url) => {
-    const res = await fetch(url);
+    const res = await espnFetch(url);
     if (res.status === 404 || res.status === 400) return null; // no such team: "Team not found"
     if (!res.ok) throw new Error(`ESPN API returned ${res.status}`);
     return res.json();

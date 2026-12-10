@@ -101,3 +101,169 @@ export function seasonGlance(entries) {
   if (draws && statNum(draws, 'draws') > 0) out.push({ key: 'draws', label: 'Most draws', team: draws.team, value: `${statNum(draws, 'draws')} draws`, detail: '' });
   return out;
 }
+
+/* ---------- Live table ("as it stands") ---------- */
+
+const HOUR_MS = 60 * 60 * 1000;
+const int = (v) => {
+  const n = parseInt(v, 10);
+  return Number.isFinite(n) ? n : 0;
+};
+const sameId = (a, b) => a != null && b != null && String(a) === String(b);
+
+/** This league's (and season's) matches that can move the table: in play, or finished in the last 3 hours. */
+function tableMatches(matches, slug, season, nowMs) {
+  return (Array.isArray(matches) ? matches : []).filter((m) => {
+    if (!m || (slug != null && m.leagueSlug !== slug)) return false;
+    if (season != null && m.seasonYear != null && String(m.seasonYear) !== String(season)) return false;
+    if (m.status === 'live') return true;
+    if (m.status !== 'finished') return false;
+    const t = new Date(m.kickoff).getTime();
+    return Number.isFinite(t) && t <= nowMs && nowMs - t <= 3 * HOUR_MS;
+  });
+}
+
+function officialPlayed(groups, teamId) {
+  for (const g of groups || []) {
+    const e = (g.entries || []).find((x) => sameId(x.team?.id ?? x.id, teamId));
+    if (e) return int(e.stats?.played);
+  }
+  return null;
+}
+
+/**
+ * Games-played counts from the official table at the moment each match was
+ * first seen in play: { [matchId]: { [teamId]: played } }. Returns a new
+ * object only when a match was added (to keep, e.g., in sessionStorage).
+ * Later, a finished match whose teams still show those counts has not reached
+ * the official table yet, so the live table keeps counting it.
+ */
+export function recordLiveBaseline(baseline, groups, matches, { slug, season, now = new Date() } = {}) {
+  const base = baseline || {};
+  let next = base;
+  for (const m of tableMatches(matches, slug, season, new Date(now).getTime())) {
+    if (m.status !== 'live' || next[m.id]) continue;
+    const h = officialPlayed(groups, m.homeTeamId);
+    const a = officialPlayed(groups, m.awayTeamId);
+    if (h == null && a == null) continue;
+    if (next === base) next = { ...base };
+    next[m.id] = { [m.homeTeamId]: h, [m.awayTeamId]: a };
+  }
+  return next;
+}
+
+/**
+ * Drops baseline entries for matches no longer live or just finished, in any
+ * league (one baseline is shared by every table).
+ */
+export function pruneLiveBaseline(baseline, matches, { now = new Date() } = {}) {
+  if (!baseline) return {};
+  const keep = new Set(tableMatches(matches, null, null, new Date(now).getTime()).map((m) => String(m.id)));
+  const ids = Object.keys(baseline);
+  if (ids.every((id) => keep.has(id))) return baseline;
+  return Object.fromEntries(ids.filter((id) => keep.has(id)).map((id) => [id, baseline[id]]));
+}
+
+/**
+ * The table as it stands: the official standings plus the score of every
+ * match of this league in play (and of any that has just finished but is not
+ * in the official table yet), re-sorted by points, goal difference, goals
+ * scored, then the official order. Zone notes stay with the positions.
+ *
+ * Changed rows get `prevRank` (the official position) and
+ * `live: { matchId, status, minute, gf, ga, home, opponent }`.
+ * @returns {{ groups, live: boolean }} the same groups when nothing changes
+ */
+export function liveStandings(groups, matches, { slug, season, baseline = {}, now = new Date() } = {}) {
+  const list = groups || [];
+  const nowMs = new Date(now).getTime();
+  const counted = (m) => {
+    if (m.status === 'live') return true;
+    // Finished: only while the official table hasn't counted it yet.
+    const b = baseline[m.id];
+    if (!b) return false;
+    return [m.homeTeamId, m.awayTeamId].every((id) => {
+      const before = b[id];
+      const official = officialPlayed(list, id);
+      return before == null || official == null || official <= before;
+    });
+  };
+  const playing = tableMatches(matches, slug, season, nowMs).filter(counted);
+  if (!playing.length) return { groups: list, live: false };
+
+  // teamId -> what the match adds for that team.
+  const add = new Map();
+  for (const m of playing) {
+    const hs = int(m.score?.home);
+    const as = int(m.score?.away);
+    const base = { matchId: String(m.id), status: m.status, minute: m.statusDetail || '' };
+    add.set(String(m.homeTeamId), { ...base, gf: hs, ga: as, home: true, opponent: m.awayTeam || {} });
+    add.set(String(m.awayTeamId), { ...base, gf: as, ga: hs, home: false, opponent: m.homeTeam || {} });
+  }
+
+  let any = false;
+  const out = list.map((g) => {
+    const entries = g.entries || [];
+    if (!entries.some((e) => add.has(String(e.team?.id ?? e.id)))) return g;
+    any = true;
+    // Zone notes belong to the position, not the team.
+    const noteAt = new Map(entries.map((e) => [e.rank, e.note]));
+    const rows = entries.map((e) => {
+      const a = add.get(String(e.team?.id ?? e.id));
+      if (!a) return { ...e, prevRank: e.rank };
+      const win = a.gf > a.ga;
+      const draw = a.gf === a.ga;
+      const gf = int(e.stats.goalsFor) + a.gf;
+      const ga = int(e.stats.goalsAgainst) + a.ga;
+      return {
+        ...e,
+        prevRank: e.rank,
+        live: a,
+        stats: {
+          ...e.stats,
+          played: String(int(e.stats.played) + 1),
+          wins: String(int(e.stats.wins) + (win ? 1 : 0)),
+          draws: String(int(e.stats.draws) + (draw ? 1 : 0)),
+          losses: String(int(e.stats.losses) + (!win && !draw ? 1 : 0)),
+          goalsFor: String(gf),
+          goalsAgainst: String(ga),
+          goalDiff: String(gf - ga),
+          points: String(int(e.stats.points) + (win ? 3 : draw ? 1 : 0)),
+        },
+      };
+    });
+    rows.sort((x, y) =>
+      int(y.stats.points) - int(x.stats.points)
+      || int(y.stats.goalDiff) - int(x.stats.goalDiff)
+      || int(y.stats.goalsFor) - int(x.stats.goalsFor)
+      || x.prevRank - y.prevRank);
+    const ranks = [...entries.map((e) => e.rank)].sort((x, y) => x - y);
+    rows.forEach((r, i) => {
+      r.rank = ranks[i];
+      r.note = noteAt.get(r.rank) ?? null;
+    });
+    return { ...g, entries: rows };
+  });
+  return any ? { groups: out, live: true } : { groups: list, live: false };
+}
+
+/**
+ * For a match list: how the live scores move each playing team in its
+ * league table, against the official positions.
+ * @returns Map teamId -> { rank, prevRank } for teams in matches being played
+ *   (and only those that moved)
+ */
+export function liveMovements(groups, matches, { slug, season, now = new Date() } = {}) {
+  const out = new Map();
+  if (!groups?.length) return out;
+  const { groups: live, live: any } = liveStandings(groups, matches, { slug, season, now });
+  if (!any) return out;
+  for (const g of live) {
+    for (const e of g.entries || []) {
+      if (e.live?.status === 'live' && e.prevRank != null && e.prevRank !== e.rank) {
+        out.set(String(e.team?.id ?? e.id), { rank: e.rank, prevRank: e.prevRank });
+      }
+    }
+  }
+  return out;
+}

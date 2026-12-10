@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { pickFeatured, liveSections, groupByLeague, COVERED_LEAGUE_IDS } from './matchFormat.js';
+import { pickFeatured, liveSections, groupByLeague, COVERED_LEAGUE_IDS, carriedOver, mergeMatches, withFreshDayCopies, leagueTableMoving } from './matchFormat.js';
 import { teamTier, matchImportance, stageBonus, buildRankIndex, tableBonus } from './importance.js';
 
 const NOW = new Date('2026-11-29T14:00:00Z');
@@ -265,4 +265,43 @@ test('appUpdate: reload only right after resuming, never on the tactics board; c
   assert.equal(shouldCheck({ now: 1000, lastCheck: 0 }), true);
   assert.equal(shouldCheck({ now: 1000 + CHECK_EVERY_MS - 1, lastCheck: 1000 }), false);
   assert.equal(shouldCheck({ now: 1000 + CHECK_EVERY_MS, lastCheck: 1000 }), true);
+});
+
+test('carriedOver: yesterday’s live and just-finished matches carry into today after midnight', () => {
+  const list = [
+    mk('live', 'live', 'esp.1', at(13)),
+    mk('justDone', 'finished', 'uefa.champions', at(12)),
+    mk('longDone', 'finished', 'uefa.champions', at(8)),
+    mk('postponed', 'postponed', 'eng.1', at(13)),
+  ];
+  assert.deepEqual(carriedOver(list, NOW).map((m) => m.id), ['live', 'justDone']);
+  assert.deepEqual(carriedOver(undefined, NOW), []);
+});
+
+test('mergeMatches: keeps the first copy of each id, in order', () => {
+  const a = [mk('1', 'live', 'esp.1', at(13)), mk('2', 'upcoming', 'esp.1', at(15))];
+  const b = [{ ...mk('2', 'live', 'esp.1', at(15)) }, mk('3', 'finished', 'esp.1', at(9))];
+  const out = mergeMatches(a, b, null);
+  assert.deepEqual(out.map((m) => m.id), ['1', '2', '3']);
+  assert.equal(out[1].status, 'upcoming');
+});
+
+test('withFreshDayCopies: the day scoreboard’s copy wins, order and ids kept', () => {
+  const season = [mk('a', 'upcoming', 'esp.1', at(20)), mk('b', 'finished', 'esp.1', at(9)), mk('c', 'upcoming', 'esp.1', at(22))];
+  const day = [{ ...mk('a', 'live', 'esp.1', at(20)), statusDetail: "61'" }, mk('zzz', 'live', 'eng.1', at(20))];
+  const out = withFreshDayCopies(season, day);
+  assert.deepEqual(out.map((m) => [m.id, m.status]), [['a', 'live'], ['b', 'finished'], ['c', 'upcoming']]);
+  assert.equal(withFreshDayCopies(season, []), season);
+  assert.equal(withFreshDayCopies(season, [mk('zzz', 'live', 'eng.1', at(20))]), season);
+});
+
+test('leagueTableMoving: a live or just-finished match this season keeps the table refreshing', () => {
+  const g = (id, status, slug, kick, seasonYear = 2026) => ({ ...mk(id, status, slug, kick), seasonYear });
+  assert.equal(leagueTableMoving([g('a', 'live', 'esp.1', at(13))], 'esp.1', '2026', NOW), true);
+  assert.equal(leagueTableMoving([g('a', 'finished', 'esp.1', at(12))], 'esp.1', '2026', NOW), true);
+  assert.equal(leagueTableMoving([g('a', 'finished', 'esp.1', at(9))], 'esp.1', '2026', NOW), false);
+  assert.equal(leagueTableMoving([g('a', 'upcoming', 'esp.1', at(15))], 'esp.1', '2026', NOW), false);
+  assert.equal(leagueTableMoving([g('a', 'live', 'eng.1', at(13))], 'esp.1', '2026', NOW), false);
+  assert.equal(leagueTableMoving([g('a', 'live', 'esp.1', at(13))], 'esp.1', '2024', NOW), false);
+  assert.equal(leagueTableMoving(undefined, 'esp.1', '2026', NOW), false);
 });
