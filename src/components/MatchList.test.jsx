@@ -5,6 +5,13 @@ import { renderWithApp, makeMatch } from '../test/render.jsx';
 import { useAppStore } from '../store.js';
 import MatchList from './MatchList.jsx';
 
+// Grouped lists look up the live league table: keep these tests off the network.
+vi.mock('../hooks/useMatches.js', async (importOriginal) => ({
+  ...(await importOriginal()),
+  useStandings: () => ({ data: undefined }),
+  useLiveWindowMatches: () => ({ data: undefined }),
+}));
+
 beforeEach(() => {
   useAppStore.setState(useAppStore.getInitialState(), true);
 });

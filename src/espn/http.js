@@ -19,3 +19,33 @@ export async function mapLimit(items, limit, fn) {
   await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
   return out;
 }
+
+// Set once the site's ESPN cache turns out not to be there (the Vite dev
+// server answers /api/* with the app's page): then go to ESPN directly.
+let cacheMissing = false;
+
+/** For tests. */
+export function resetEspnCacheProbe() {
+  cacheMissing = false;
+}
+
+/**
+ * fetch() for an ESPN API address. In the browser it goes through the site's
+ * shared cache (/api/espn, on Vercel), so visitors don't each hit ESPN, which
+ * gets their network rate-limited. Same Response as fetch: status, ok,
+ * json(). Where there is no cache (dev server) it asks ESPN directly; on the
+ * server it always does.
+ */
+export async function espnFetch(url) {
+  const target = httpsUrl(url);
+  if (typeof window === 'undefined' || cacheMissing) return fetch(target);
+  let res;
+  try {
+    res = await fetch(`/api/espn?url=${encodeURIComponent(target)}`);
+  } catch {
+    return fetch(target);
+  }
+  if ((res.headers.get('content-type') || '').includes('application/json')) return res;
+  cacheMissing = true;
+  return fetch(target);
+}

@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { useQuery, useQueries, keepPreviousData } from '@tanstack/react-query';
 import {
   fetchDayMatches,
@@ -14,7 +15,11 @@ import {
   getTodayDateKey,
   isTodayKey,
   isPastDateKey,
+  shiftDateKey,
 } from '../api';
+import { carriedOver, mergeMatches, withFreshDayCopies, leagueTableMoving } from '../ui/matchFormat.js';
+
+const hasLiveMatch = (data) => Boolean(data?.matches?.some((m) => m.status === 'live'));
 
 export function useDayMatches(dateKey, options = {}) {
   const key = normalizeDateKey(dateKey);
@@ -25,14 +30,16 @@ export function useDayMatches(dateKey, options = {}) {
     queryKey: ['matches', 'day', key],
     queryFn: () => fetchDayMatches(key),
     placeholderData: keepPreviousData,
-    staleTime: isPast ? Infinity : 30 * 1000,
+    // One retry, but none while ESPN is refusing us: asking again extends the block.
+    retry: (count, error) => !error?.blocked && count < 1,
+    // A past day can still hold a live match (kicked off before local midnight),
+    // so it is only frozen once nothing on it is in play.
+    staleTime: (query) => (isPast && !hasLiveMatch(query.state.data) ? Infinity : 30 * 1000),
     refetchInterval: (query) => {
-      if (isPast) return false;
-      const data = query.state.data;
-      const hasLiveMatch = data?.matches?.some((m) => m.status === 'live');
-      if (hasLiveMatch) {
+      if (hasLiveMatch(query.state.data)) {
         return 30 * 1000; // 30s only while a match is live
       }
+      if (isPast) return false;
       if (isToday) {
         return 5 * 60 * 1000; // 5m for today otherwise
       }
@@ -59,21 +66,69 @@ export function useTodayMatches(options = {}) {
   return useDayMatches(getTodayDateKey(), options);
 }
 
+/**
+ * Today's matches plus yesterday's, merged. Just after local midnight the
+ * matches still in play kicked off "yesterday" and are only in that day's
+ * feed, so anything that asks "what is live now?" must look at both.
+ */
+export function useLiveWindowMatches(options = {}) {
+  const todayKey = getTodayDateKey();
+  const today = useDayMatches(todayKey, options);
+  const yesterday = useDayMatches(shiftDateKey(todayKey, -1), options);
+
+  const todayData = today.data;
+  const yesterdayData = yesterday.data;
+  const data = useMemo(() => {
+    if (!todayData && !yesterdayData) return undefined;
+    return { ...todayData, matches: mergeMatches(todayData?.matches, yesterdayData?.matches) };
+  }, [todayData, yesterdayData]);
+
+  return { data, isLoading: today.isLoading || yesterday.isLoading };
+}
+
 export function useMatches({ league = 'all', season, dateKey = null, options = {} } = {}) {
   const isAll = league === 'all';
   const effectiveDate = dateKey || getTodayDateKey();
+  const showingToday = isAll && isTodayKey(effectiveDate);
 
   const dayQuery = useDayMatches(effectiveDate, {
     enabled: isAll && (options.enabled !== undefined ? options.enabled : true),
     ...options,
   });
 
+  // Today's view also shows yesterday's matches still in play (or just
+  // finished): after local midnight they are only in yesterday's feed.
+  const yesterdayQuery = useDayMatches(shiftDateKey(effectiveDate, -1), {
+    ...options,
+    enabled: showingToday && (options.enabled !== undefined ? options.enabled : true),
+  });
+  const dayData = dayQuery.data;
+  const yesterdayMatches = showingToday ? yesterdayQuery.data?.matches : undefined;
+  const carried = useMemo(() => carriedOver(yesterdayMatches), [yesterdayMatches]);
+  const mergedDayData = useMemo(() => {
+    if (!dayData || !carried.length) return dayData;
+    return { ...dayData, matches: mergeMatches(carried, dayData.matches) };
+  }, [dayData, carried]);
+
   const seasonQuery = useLeagueSeason(league, season, {
     enabled: !isAll && (options.enabled !== undefined ? options.enabled : true),
     ...options,
   });
 
-  return isAll ? dayQuery : seasonQuery;
+  // A league's season list is cached for minutes and never polled: take live
+  // scores from the day scoreboards (today's and yesterday's, so a match still
+  // on after midnight keeps moving), which poll every 30 s while a match is on.
+  const windowData = useLiveWindowMatches({ enabled: !isAll });
+  const seasonData = seasonQuery.data;
+  const windowMatches = windowData.data?.matches;
+  const freshSeasonData = useMemo(() => {
+    if (isAll || !seasonData?.matches) return seasonData;
+    const matches = withFreshDayCopies(seasonData.matches, windowMatches);
+    return matches === seasonData.matches ? seasonData : { ...seasonData, matches };
+  }, [isAll, seasonData, windowMatches]);
+
+  if (!isAll) return freshSeasonData === seasonData ? seasonQuery : { ...seasonQuery, data: freshSeasonData };
+  return mergedDayData === dayData ? dayQuery : { ...dayQuery, data: mergedDayData };
 }
 
 export function useFavoriteMatches(favoriteIds = []) {
@@ -84,6 +139,9 @@ export function useFavoriteMatches(favoriteIds = []) {
       queryFn: () => fetchMatchSummary(id),
       enabled: Boolean(id),
       staleTime: 60 * 1000,
+      // Keep a saved match's score moving while it is in play.
+      refetchInterval: (query) =>
+        query.state.data?.header?.competitions?.[0]?.status?.type?.state === 'in' ? 30 * 1000 : false,
     })),
   });
 
@@ -110,14 +168,22 @@ export function useMatchSummary(id, options = {}) {
   });
 }
 
+const TABLE_LIVE_MS = 60 * 1000;
+
 export function useStandings(slug, season, options = {}) {
   const effectiveSlug = !slug || slug === 'all' ? 'eng.1' : slug;
+  // The day scoreboards (today's and yesterday's, already polled while a match
+  // is on) say whether this league has a game in play or just finished.
+  const { data: windowData } = useLiveWindowMatches();
+  const moving = leagueTableMoving(windowData?.matches, effectiveSlug, season);
 
   return useQuery({
     queryKey: ['standings', effectiveSlug, season],
     queryFn: () => fetchLeagueStandings(effectiveSlug, season),
     enabled: Boolean(effectiveSlug && season),
-    staleTime: 5 * 60 * 1000,
+    staleTime: moving ? TABLE_LIVE_MS : 5 * 60 * 1000,
+    // Refresh by itself while the table can change; otherwise only on return.
+    refetchInterval: moving ? TABLE_LIVE_MS : false,
     ...options,
   });
 }

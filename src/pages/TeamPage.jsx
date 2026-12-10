@@ -1,16 +1,17 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { CalendarDays, ClipboardList, ListOrdered, ChevronRight } from 'lucide-react';
 import { fetchFullTeamDetails } from '../api.js';
-import { useStandings } from '../hooks/useMatches.js';
+import { useLiveWindowMatches } from '../hooks/useMatches.js';
+import { useLiveStandings } from '../hooks/useLiveStandings.js';
 import FollowButton from '../components/alerts/FollowButton.jsx';
 import CalendarButton from '../components/CalendarButton.jsx';
 import { teamFromEspn } from '../seo/normalize.js';
 import { useDocumentHead } from '../hooks/useDocumentHead.js';
 import { paths, slugify } from '../routes.js';
 import { useAppStore } from '../store.js';
-import { teamSchedule, squadByPosition, seasonLeaders, standingSlice, formSummary, kickoffText } from '../ui/teamPage.js';
+import { teamSchedule, squadByPosition, seasonLeaders, standingSlice, formSummary, kickoffText, withDayScores } from '../ui/teamPage.js';
 import { kitBackground } from '../ui/kitColors.js';
 import './TeamPage.css';
 
@@ -39,14 +40,19 @@ export default function TeamPage({ onPlayerSelect }) {
   const normalized = useMemo(() => (data?.team ? teamFromEspn(data.team, data.schedule) : null), [data]);
   useDocumentHead(normalized);
 
-  const schedule = useMemo(() => teamSchedule(data?.schedule?.events, id, { upcoming: 6, results: 6 }), [data, id]);
+  // The schedule is cached for an hour; the day scoreboards keep a live game's
+  // score, minute and full time current (including one still on after midnight).
+  const { data: dayData } = useLiveWindowMatches();
+  const baseSchedule = useMemo(() => teamSchedule(data?.schedule?.events, id, { upcoming: 6, results: 6 }), [data, id]);
+  const schedule = useMemo(() => withDayScores(baseSchedule, dayData?.matches, { results: 6 }), [baseSchedule, dayData]);
   // Every upcoming fixture, for the calendar download.
   const allFixtures = useMemo(() => teamSchedule(data?.schedule?.events, id, { upcoming: Infinity, results: 0 }).upcoming, [data, id]);
   const groups = useMemo(() => squadByPosition(data?.squad), [data]);
   const leaders = useMemo(() => seasonLeaders(data?.squad), [data]);
 
   // League position and the teams around it, from the table (cached with the Tables page).
-  const { data: standings } = useStandings(data?.leagueSlug, selectedSeason, { enabled: Boolean(data?.leagueSlug) });
+  // As it stands: same live table as the Tables page.
+  const { data: standings } = useLiveStandings(data?.leagueSlug, selectedSeason, { enabled: Boolean(data?.leagueSlug) });
   const slice = useMemo(() => {
     const groupsList = standings?.groups || [];
     for (const g of groupsList) {
@@ -77,7 +83,8 @@ export default function TeamPage({ onPlayerSelect }) {
     );
   }
 
-  if (isError || !data?.team) {
+  // A failed refresh keeps the page that's already showing; the error is only for a first load.
+  if (!data?.team) {
     return (
       <div className="tp tp-empty">
         <h1 className="tp-empty-h">{isError ? 'Couldn’t load this team' : 'Team not found'}</h1>
@@ -293,7 +300,13 @@ export default function TeamPage({ onPlayerSelect }) {
 /** The live or next match, big, with a countdown. */
 function NextMatch({ m, team, to }) {
   const live = m.state === 'in';
-  const { when, countdown } = kickoffText(m.date);
+  // Tick each minute so the countdown and "Today"/"Tomorrow" stay right (e.g. past midnight).
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 60 * 1000);
+    return () => clearInterval(t);
+  }, []);
+  const { when, countdown } = kickoffText(m.date, now);
   const us = { name: team.name, logo: team.logo };
   const them = { name: m.opponent.name, logo: m.opponent.logo };
   const [left, right] = m.home ? [us, them] : [them, us];

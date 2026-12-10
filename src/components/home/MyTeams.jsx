@@ -1,8 +1,7 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useAppStore } from '../../store.js';
-import { useDayMatches, useTeamSchedules } from '../../hooks/useMatches';
-import { getTodayDateKey } from '../../api';
+import { useLiveWindowMatches, useTeamSchedules } from '../../hooks/useMatches';
 import { teamSchedule, kickoffText } from '../../ui/teamPage.js';
 import { myTeamStatus, resultText } from '../../ui/myTeams.js';
 import { paths } from '../../routes.js';
@@ -21,7 +20,8 @@ export default function MyTeams() {
   const ids = teams.map((t) => t.id);
   const schedules = useTeamSchedules(ids);
   // Same cache and polling as the alerts, so live scores match the toasts.
-  const { data: today } = useDayMatches(getTodayDateKey());
+  // Yesterday's too, so a game still on after midnight shows as live.
+  const { data: today } = useLiveWindowMatches();
 
   const cards = useMemo(() => teams.map((t, i) => {
     const q = schedules[i];

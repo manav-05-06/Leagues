@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { paths } from '../routes.js';
 import { useDocumentHead } from '../hooks/useDocumentHead.js';
-import { useTodayMatches } from '../hooks/useMatches.js';
+import { useLiveWindowMatches } from '../hooks/useMatches.js';
 import MatchGroup from '../components/matches/MatchGroup.jsx';
 import MatchRow from '../components/matches/MatchRow.jsx';
 import PageHead from '../components/layout/PageHead.jsx';
@@ -51,7 +51,7 @@ function FlatList({ matches }) {
 export default function LivePage() {
   useDocumentHead({ kind: 'static', page: 'live' });
   const now = useMinuteClock();
-  const { data: todayData, isLoading } = useTodayMatches();
+  const { data: todayData, isLoading } = useLiveWindowMatches();
 
   const sections = useMemo(() => liveSections(todayData?.matches || [], now), [todayData, now]);
   const liveGroups = useMemo(() => groupByLeague(sections.live), [sections.live]);

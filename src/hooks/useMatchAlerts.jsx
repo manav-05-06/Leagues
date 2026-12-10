@@ -3,8 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useShallow } from 'zustand/react/shallow';
 import { toast } from 'react-hot-toast';
 import { useAppStore } from '../store.js';
-import { useDayMatches } from './useMatches.js';
-import { getTodayDateKey } from '../api.js';
+import { useLiveWindowMatches } from './useMatches.js';
 import { matchAlerts, needsFastPoll } from '../ui/alerts.js';
 import { onServiceWorkerMessage, showSystemNotification } from '../pwa.js';
 import { syncPush, watchPayload } from '../push.js';
@@ -54,7 +53,8 @@ export function useMatchAlerts() {
   }), [followedTeams, favorites]);
   const active = watch.teamIds.size > 0 || watch.matchIds.size > 0;
 
-  const { data } = useDayMatches(getTodayDateKey(), {
+  // Yesterday's scoreboard too: matches that kicked off before midnight keep alerting.
+  const { data } = useLiveWindowMatches({
     // Keep checking in a background tab, faster while a watched match is on.
     refetchIntervalInBackground: active,
     refetchInterval: (query) => {

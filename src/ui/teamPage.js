@@ -175,3 +175,42 @@ export function kickoffText(date, now = Date.now()) {
   else if (mins >= 24 * 60) countdown = `in ${Math.round(mins / 1440)} days`;
   return { when, countdown };
 }
+
+/**
+ * Brings a team's schedule (cached for an hour) up to date with the day
+ * scoreboards (polled every 30 s while a match is on: today's and
+ * yesterday's, so a game still running after midnight counts too). The
+ * team's live or next games take the fresher state, score and minute;
+ * one that has ended moves to the front of the results.
+ * @param schedule  teamSchedule() result
+ * @param dayMatches day-list matches (mapEvent shape)
+ * @param results   how many results to keep (as asked of teamSchedule)
+ */
+export function withDayScores(schedule, dayMatches, { results = Infinity } = {}) {
+  if (!schedule) return schedule;
+  const byId = new Map((dayMatches || []).map((d) => [String(d.id), d]));
+  if (!byId.size) return schedule;
+  const num = (v) => (v == null || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
+  let changed = false;
+  const fresh = [schedule.live, ...schedule.upcoming].filter(Boolean).map((m) => {
+    const d = byId.get(String(m.id));
+    if (!d || (d.status !== 'live' && d.status !== 'finished')) return m;
+    const home = num(d.score?.home);
+    const away = num(d.score?.away);
+    const gf = m.home ? home : away;
+    const ga = m.home ? away : home;
+    changed = true;
+    if (d.status === 'live') return { ...m, state: 'in', detail: d.statusDetail || m.detail, gf, ga };
+    const outcome = gf == null || ga == null ? null : gf > ga ? 'W' : gf < ga ? 'L' : 'D';
+    return { ...m, state: 'post', detail: d.statusDetail || 'FT', gf, ga, outcome };
+  });
+  if (!changed) return schedule;
+  const t = (m) => new Date(m.date).getTime();
+  const ended = fresh.filter((m) => m.state === 'post' && m.outcome).sort((a, b) => t(b) - t(a));
+  const endedIds = new Set(ended.map((m) => m.id));
+  return {
+    live: fresh.find((m) => m.state === 'in') || null,
+    upcoming: fresh.filter((m) => m.state === 'pre'),
+    results: [...ended, ...schedule.results.filter((m) => !endedIds.has(m.id))].slice(0, results),
+  };
+}
