@@ -6,6 +6,7 @@ import { useLiveWindowMatches } from '../hooks/useMatches.js';
 import MatchGroup from '../components/matches/MatchGroup.jsx';
 import MatchRow from '../components/matches/MatchRow.jsx';
 import PageHead from '../components/layout/PageHead.jsx';
+import ScoresDelayedNote from '../components/matches/ScoresDelayedNote.jsx';
 import { groupByLeague, liveSections } from '../ui/matchFormat.js';
 
 // Re-check the sections once a minute (kick-offs move from "soon" to live).
@@ -51,7 +52,7 @@ function FlatList({ matches }) {
 export default function LivePage() {
   useDocumentHead({ kind: 'static', page: 'live' });
   const now = useMinuteClock();
-  const { data: todayData, isLoading } = useLiveWindowMatches();
+  const { data: todayData, isLoading, delayed, updatedAt } = useLiveWindowMatches();
 
   const sections = useMemo(() => liveSections(todayData?.matches || [], now), [todayData, now]);
   const liveGroups = useMemo(() => groupByLeague(sections.live), [sections.live]);
@@ -65,6 +66,8 @@ export default function LivePage() {
           ? `${sections.live.length} ${sections.live.length === 1 ? 'match' : 'matches'} in play · updates by itself`
           : 'Nothing in play right now'}
       />
+
+      {!isLoading && delayed && <ScoresDelayedNote updatedAt={updatedAt} />}
 
       {isLoading ? (
         <div className="page-section" aria-busy="true">

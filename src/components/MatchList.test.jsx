@@ -9,6 +9,7 @@ import MatchList from './MatchList.jsx';
 vi.mock('../hooks/useMatches.js', async (importOriginal) => ({
   ...(await importOriginal()),
   useStandings: () => ({ data: undefined }),
+  useHeadToHeadResults: () => null,
   useLiveWindowMatches: () => ({ data: undefined }),
 }));
 

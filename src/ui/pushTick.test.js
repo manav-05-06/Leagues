@@ -150,3 +150,24 @@ test('api/push/test: only subscribed devices, sends the test payload, rate-limit
     process.env = saved;
   }
 });
+
+test('pushDayKeys: the ESPN days a push check needs', async () => {
+  const { pushDayKeys } = await import('./pushTick.js');
+  // 22:00 US Eastern: today's ESPN day only.
+  assert.deepEqual(pushDayKeys(new Date('2026-12-10T03:00:00Z')), ['20261209']);
+  // 23:30 Eastern: a kick-off in the next hour is on ESPN's next day.
+  assert.deepEqual(pushDayKeys(new Date('2026-12-10T04:30:00Z')), ['20261209', '20261210']);
+  // 03:00 Eastern: games that kicked off late last night are on ESPN's previous day.
+  assert.deepEqual(pushDayKeys(new Date('2026-12-10T08:00:00Z')), ['20261209', '20261210']);
+});
+
+test('cacheOrigin: where a push check finds the shared scores cache', async () => {
+  const { cacheOrigin } = await import('./pushTick.js');
+  assert.equal(cacheOrigin({ VERCEL_ENV: 'production', VERCEL_PROJECT_PRODUCTION_URL: 'leagues-fb.vercel.app' }, { host: 'x.vercel.app' }),
+    'https://leagues-fb.vercel.app');
+  assert.equal(cacheOrigin({ VERCEL_ENV: 'preview' }, { host: 'leagues-git-x.vercel.app' }), 'https://leagues-git-x.vercel.app');
+  assert.equal(cacheOrigin({}, { 'x-forwarded-host': 'a.example', host: 'b.example' }), 'https://a.example');
+  assert.equal(cacheOrigin({}, { host: 'localhost:3000' }), 'http://localhost:3000');
+  assert.equal(cacheOrigin({}, { host: 'evil.example/path?' }), null);
+  assert.equal(cacheOrigin({}, {}), null);
+});

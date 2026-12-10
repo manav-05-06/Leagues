@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { tableZones, zoneTone, signed, seasonLabel, gamesPlayed, liveStandings, recordLiveBaseline, pruneLiveBaseline, liveMovements } from './leagueTable.js';
+import { tableZones, zoneTone, signed, seasonLabel, gamesPlayed, liveStandings, recordLiveBaseline, pruneLiveBaseline, liveMovements, usesHeadToHead } from './leagueTable.js';
 
 const row = (rank, note, played = '13') => ({ rank, note: note ? { description: note } : null, stats: { played } });
 
@@ -125,4 +125,61 @@ test('liveMovements: only teams a live score has moved', () => {
   assert.deepEqual([...moves.entries()], [['B', { rank: 1, prevRank: 2 }], ['A', { rank: 2, prevRank: 1 }]]);
   assert.equal(liveMovements(table(), [game('m1', 'A', 'B', 0, 2, 'finished')], opts).size, 0);
   assert.equal(liveMovements([], [game('m1', 'A', 'B', 0, 2)], opts).size, 0);
+});
+
+test('liveStandings: head-to-head settles a tie in La Liga once both games are played', () => {
+  // Live: A lose 0-1 to C (A 30 pts, GD +19), B draw 1-1 with D (B 30 pts, GD +13).
+  const live = [game('m1', 'A', 'C', 0, 1), game('m2', 'B', 'D', 1, 1)];
+  const old = { kickoff: '2026-10-01T19:00:00Z' };
+  const bothLegs = [game('r1', 'A', 'B', 0, 1, 'finished', old), game('r2', 'B', 'A', 2, 0, 'finished', old)];
+  const order = (r) => r.groups[0].entries.map((e) => e.team.id);
+
+  // Without the season's results: goal difference, A first.
+  assert.deepEqual(order(liveStandings(table(), live, opts)), ['A', 'B', 'C', 'D']);
+  // B won both games against A: B first, whatever the goal difference.
+  const h2h = liveStandings(table(), live, { ...opts, results: bothLegs });
+  assert.deepEqual(order(h2h), ['B', 'A', 'C', 'D']);
+  assert.deepEqual(h2h.groups[0].entries.map((e) => e.rank), [1, 2, 3, 4]);
+  assert.equal(h2h.groups[0].entries[0].note?.description, 'Champions League');
+  // Only one game played between them: still goal difference.
+  assert.deepEqual(order(liveStandings(table(), live, { ...opts, results: bothLegs.slice(0, 1) })), ['A', 'B', 'C', 'D']);
+  // Results from another season don't count.
+  const lastSeason = bothLegs.map((m) => ({ ...m, seasonYear: 2025 }));
+  assert.deepEqual(order(liveStandings(table(), live, { ...opts, results: lastSeason })), ['A', 'B', 'C', 'D']);
+});
+
+test('liveStandings: a live game between the tied teams counts as a meeting, at its current score', () => {
+  // B start on 27 pts, goal difference +8; A on 30, +20. Their first meeting: A 3-0 B.
+  const t = table();
+  t[0].entries[1] = team('B', 2, 27, 20, 12, 15, 'Champions League');
+  const results = [game('r1', 'A', 'B', 3, 0, 'finished', { kickoff: '2026-10-01T19:00:00Z' })];
+  const order = (r) => r.groups[0].entries.map((e) => e.team.id);
+  // B lead A 1-0 now: both on 30, head-to-head goal difference A +2: A stay first.
+  assert.deepEqual(order(liveStandings(t, [game('m1', 'B', 'A', 1, 0)], { ...opts, results })), ['A', 'B', 'C', 'D']);
+  // B lead 4-0: head-to-head goal difference B +1 puts B first, though A's overall
+  // goal difference (+16) is better than B's (+12).
+  assert.deepEqual(order(liveStandings(t, [game('m1', 'B', 'A', 4, 0)], { ...opts, results })), ['B', 'A', 'C', 'D']);
+  assert.deepEqual(order(liveStandings(t, [game('m1', 'B', 'A', 4, 0)], opts)), ['A', 'B', 'C', 'D']);
+});
+
+test('liveStandings: leagues without a head-to-head rule ignore it', () => {
+  assert.equal(usesHeadToHead('esp.1'), true);
+  assert.equal(usesHeadToHead('ita.1'), true);
+  assert.equal(usesHeadToHead('eng.1'), false);
+  const eng = { ...opts, slug: 'eng.1' };
+  const asEng = (m) => ({ ...m, leagueSlug: 'eng.1' });
+  const live = [game('m1', 'A', 'C', 0, 1), game('m2', 'B', 'D', 1, 1)].map(asEng);
+  const old = { kickoff: '2026-10-01T19:00:00Z' };
+  const results = [game('r1', 'A', 'B', 0, 1, 'finished', old), game('r2', 'B', 'A', 2, 0, 'finished', old)].map(asEng);
+  const r = liveStandings(table(), live, { ...eng, results });
+  assert.deepEqual(r.groups[0].entries.map((e) => e.team.id), ['A', 'B', 'C', 'D']);
+});
+
+test('liveMovements uses head-to-head too', () => {
+  const live = [game('m1', 'A', 'C', 0, 1), game('m2', 'B', 'D', 1, 1)];
+  const old = { kickoff: '2026-10-01T19:00:00Z' };
+  const results = [game('r1', 'A', 'B', 0, 1, 'finished', old), game('r2', 'B', 'A', 2, 0, 'finished', old)];
+  const moves = liveMovements(table(), live, { ...opts, results });
+  assert.deepEqual(moves.get('B'), { rank: 1, prevRank: 2 });
+  assert.deepEqual(moves.get('A'), { rank: 2, prevRank: 1 });
 });

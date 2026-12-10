@@ -165,16 +165,91 @@ export function pruneLiveBaseline(baseline, matches, { now = new Date() } = {}) 
 }
 
 /**
+ * Leagues that separate teams level on points by the games between them
+ * (head-to-head points, then head-to-head goal difference) before overall goal
+ * difference, once those teams have played each other home and away. Until
+ * then they go by goal difference like everyone else.
+ */
+export const HEAD_TO_HEAD_LEAGUES = new Set(['esp.1', 'ita.1', 'por.1']);
+export const usesHeadToHead = (slug) => HEAD_TO_HEAD_LEAGUES.has(slug);
+
+const rowTeam = (e) => String(e.team?.id ?? e.id);
+
+/**
+ * Games between teams of this league and season, as { home, away, hs, as }:
+ * the season's finished results plus the matches being counted live (their
+ * current score wins over an older copy of the same match).
+ */
+function meetingsOf(results, playing, slug, season) {
+  const byId = new Map();
+  for (const m of Array.isArray(results) ? results : []) {
+    if (!m || m.status !== 'finished' || !m.score) continue;
+    if (slug != null && m.leagueSlug != null && m.leagueSlug !== slug) continue;
+    if (season != null && m.seasonYear != null && String(m.seasonYear) !== String(season)) continue;
+    byId.set(String(m.id), m);
+  }
+  for (const m of playing) byId.set(String(m.id), m);
+  return [...byId.values()].map((m) => ({
+    home: String(m.homeTeamId), away: String(m.awayTeamId), hs: int(m.score?.home), as: int(m.score?.away),
+  }));
+}
+
+/**
+ * Re-orders each run of rows level on points by head-to-head, where every
+ * pair in the run has met at least twice. `rows` is already sorted by points
+ * and then by `fallback`, which still settles anything head-to-head leaves level.
+ */
+function applyHeadToHead(rows, meetings, fallback) {
+  for (let i = 0; i < rows.length;) {
+    let j = i + 1;
+    while (j < rows.length && int(rows[j].stats.points) === int(rows[i].stats.points)) j += 1;
+    if (j - i > 1) {
+      const run = rows.slice(i, j);
+      const ids = new Set(run.map(rowTeam));
+      const between = meetings.filter((m) => ids.has(m.home) && ids.has(m.away) && m.home !== m.away);
+      const met = new Map();
+      for (const m of between) {
+        const pair = [m.home, m.away].sort().join('|');
+        met.set(pair, (met.get(pair) || 0) + 1);
+      }
+      const list = [...ids];
+      const allMetTwice = list.every((a, x) => list.slice(x + 1).every((b) => (met.get([a, b].sort().join('|')) || 0) >= 2));
+      if (allMetTwice) {
+        const mini = new Map(list.map((id) => [id, { pts: 0, gd: 0 }]));
+        for (const m of between) {
+          const h = mini.get(m.home);
+          const a = mini.get(m.away);
+          h.gd += m.hs - m.as;
+          a.gd += m.as - m.hs;
+          if (m.hs > m.as) h.pts += 3;
+          else if (m.hs < m.as) a.pts += 3;
+          else { h.pts += 1; a.pts += 1; }
+        }
+        run.sort((x, y) => {
+          const mx = mini.get(rowTeam(x));
+          const my = mini.get(rowTeam(y));
+          return my.pts - mx.pts || my.gd - mx.gd || fallback(x, y);
+        });
+        rows.splice(i, run.length, ...run);
+      }
+    }
+    i = j;
+  }
+  return rows;
+}
+
+/**
  * The table as it stands: the official standings plus the score of every
  * match of this league in play (and of any that has just finished but is not
  * in the official table yet), re-sorted by points, goal difference, goals
- * scored, then the official order. Zone notes stay with the positions.
+ * scored, then the official order (head-to-head first in the leagues that
+ * use it, given the season's `results`). Zone notes stay with the positions.
  *
  * Changed rows get `prevRank` (the official position) and
  * `live: { matchId, status, minute, gf, ga, home, opponent }`.
  * @returns {{ groups, live: boolean }} the same groups when nothing changes
  */
-export function liveStandings(groups, matches, { slug, season, baseline = {}, now = new Date() } = {}) {
+export function liveStandings(groups, matches, { slug, season, baseline = {}, results = null, now = new Date() } = {}) {
   const list = groups || [];
   const nowMs = new Date(now).getTime();
   const counted = (m) => {
@@ -232,11 +307,12 @@ export function liveStandings(groups, matches, { slug, season, baseline = {}, no
         },
       };
     });
-    rows.sort((x, y) =>
-      int(y.stats.points) - int(x.stats.points)
-      || int(y.stats.goalDiff) - int(x.stats.goalDiff)
+    const overall = (x, y) =>
+      int(y.stats.goalDiff) - int(x.stats.goalDiff)
       || int(y.stats.goalsFor) - int(x.stats.goalsFor)
-      || x.prevRank - y.prevRank);
+      || x.prevRank - y.prevRank;
+    rows.sort((x, y) => int(y.stats.points) - int(x.stats.points) || overall(x, y));
+    if (results && usesHeadToHead(slug)) applyHeadToHead(rows, meetingsOf(results, playing, slug, season), overall);
     const ranks = [...entries.map((e) => e.rank)].sort((x, y) => x - y);
     rows.forEach((r, i) => {
       r.rank = ranks[i];
@@ -253,10 +329,10 @@ export function liveStandings(groups, matches, { slug, season, baseline = {}, no
  * @returns Map teamId -> { rank, prevRank } for teams in matches being played
  *   (and only those that moved)
  */
-export function liveMovements(groups, matches, { slug, season, now = new Date() } = {}) {
+export function liveMovements(groups, matches, { slug, season, results = null, now = new Date() } = {}) {
   const out = new Map();
   if (!groups?.length) return out;
-  const { groups: live, live: any } = liveStandings(groups, matches, { slug, season, now });
+  const { groups: live, live: any } = liveStandings(groups, matches, { slug, season, results, now });
   if (!any) return out;
   for (const g of live) {
     for (const e of g.entries || []) {

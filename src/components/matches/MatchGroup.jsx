@@ -2,7 +2,7 @@ import { useState, useMemo } from 'react';
 import { ChevronDown } from 'lucide-react';
 import MatchRow from './MatchRow.jsx';
 import { useRowShift } from '../../hooks/useRowShift.js';
-import { useStandings } from '../../hooks/useMatches.js';
+import { useStandings, useHeadToHeadResults } from '../../hooks/useMatches.js';
 import { liveMovements } from '../../ui/leagueTable.js';
 import { isGroupCollapsed, toggleGroupCollapsed } from '../../ui/collapsedGroups.js';
 import { scarfColor } from '../../ui/leagueColors.js';
@@ -29,9 +29,12 @@ export default function MatchGroup({ group, onMatchClick, bigReasons }) {
     enabled: Boolean(liveMatch),
     retry: 1,
   });
+  const results = useHeadToHeadResults(liveMatch?.leagueSlug, liveMatch?.seasonYear, { enabled: Boolean(liveMatch) });
   const moves = useMemo(
-    () => (liveMatch ? liveMovements(standings?.groups, matches, { slug: liveMatch.leagueSlug, season: liveMatch.seasonYear }) : null),
-    [liveMatch, standings, matches]
+    () => (liveMatch
+      ? liveMovements(standings?.groups, matches, { slug: liveMatch.leagueSlug, season: liveMatch.seasonYear, results })
+      : null),
+    [liveMatch, standings, matches, results]
   );
   // Kick-offs and full times reorder the list: rows slide instead of jumping.
   const rowRef = useRowShift(collapsedState ? [] : matches.map((m) => String(m.id)));
