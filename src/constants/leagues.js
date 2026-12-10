@@ -1,4 +1,5 @@
 import { Trophy, Shield, Award, Globe, Flame } from 'lucide-react';
+import { sizedLogo } from '../ui/crest.js';
 
 export const LEAGUE_CATEGORIES = [
   { id: 'all', label: 'All Competitions', icon: Trophy },
@@ -8,7 +9,7 @@ export const LEAGUE_CATEGORIES = [
   { id: 'global', label: 'Global Leagues', icon: Flame },
 ];
 
-export const ALL_LEAGUES = [
+const LEAGUE_LIST = [
   // All Featured
   { id: 'all', name: 'All Matches', category: 'all', icon: '⚽' },
 
@@ -39,6 +40,9 @@ export const ALL_LEAGUES = [
   { id: 'usa.1', name: 'MLS', category: 'global', logo: 'https://a.espncdn.com/i/leaguelogos/soccer/500-dark/19.png' },
   { id: 'ksa.1', name: 'Saudi Pro League', category: 'global', logo: 'https://a.espncdn.com/i/leaguelogos/soccer/500-dark/2488.png' },
 ];
+
+// Logos are shown small (chips, group headers): resized copies in the browser.
+export const ALL_LEAGUES = LEAGUE_LIST.map((l) => (l.logo ? { ...l, logo: sizedLogo(l.logo, 64) } : l));
 
 export const SUPPORTED_LEAGUES = ALL_LEAGUES.filter(l => l.id !== 'all');
 export const SUPPORTED_LEAGUE_SLUGS = SUPPORTED_LEAGUES.map(l => l.id);

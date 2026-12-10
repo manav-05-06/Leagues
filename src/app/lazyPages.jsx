@@ -18,9 +18,10 @@ export const SavedPage = lazy(() => import("../pages/SavedPage"));
 export const LivePage = lazy(() => import("../pages/LivePage"));
 
 /** Full-height spinner while a page's code downloads. */
+// Fills the screen so the footer starts below it and doesn't jump when the page arrives.
 export function PageLoading() {
   return (
-    <div className="content-layout" style={{ minHeight: 450, display: "flex", alignItems: "center", justifyContent: "center" }}>
+    <div className="content-layout" style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
       <div className="replay-spinner" />
     </div>
   );
