@@ -1,0 +1,45 @@
+# Every 10 minutes: are visitors getting fresh scores? Calls the site's
+# /api/health (api/health.js), which checks the shared ESPN caches. A failed
+# run means ESPN is refusing or failing the site, and GitHub emails you
+# (Settings → Notifications → Actions: "Send notifications for failed
+# workflows only" is the default). One failure is retried after 2 minutes
+# first, so a single ESPN hiccup doesn't email you.
+#
+# Run it any time from the Actions tab: "Scores health" → Run workflow.
+# GitHub may start scheduled runs a few minutes late, and pauses schedules in
+# a repository with no activity for 60 days (re-enable from the Actions tab).
+name: Scores health
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: scores-health
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Fresh scores on the live site
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check /api/health
+        env:
+          SITE: https://leagues-fb.vercel.app
+        run: |
+          check() {
+            code=$(curl -sS -o health.json -w '%{http_code}' --max-time 30 "$SITE/api/health" || echo 000)
+            echo "HTTP $code"
+            cat health.json 2>/dev/null; echo
+            [ "$code" = "200" ]
+          }
+          if check; then exit 0; fi
+          echo "Failed once; checking again in 2 minutes."
+          sleep 120
+          if check; then exit 0; fi
+          echo "::error title=Scores are not fresh::$(cat health.json 2>/dev/null | head -c 500)"
+          exit 1
