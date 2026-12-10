@@ -2,7 +2,7 @@
 // ESPN's public soccer API; src/api.js re-exports everything here.
 
 import { ALL_LEAGUES, SUPPORTED_LEAGUES } from '../constants/leagues.js';
-import { darkCrest } from '../ui/crest.js';
+import { darkCrest, sizedLogo, withSizedLogos } from '../ui/crest.js';
 import { formatKickoff, getTodayDateKey, normalizeDateKey, espnKeysForLocalDay, kicksOffOnLocalDay } from './dates.js';
 import { espnFetch, isCacheAnswer } from './http.js';
 
@@ -67,7 +67,7 @@ export function mapEvent(event, defaultLeagueInfo = {}) {
   return {
     id: String(event.id || competition.id),
     league: leagueName,
-    leagueLogo,
+    leagueLogo: sizedLogo(leagueLogo, 64),
     leagueSlug,
     kickoff,
     status,
@@ -157,7 +157,7 @@ export async function fetchDayMatches(dateKey) {
   if (res.ok && Array.isArray(body?.matches)) {
     // stale: ESPN is failing and this is the cache's last good copy, from fetchedAt.
     return {
-      matches: body.matches,
+      matches: body.matches.map(withSizedLogos),
       failedLeagues: body.failedLeagues || [],
       stale: Boolean(body.stale),
       fetchedAt: body.fetchedAt || null,

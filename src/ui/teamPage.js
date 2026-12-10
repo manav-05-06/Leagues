@@ -20,7 +20,8 @@ function teamOf(c) {
     id: t.id != null ? String(t.id) : '',
     name: t.displayName || t.name || 'TBC',
     short: t.abbreviation || t.shortDisplayName || '',
-    logo: darkCrest(t.logos?.[0]?.href || t.logo || ''),
+    // Shown large (80 px) at the top of the team page.
+    logo: darkCrest(t.logos?.[0]?.href || t.logo || '', 192),
   };
 }
 

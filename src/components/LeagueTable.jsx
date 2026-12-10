@@ -92,7 +92,8 @@ export default function LeagueTable({ view = 'table', onPlayerSelect }) {
       {view === 'table' && isLoading && (
         <div className="lt-card" aria-busy="true">
           <span className="sr-only">Loading table…</span>
-          {Array.from({ length: 8 }, (_, i) => <div key={i} className="lt-skel" />)}
+          {/* About a league's height, so the footer doesn't jump down when the table arrives. */}
+          {Array.from({ length: 20 }, (_, i) => <div key={i} className="lt-skel" />)}
         </div>
       )}
 
@@ -211,7 +212,7 @@ function Table({ entries, zones, compact }) {
                 </td>
                 <th scope="row" className="lt-club">
                   <span className="lt-club-cell">
-                    <Link to={paths.team({ id: e.team.id, name: e.team.name })} className="lt-team">
+                    <Link to={paths.team({ id: e.team.id, name: e.team.name })} className="lt-team" aria-label={e.team.name}>
                       {e.team.logo ? (
                         <img src={e.team.logo} alt="" width="22" height="22" loading="lazy" />
                       ) : (

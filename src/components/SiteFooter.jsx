@@ -51,9 +51,9 @@ export default function SiteFooter() {
 
           {/* Top European Leagues */}
           <div>
-            <h4 style={{ color: '#f8fafc', fontSize: '13px', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '14px' }}>
+            <h2 style={{ marginTop: 0, color: '#f8fafc', fontSize: '13px', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '14px' }}>
               Top Leagues
-            </h4>
+            </h2>
             <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '8px' }}>
               {topLeagues.map((l) => (
                 <li key={l.id} style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
@@ -61,7 +61,7 @@ export default function SiteFooter() {
                     {l.name}
                   </Link>
                   <span style={{ color: 'rgba(255, 255, 255, 0.2)' }}>·</span>
-                  <Link to={paths.table(l.id)} style={{ color: 'var(--accent-primary, #00ff87)', textDecoration: 'none', fontSize: '11px' }}>
+                  <Link to={paths.table(l.id)} style={{ color: 'var(--accent-primary, #00ff87)', textDecoration: 'none', fontSize: '12px' }}>
                     Table
                   </Link>
                 </li>
@@ -71,9 +71,9 @@ export default function SiteFooter() {
 
           {/* Cups & Continental */}
           <div>
-            <h4 style={{ color: '#f8fafc', fontSize: '13px', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '14px' }}>
+            <h2 style={{ marginTop: 0, color: '#f8fafc', fontSize: '13px', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '14px' }}>
               Cups & Tournaments
-            </h4>
+            </h2>
             <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '8px' }}>
               {cupLeagues.map((l) => (
                 <li key={l.id} style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
@@ -81,7 +81,7 @@ export default function SiteFooter() {
                     {l.name}
                   </Link>
                   <span style={{ color: 'rgba(255, 255, 255, 0.2)' }}>·</span>
-                  <Link to={paths.table(l.id)} style={{ color: 'var(--accent-primary, #00ff87)', textDecoration: 'none', fontSize: '11px' }}>
+                  <Link to={paths.table(l.id)} style={{ color: 'var(--accent-primary, #00ff87)', textDecoration: 'none', fontSize: '12px' }}>
                     Table
                   </Link>
                 </li>
@@ -91,9 +91,9 @@ export default function SiteFooter() {
 
           {/* Global Leagues */}
           <div>
-            <h4 style={{ color: '#f8fafc', fontSize: '13px', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '14px' }}>
+            <h2 style={{ marginTop: 0, color: '#f8fafc', fontSize: '13px', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '14px' }}>
               Global & International
-            </h4>
+            </h2>
             <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '8px' }}>
               {globalLeagues.map((l) => (
                 <li key={l.id} style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
@@ -101,7 +101,7 @@ export default function SiteFooter() {
                     {l.name}
                   </Link>
                   <span style={{ color: 'rgba(255, 255, 255, 0.2)' }}>·</span>
-                  <Link to={paths.table(l.id)} style={{ color: 'var(--accent-primary, #00ff87)', textDecoration: 'none', fontSize: '11px' }}>
+                  <Link to={paths.table(l.id)} style={{ color: 'var(--accent-primary, #00ff87)', textDecoration: 'none', fontSize: '12px' }}>
                     Table
                   </Link>
                 </li>
@@ -115,7 +115,7 @@ export default function SiteFooter() {
           <span>© {new Date().getFullYear()} Matchday Arena. Open analytics & football data platform.</span>
           <span>Scores, fixtures and tables: ESPN. Expected goals and predictions: our own models.</span>
         </div>
-        <p className="site-footer-legal" style={{ marginTop: '14px', fontSize: '11px', lineHeight: 1.6, color: 'rgba(148, 163, 184, 0.8)' }}>
+        <p className="site-footer-legal" style={{ marginTop: '14px', fontSize: '12px', lineHeight: 1.6, color: 'rgba(148, 163, 184, 0.8)' }}>
           Matchday Arena is an independent fan site. It is not affiliated with, endorsed by or sponsored by ESPN or any league,
           competition or club. Team and competition names, crests and logos belong to their owners and are shown only to identify them.
           Player photos come from Wikipedia and Wikimedia Commons under their own licences; each player card credits its photo.
