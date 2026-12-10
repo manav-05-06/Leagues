@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
-import { useQuery, useQueries, keepPreviousData } from '@tanstack/react-query';
+import { useQuery, useQueries, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import {
   fetchDayMatches,
+  fetchLocalDayMatches,
   fetchLeagueSeason,
   fetchMatchSummary,
   fetchLeagueStandings,
@@ -18,17 +19,45 @@ import {
   shiftDateKey,
 } from '../api';
 import { carriedOver, mergeMatches, withFreshDayCopies, leagueTableMoving } from '../ui/matchFormat.js';
+import { usesHeadToHead } from '../ui/leagueTable.js';
 
 const hasLiveMatch = (data) => Boolean(data?.matches?.some((m) => m.status === 'live'));
+
+/**
+ * True when the scores on screen may be behind: the shared cache is serving
+ * its last good copy (ESPN failing), one of ESPN's days didn't load, or the
+ * last refresh here failed and the previous data is kept.
+ */
+export function scoresDelayed(query) {
+  const d = query?.data;
+  if (!d) return false;
+  return Boolean(d.stale || d.incomplete || query.isError);
+}
+
+/** When the scores on screen were last fetched (ms), for "last updated" notes. */
+export function scoresUpdatedAt(query) {
+  const at = query?.data?.stale ? Date.parse(query.data.fetchedAt) : NaN;
+  return Number.isFinite(at) ? at : query?.dataUpdatedAt || null;
+}
+
+// ESPN's days are shared between neighbouring local days (today and yesterday
+// both need ESPN's yesterday): fetched once, reused for this long.
+const ESPN_DAY_SHARE_MS = 15 * 1000;
 
 export function useDayMatches(dateKey, options = {}) {
   const key = normalizeDateKey(dateKey);
   const isToday = isTodayKey(key);
   const isPast = isPastDateKey(key);
+  const queryClient = useQueryClient();
 
   return useQuery({
     queryKey: ['matches', 'day', key],
-    queryFn: () => fetchDayMatches(key),
+    // The visitor's own day, put together from the ESPN days that overlap it.
+    queryFn: () => fetchLocalDayMatches(key, (espnKey) => queryClient.fetchQuery({
+      queryKey: ['matches', 'espnDay', espnKey],
+      queryFn: () => fetchDayMatches(espnKey),
+      staleTime: ESPN_DAY_SHARE_MS,
+    })),
     placeholderData: keepPreviousData,
     // One retry, but none while ESPN is refusing us: asking again extends the block.
     retry: (count, error) => !error?.blocked && count < 1,
@@ -83,7 +112,11 @@ export function useLiveWindowMatches(options = {}) {
     return { ...todayData, matches: mergeMatches(todayData?.matches, yesterdayData?.matches) };
   }, [todayData, yesterdayData]);
 
-  return { data, isLoading: today.isLoading || yesterday.isLoading };
+  const delayed = scoresDelayed(today) || scoresDelayed(yesterday);
+  const updatedAt = delayed
+    ? Math.min(...[today, yesterday].filter(scoresDelayed).map(scoresUpdatedAt).filter(Boolean)) || null
+    : null;
+  return { data, isLoading: today.isLoading || yesterday.isLoading, delayed, updatedAt };
 }
 
 export function useMatches({ league = 'all', season, dateKey = null, options = {} } = {}) {
@@ -186,6 +219,25 @@ export function useStandings(slug, season, options = {}) {
     refetchInterval: moving ? TABLE_LIVE_MS : false,
     ...options,
   });
+}
+
+/**
+ * A league season's results, for the live table's head-to-head tiebreak:
+ * only loaded for the leagues that use one (La Liga, Serie A, Primeira Liga)
+ * and only when `enabled` (a match of theirs is on). Today's scores replace
+ * the season list's older copies.
+ * @returns the season's matches, or null when not needed or not loaded yet
+ */
+export function useHeadToHeadResults(slug, season, { enabled = true } = {}) {
+  const wanted = Boolean(enabled && season && usesHeadToHead(slug));
+  const { data } = useLeagueSeason(slug, season != null ? String(season) : season, { enabled: wanted });
+  const { data: windowData } = useLiveWindowMatches({ enabled: wanted });
+  const seasonMatches = data?.matches;
+  const windowMatches = windowData?.matches;
+  return useMemo(() => {
+    if (!wanted || !seasonMatches) return null;
+    return withFreshDayCopies(seasonMatches, windowMatches);
+  }, [wanted, seasonMatches, windowMatches]);
 }
 
 /** Top scorers, assists and goal contributions for a league season. */

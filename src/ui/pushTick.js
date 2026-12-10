@@ -7,7 +7,8 @@
  * work out each subscriber's alerts from their followed teams, starred matches
  * and alert preferences, and return the next snapshot to store.
  */
-import { matchAlerts, isWatched } from './alerts.js';
+import { matchAlerts, isWatched, SOON_MINUTES } from './alerts.js';
+import { espnDayKeyAt } from '../espn/dates.js';
 
 /** Most alert keys remembered as already sent (oldest dropped first). */
 export const FIRED_LIMIT = 2000;
@@ -82,4 +83,31 @@ export function sanitizeSubscription(body) {
     matchIds: ids(body?.matchIds, 200),
     prefs,
   };
+}
+
+const HOUR_MS = 60 * 60 * 1000;
+
+/**
+ * ESPN's days a push check needs (ESPN days run on US Eastern time): the
+ * current one, the one a late game still in play kicked off on (up to 6 hours
+ * back), and the one a match starting soon is on (the next hour or so).
+ */
+export function pushDayKeys(now = new Date()) {
+  const t = new Date(now).getTime();
+  const times = [t - 6 * HOUR_MS, t, t + (SOON_MINUTES + 45) * 60 * 1000];
+  return [...new Set(times.map(espnDayKeyAt))].sort();
+}
+
+/**
+ * Where the site's shared scores cache lives, for a push check running on
+ * Vercel: the production address in production, else the host it was called on.
+ */
+export function cacheOrigin(env = {}, headers = {}) {
+  if (env.VERCEL_ENV === 'production' && env.VERCEL_PROJECT_PRODUCTION_URL) {
+    return `https://${env.VERCEL_PROJECT_PRODUCTION_URL}`;
+  }
+  const host = headers['x-forwarded-host'] || headers.host;
+  if (!host || !/^[a-z0-9.-]+(:\d+)?$/i.test(host)) return null;
+  const proto = headers['x-forwarded-proto'] === 'http' || /^localhost(:|$)/.test(host) ? 'http' : 'https';
+  return `${proto}://${host}`;
 }

@@ -7,7 +7,7 @@ import TopBar from "./components/layout/TopBar";
 import BottomTabs from "./components/layout/BottomTabs";
 import SiteFooter from "./components/SiteFooter";
 import NotFound from "./components/NotFound";
-import { useMatches, useLiveWindowMatches, useFavoriteMatches } from "./hooks/useMatches";
+import { useMatches, useLiveWindowMatches, useFavoriteMatches, scoresDelayed, scoresUpdatedAt } from "./hooks/useMatches";
 import { useAppStore } from "./store";
 import { useShallow } from "zustand/react/shallow";
 import OfflineBar from "./components/OfflineBar.jsx";
@@ -38,11 +38,15 @@ function App() {
   );
 
   // 2. Fetch matches using centralized React Query hooks
-  const { data: matchesData, isLoading: loading, isPlaceholderData, isError, error, refetch } = useMatches({
+  const matchesQuery = useMatches({
     league: selectedLeague,
     season: selectedSeason,
     dateKey: selectedDate,
   });
+  const { data: matchesData, isLoading: loading, isPlaceholderData, isError, error, refetch } = matchesQuery;
+  // Showing an older copy of the scores (ESPN not answering): say so.
+  const scoresBehind = scoresDelayed(matchesQuery);
+  const scoresAt = scoresBehind ? scoresUpdatedAt(matchesQuery) : null;
 
   const matches = useMemo(() => matchesData?.matches ?? [], [matchesData]);
   const failedLeagues = useMemo(() => matchesData?.failedLeagues ?? [], [matchesData]);
@@ -93,6 +97,8 @@ function App() {
     // Only when nothing has loaded: a failed background refresh (polled while
     // live) keeps the list on screen instead of swapping in an error card.
     isError: isError && !matchesData,
+    scoresBehind,
+    scoresAt,
     error,
     refetch,
     failedLeagues,

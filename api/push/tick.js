@@ -1,25 +1,22 @@
 // One push check, run every 2 minutes by an Upstash QStash schedule (or any
-// scheduler sending "Authorization: Bearer $CRON_SECRET"). Fetches today's
-// scoreboard, works out each phone's alerts (src/ui/pushTick.js, the same
-// rules as the in-app alerts) and sends them as web push notifications.
+// scheduler sending "Authorization: Bearer $CRON_SECRET"). Reads the current
+// scoreboard from the site's shared scores cache (/api/scores/day, the same
+// copy visitors get), works out each phone's alerts (src/ui/pushTick.js, the
+// same rules as the in-app alerts) and sends them as web push notifications.
 import { setVapidDetails, sendNotification } from 'web-push';
 import { redis, SUBS_KEY, STATE_KEY, vapidConfig, rawBody, isAuthorizedTick } from './_lib.js';
-import { planPushTick, pushPayload } from '../../src/ui/pushTick.js';
-import { fetchDayMatches, mapLimit } from '../../src/api.js';
+import { planPushTick, pushPayload, pushDayKeys, cacheOrigin } from '../../src/ui/pushTick.js';
+import { fetchDayMatchesViaCache, mapLimit } from '../../src/api.js';
 
 // Indirection so a test can record sends instead of contacting push services.
-export const pushDeps = { send: sendNotification };
+export const pushDeps = { send: sendNotification, fetchDay: fetchDayMatchesViaCache };
 
-const dateKey = (d) => d.toISOString().slice(0, 10).replace(/-/g, '');
-
-/** Today's matches (UTC), plus yesterday's in the early hours so late games still finish. */
-async function currentMatches(now = new Date()) {
-  const keys = [dateKey(now)];
-  if (now.getUTCHours() < 6) keys.push(dateKey(new Date(now.getTime() - 24 * 60 * 60 * 1000)));
+/** Matches that can raise an alert now: late games still on, today's, and the next kick-offs. */
+async function currentMatches(origin, now = new Date()) {
+  const days = await Promise.all(pushDayKeys(now).map((key) => pushDeps.fetchDay(origin, key).catch(() => null)));
   const seen = new Set();
   const out = [];
-  for (const key of keys) {
-    const day = await fetchDayMatches(key).catch(() => null);
+  for (const day of days) {
     for (const m of day?.matches || []) {
       if (!seen.has(m.id)) { seen.add(m.id); out.push(m); }
     }
@@ -44,7 +41,7 @@ export default async function handler(req, res) {
     const watching = subs.filter((s) => s.teamIds?.length || s.matchIds?.length);
     if (!watching.length) return res.status(200).json({ subs: subs.length, sent: 0 });
 
-    const next = await currentMatches();
+    const next = await currentMatches(cacheOrigin(process.env, req.headers || {}));
     if (!next.length) return res.status(200).json({ subs: subs.length, sent: 0, note: 'no matches loaded' });
 
     const state = JSON.parse((await redis('GET', STATE_KEY)) || '{}');
