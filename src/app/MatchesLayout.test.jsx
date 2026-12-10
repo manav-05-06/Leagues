@@ -9,6 +9,7 @@ vi.mock('../hooks/useMatches.js', async (importOriginal) => ({
   ...(await importOriginal()),
   useDayStandings: () => ({}),
   useStandings: () => ({ data: undefined }),
+  useHeadToHeadResults: () => null,
   useLiveWindowMatches: () => ({ data: undefined }),
 }));
 
@@ -34,5 +35,20 @@ describe('MatchesLayout when loading fails', () => {
     expect(screen.getByRole('region', { name: 'Date navigation' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
     expect(refetch).toHaveBeenCalled();
+  });
+});
+
+describe('MatchesLayout when the scores may be behind', () => {
+  it('shows a note with the last update time, above the list', () => {
+    const at = new Date(2026, 11, 10, 21, 42).getTime();
+    renderWithApp(<MatchesLayout {...props({ scoresBehind: true, scoresAt: at })} />);
+    const note = screen.getByText(/Scores may be a little behind/).closest('[role="status"]');
+    expect(note).toHaveTextContent(/Scores may be a little behind \(last updated 21:42\)/);
+    expect(screen.getByRole('region', { name: 'Date navigation' })).toBeInTheDocument();
+  });
+
+  it('shows nothing when the scores are current', () => {
+    renderWithApp(<MatchesLayout {...props()} />);
+    expect(screen.queryByText(/Scores may be a little behind/)).not.toBeInTheDocument();
   });
 });

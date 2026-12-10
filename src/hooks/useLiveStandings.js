@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useStandings, useLiveWindowMatches } from './useMatches.js';
+import { useStandings, useLiveWindowMatches, useHeadToHeadResults } from './useMatches.js';
+import { leagueTableMoving } from '../ui/matchFormat.js';
 import { liveStandings, recordLiveBaseline, pruneLiveBaseline } from '../ui/leagueTable.js';
 
 const STORE_KEY = 'matchday-live-table';
@@ -18,13 +19,18 @@ function saveBaseline(b) {
  * doesn't jump back to the pre-match order at full time. Scores come from the
  * day scoreboards (today's and yesterday's), polled every 30 s while live.
  *
- * @returns the useStandings result with `data` adjusted and `isLive` set
+ * @returns the useStandings result with `data` adjusted, and `isLive` and
+ *   `scoresBehind` set
  */
 export function useLiveStandings(slug, season, options = {}) {
   const query = useStandings(slug, season, options);
-  const { data: windowData } = useLiveWindowMatches();
+  const { data: windowData, delayed } = useLiveWindowMatches();
   const matches = windowData?.matches;
   const official = query.data;
+  // Head-to-head tiebreaks need the season's results; only fetched while the table is moving.
+  const results = useHeadToHeadResults(slug, season, {
+    enabled: options.enabled !== false && leagueTableMoving(matches, slug, season),
+  });
 
   // Games played at first sight of each live match, kept for the tab's session
   // so a reload just after full time still knows what the table had.
@@ -40,9 +46,10 @@ export function useLiveStandings(slug, season, options = {}) {
 
   const live = useMemo(() => {
     if (!official?.groups) return { data: official, isLive: false };
-    const { groups, live: isLive } = liveStandings(official.groups, matches, { ...ctx, baseline });
+    const { groups, live: isLive } = liveStandings(official.groups, matches, { ...ctx, baseline, results });
     return { data: isLive ? { ...official, groups } : official, isLive };
-  }, [official, matches, ctx, baseline]);
+  }, [official, matches, ctx, baseline, results]);
 
-  return { ...query, data: live.data, isLive: live.isLive };
+  // scoresBehind: the live scores in it may be behind (ESPN not answering).
+  return { ...query, data: live.data, isLive: live.isLive, scoresBehind: live.isLive && delayed };
 }

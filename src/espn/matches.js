@@ -3,7 +3,7 @@
 
 import { ALL_LEAGUES, SUPPORTED_LEAGUES } from '../constants/leagues.js';
 import { darkCrest } from '../ui/crest.js';
-import { formatKickoff, getTodayDateKey, normalizeDateKey } from './dates.js';
+import { formatKickoff, getTodayDateKey, normalizeDateKey, espnKeysForLocalDay, kicksOffOnLocalDay } from './dates.js';
 import { espnFetch, isCacheAnswer } from './http.js';
 
 export function mapEvent(event, defaultLeagueInfo = {}) {
@@ -155,7 +155,13 @@ export async function fetchDayMatches(dateKey) {
   if (!isCacheAnswer(res)) return fetchDayMatchesFromEspn(key); // no cache here (another server answered)
   const body = await res.json().catch(() => null);
   if (res.ok && Array.isArray(body?.matches)) {
-    return { matches: body.matches, failedLeagues: body.failedLeagues || [] };
+    // stale: ESPN is failing and this is the cache's last good copy, from fetchedAt.
+    return {
+      matches: body.matches,
+      failedLeagues: body.failedLeagues || [],
+      stale: Boolean(body.stale),
+      fetchedAt: body.fetchedAt || null,
+    };
   }
   if (res.status === 503 && body?.error) {
     // The cache reached ESPN and ESPN failed: don't go round it from here
@@ -163,6 +169,84 @@ export async function fetchDayMatches(dateKey) {
     const err = new Error(body.error);
     err.blocked = Boolean(body.blocked);
     throw err;
+  }
+  return fetchDayMatchesFromEspn(key);
+}
+
+/**
+ * The matches kicking off on a local day (the visitor's own calendar day).
+ * ESPN's days follow US Eastern time, so a local day is put together from the
+ * ESPN days that overlap it (usually two), keeping only the matches that kick
+ * off on it: in India a 06:00 Thursday kick-off is in ESPN's Wednesday feed.
+ *
+ * @param fetchEspnDay (espnKey) => { matches, failedLeagues, stale?, fetchedAt? }
+ * @returns { matches, failedLeagues, stale, incomplete, fetchedAt }
+ *   stale: some of it is the cache's last good copy while ESPN fails;
+ *   incomplete: one of ESPN's days couldn't be loaded at all
+ */
+export async function fetchLocalDayMatches(dateKey, fetchEspnDay = fetchDayMatches) {
+  const key = normalizeDateKey(dateKey);
+  const espnKeys = espnKeysForLocalDay(key);
+  const results = await Promise.allSettled(espnKeys.map((k) => fetchEspnDay(k)));
+  const loaded = results.filter((r) => r.status === 'fulfilled').map((r) => r.value).filter(Boolean);
+  if (!loaded.length) {
+    const failed = results.map((r) => r.reason);
+    throw failed.find((e) => e?.blocked) || failed[0] || new Error('Couldn\u2019t load matches');
+  }
+
+  const matches = [];
+  const seen = new Set();
+  results.forEach((r, i) => {
+    if (r.status !== 'fulfilled') return;
+    for (const m of r.value?.matches || []) {
+      if (!m || seen.has(String(m.id))) continue;
+      const onDay = kicksOffOnLocalDay(m.kickoff, key);
+      // No kick-off time: trust ESPN's own day.
+      if (onDay === false || (onDay === null && espnKeys[i] !== key)) continue;
+      seen.add(String(m.id));
+      matches.push(m);
+    }
+  });
+  matches.sort((a, b) => (Date.parse(a.kickoff) || 0) - (Date.parse(b.kickoff) || 0));
+
+  const failedLeagues = [];
+  const failedIds = new Set();
+  for (const day of loaded) {
+    for (const f of day.failedLeagues || []) {
+      if (!failedIds.has(f.id)) { failedIds.add(f.id); failedLeagues.push(f); }
+    }
+  }
+  const stamps = loaded.map((d) => d.fetchedAt).filter(Boolean).sort();
+  return {
+    matches,
+    failedLeagues,
+    stale: loaded.some((d) => d.stale),
+    incomplete: loaded.length < results.length,
+    fetchedAt: stamps[0] || null,
+  };
+}
+
+/**
+ * On the server (push checks): one ESPN day from the site's shared cache at
+ * `origin` (e.g. https://leagues-fb.vercel.app), so every caller shares the
+ * same few ESPN requests; straight from ESPN when the cache can't answer.
+ */
+export async function fetchDayMatchesViaCache(origin, dateKey) {
+  const key = normalizeDateKey(dateKey);
+  if (origin) {
+    try {
+      const res = await fetch(`${String(origin).replace(/\/$/, '')}/api/scores/day?date=${key}`, {
+        headers: { accept: 'application/json' },
+      });
+      if (res.ok && isCacheAnswer(res)) {
+        const body = await res.json();
+        if (Array.isArray(body?.matches)) {
+          return { matches: body.matches, failedLeagues: body.failedLeagues || [], stale: Boolean(body.stale) };
+        }
+      }
+    } catch {
+      // fall through to ESPN
+    }
   }
   return fetchDayMatchesFromEspn(key);
 }

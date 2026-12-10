@@ -886,3 +886,27 @@ body {
 .table-move.is-up { color: var(--accent); }
 .table-move.is-down { color: var(--text-3); }
 .match-row .table-move { position: relative; z-index: 1; pointer-events: none; }
+
+/* ---------- "Scores may be behind" note (ESPN not answering) ---------- */
+.scores-delayed {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+.scores-delayed-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  transform: translateY(-1px);
+}

@@ -99,9 +99,18 @@ const cached = (body, status = 200) => json(body, status, { 'x-matchday-cache': 
 test('fetchDayMatches (browser): one request to the shared cache', async (t) => {
   const urls = await inBrowser(t, () => cached({ matches: [{ id: '9' }], failedLeagues: [] }), async () => {
     const day = await fetchDayMatches('20261210');
-    assert.deepEqual(day, { matches: [{ id: '9' }], failedLeagues: [] });
+    assert.deepEqual(day, { matches: [{ id: '9' }], failedLeagues: [], stale: false, fetchedAt: null });
   });
   assert.deepEqual(urls, ['/api/scores/day?date=20261210']);
+});
+
+test('fetchDayMatches (browser): a stale copy from the cache says so, and when it is from', async (t) => {
+  const body = { matches: [{ id: '9' }], failedLeagues: [], stale: true, fetchedAt: '2026-12-10T16:12:00.000Z' };
+  await inBrowser(t, () => cached(body), async () => {
+    const day = await fetchDayMatches('20261210');
+    assert.equal(day.stale, true);
+    assert.equal(day.fetchedAt, '2026-12-10T16:12:00.000Z');
+  });
 });
 
 test('fetchDayMatches (browser): ESPN refusing via the cache is an error, not 25 direct requests', async (t) => {
