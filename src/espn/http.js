@@ -20,6 +20,16 @@ export async function mapLimit(items, limit, fn) {
   return out;
 }
 
+/**
+ * True for an answer from the site's ESPN cache: the functions mark every
+ * answer (X-Matchday-Cache). Anything else, like the dev server's page or
+ * another service's JSON 404, means the cache isn't there.
+ */
+export function isCacheAnswer(res) {
+  return Boolean(res?.headers?.get('x-matchday-cache'))
+    && (res.headers.get('content-type') || '').includes('application/json');
+}
+
 // Set once the site's ESPN cache turns out not to be there (the Vite dev
 // server answers /api/* with the app's page): then go to ESPN directly.
 let cacheMissing = false;
@@ -45,7 +55,7 @@ export async function espnFetch(url) {
   } catch {
     return fetch(target);
   }
-  if ((res.headers.get('content-type') || '').includes('application/json')) return res;
+  if (isCacheAnswer(res)) return res;
   cacheMissing = true;
   return fetch(target);
 }

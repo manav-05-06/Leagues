@@ -13,6 +13,9 @@ const MEMO_MAX = 40;
 // While ESPN is failing, answer from memory for this long before trying again.
 const FAIL_HOLD_MS = 30 * 1000;
 
+// On every answer from this function: the app only trusts JSON that has it.
+const CACHE_MARK = 'X-Matchday-Cache';
+
 export const scoresDeps = { fetchDay: fetchDayMatchesFromEspn, now: () => new Date() };
 
 function remember(key, entry) {
@@ -26,6 +29,7 @@ export function clearScoresMemo() {
 }
 
 export default async function handler(req, res) {
+  res.setHeader(CACHE_MARK, 'day');
   const key = validDayKey(req.query?.date);
   if (!key) {
     res.setHeader('Cache-Control', 'public, max-age=3600, s-maxage=3600');

@@ -126,11 +126,13 @@ async function inBrowser(t, impl, fn) {
   await fn();
   return urls;
 }
-const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+const json = (body, status = 200, headers = {}) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', ...headers } });
+// An answer from the site's cache functions (they mark every one).
+const cached = (body, status = 200) => json(body, status, { 'x-matchday-cache': 'yes' });
 
 test('espnFetch (browser): through the shared cache, status passed on', async (t) => {
   const target = `${SITE}/all/teams/0/schedule`;
-  const urls = await inBrowser(t, () => json({ error: 'nope' }, 404), async () => {
+  const urls = await inBrowser(t, () => cached({ error: 'nope' }, 404), async () => {
     const res = await espnFetch(target);
     assert.equal(res.status, 404);
   });
@@ -150,6 +152,25 @@ test('espnFetch (browser): no cache (dev server) goes to ESPN, and remembers', a
     target,
     'https://sports.core.api.espn.com/v2/sports/soccer/leagues/eng.1/teams/1',
   ]);
+});
+
+test('espnFetch (browser): another service\u2019s JSON 404 is not the cache (the dev-proxy bug)', async (t) => {
+  const target = `${SITE}/all/teams/359/schedule`;
+  const urls = await inBrowser(t, (url) => (url.startsWith('/api/')
+    ? json({ detail: 'Not Found' }, 404) // the analytics API, no cache mark
+    : json({ team: { id: '359' } })), async () => {
+    const res = await espnFetch(target);
+    assert.equal(res.status, 200);
+    assert.deepEqual(await res.json(), { team: { id: '359' } });
+  });
+  assert.deepEqual(urls, [`/api/espn?url=${encodeURIComponent(target)}`, target]);
+});
+
+test('api/espn marks its answers', async (t) => {
+  clearEspnMemo();
+  t.mock.method(espnDeps, 'fetch', async () => upstream({ ok: 1 }));
+  assert.equal((await call(`${SITE}/all/summary?event=7`)).headers['x-matchday-cache'], 'espn');
+  assert.equal((await call('https://evil.example/x')).headers['x-matchday-cache'], 'espn');
 });
 
 test('espnFetch (server): straight to ESPN', async (t) => {

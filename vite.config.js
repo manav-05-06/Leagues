@@ -45,24 +45,71 @@ function slimDevDepsPlugin() {
   }
 }
 
+// Dev only. Where the site's ESPN cache (api/espn.js, api/scores/day.js) comes
+// from while developing:
+//   default        the live site's cache (Vercel), so a laptop never sends
+//                  ESPN its own traffic (that gets the network rate-limited)
+//   DEV_ESPN_CACHE=local   run those two functions here, to work on them
+//                  (these do call ESPN, a few times a minute at most)
+//   DEV_ESPN_CACHE=<url>   another deployment, e.g. a Vercel preview
+const ESPN_CACHE_PATHS = /^\/api\/(espn|scores\/day)(\?|$)/
+const LIVE_SITE = 'https://leagues-fb.vercel.app'
+
+function localEspnCachePlugin() {
+  return {
+    name: 'local-espn-cache',
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use(async (req, res, next) => {
+        const match = req.url && req.url.match(ESPN_CACHE_PATHS)
+        if (!match) return next()
+        try {
+          const file = match[1] === 'espn' ? '/api/espn.js' : '/api/scores/day.js'
+          const { default: handler } = await server.ssrLoadModule(file)
+          const url = new URL(req.url, 'http://localhost')
+          req.query = Object.fromEntries(url.searchParams)
+          // The small part of Vercel's response helpers the functions use.
+          res.status = (code) => { res.statusCode = code; return res }
+          res.json = (body) => {
+            if (!res.getHeader('Content-Type')) res.setHeader('Content-Type', 'application/json; charset=utf-8')
+            res.end(JSON.stringify(body))
+            return res
+          }
+          await handler(req, res)
+        } catch (err) {
+          next(err)
+        }
+      })
+    },
+  }
+}
+
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
   const env = { ...process.env, ...loadEnv(mode, process.cwd(), '') }
   const siteUrl = resolveSiteUrl(env)
+  const espnCache = env.DEV_ESPN_CACHE || LIVE_SITE
+  const localCache = espnCache === 'local'
 
   return {
-    plugins: [react(), siteUrlPlugin(siteUrl), homeShellPlugin(), slimDevDepsPlugin()],
+    plugins: [react(), siteUrlPlugin(siteUrl), homeShellPlugin(), slimDevDepsPlugin(), ...(localCache ? [localEspnCachePlugin()] : [])],
     define: {
       // The app falls back to window.location.origin when this is empty.
       'import.meta.env.VITE_SITE_URL': JSON.stringify(env.VITE_SITE_URL || env.SITE_URL || (env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${env.VERCEL_PROJECT_PRODUCTION_URL}` : '')),
     },
     server: {
       proxy: {
+        // The ESPN cache: the live site's (see DEV_ESPN_CACHE above). Listed
+        // first, and left out of the analytics rule below, which used to send
+        // these to the analytics API (a 404 that broke every ESPN page in dev).
+        ...(localCache ? {} : {
+          '^/api/(espn|scores/day)(\\?|$)': { target: espnCache, changeOrigin: true, secure: true },
+        }),
         // In dev the app always calls /api (see src/analyticsApi.js) and this
         // forwards it server-side, so the API's CORS list doesn't need localhost.
         // Target: VITE_API_URL when set (e.g. the Render API), else a local backend.
         // /api/push/* are this site's own functions (vercel dev), not the analytics API.
-        '^/api/(?!push/)': {
+        '^/api/(?!push/|espn(\\?|$)|scores/day)': {
           target: env.VITE_API_URL || 'http://localhost:8000',
           changeOrigin: true,
           rewrite: (path) => path.replace(/^\/api/, ''),
