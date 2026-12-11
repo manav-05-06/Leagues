@@ -13,6 +13,7 @@ export default function MatchList({
   groupByLeague = false,
   isFlat = false,
   importanceCtx,
+  maxColumns,
 }) {
   const [visibleCount, setVisibleCount] = useState(60);
   // A new list starts from the top again (adjusted while rendering, not in an
@@ -39,7 +40,8 @@ export default function MatchList({
     return out;
   }, [matches, importanceCtx]);
 
-  const columnCount = useColumnCount();
+  // Fewer columns when something sits beside the list (the team panel).
+  const columnCount = Math.min(useColumnCount(), maxColumns || Infinity);
 
   const leagueGroups = useMemo(() => {
     if (!groupByLeague) return [];

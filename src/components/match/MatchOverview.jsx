@@ -8,6 +8,9 @@ import { FormGuide, MatchFacts, Lineups, HeadToHead } from './MatchExtras';
 import { recentForm, matchFacts, headToHead, lineups as buildLineups } from '../../ui/matchInfo.js';
 import { commentaryPlays, ratingEvents, momentum } from '../../ui/commentary.js';
 import Momentum from './Momentum';
+import PlayerPhoto from '../PlayerPhoto';
+import { MatchTable, Countdown } from './MatchTable';
+import { usePlayerPhotos } from '../../hooks/usePlayerPhotos.js';
 
 /**
  * Overview tab: key moments, stats, top performer, last meetings, season
@@ -71,6 +74,19 @@ export default function MatchOverview({ summary, match, home, away, moments, kit
   const h2h = useMemo(() => headToHead(summary?.seasonseries, home.id, away.id), [summary, home.id, away.id]);
   const leaders = summary?.leaders || [];
 
+  // Photos for everyone the page names, looked up in one batch (full names:
+  // the ratings show short ones like "A. Kinsky").
+  const faces = useMemo(() => {
+    const list = [...ratings.home, ...ratings.away].map((p) => ({ name: p.name }));
+    if (top?.name) list.push({ name: top.name });
+    leaders.forEach((t) => (t.leaders || []).forEach((c) => {
+      const a = c.leaders?.[0]?.athlete;
+      if (a?.displayName) list.push({ name: a.displayName });
+    }));
+    return list;
+  }, [ratings, top, leaders]);
+  const { photoFor } = usePlayerPhotos(faces);
+
   const player = (p, teamId) => {
     if (!p?.name) return <span>Unknown</span>;
     if (!p.id || !onPlayerClick) return <span>{p.name}</span>;
@@ -87,6 +103,7 @@ export default function MatchOverview({ summary, match, home, away, moments, kit
     <div className="mc-overview" style={{ '--home': kits.home, '--away': kits.away }}>
       {/* Two columns on laptops; on phones both wrappers dissolve and `order` keeps the single-column sequence. */}
       <div className="mc-ov-main">
+        {isUpcoming && <Countdown kickoff={match.kickoff} />}
         {moments.length > 0 && (
           <section className="mc-section" aria-labelledby="mc-moments">
             <h3 id="mc-moments" className="mc-h">Key moments</h3>
@@ -171,9 +188,7 @@ export default function MatchOverview({ summary, match, home, away, moments, kit
           <section className="mc-section" aria-labelledby="mc-top">
             <h3 id="mc-top" className="mc-h">Top performer</h3>
             <div className="mc-top">
-              {top.image
-                ? <img src={top.image} alt="" className="mc-top-img" loading="lazy" />
-                : <span className="mc-top-img mc-top-initials" aria-hidden="true">{initials(top.name)}</span>}
+              <PlayerPhoto name={top.name} src={top.image || photoFor({ name: top.name })} size={56} lookup={false} className="mc-top-img" />
               <div className="mc-top-info">
                 <span className="mc-top-name">{player({ id: top.id, name: top.name }, top.teamId)}</span>
                 <span className="mc-top-meta">{top.team} · {top.reason}</span>
@@ -186,7 +201,7 @@ export default function MatchOverview({ summary, match, home, away, moments, kit
         )}
 
         {hasRatings && (
-          <PlayerRatings ratings={ratings} lineups={lineups} events={events} nowMinute={nowMinute} home={home} away={away} isLive={isLive} renderPlayer={player} />
+          <PlayerRatings ratings={ratings} lineups={lineups} events={events} nowMinute={nowMinute} home={home} away={away} isLive={isLive} renderPlayer={player} photoFor={photoFor} />
         )}
 
         {!hasRatings && hasLineups && <Lineups lineups={lineups} home={home} away={away} renderPlayer={player} />}
@@ -201,11 +216,15 @@ export default function MatchOverview({ summary, match, home, away, moments, kit
                   <dl>
                     {(t.leaders || []).filter((c) => c.leaders?.length).map((c) => {
                       const l = c.leaders[0];
+                      const full = l.athlete?.displayName || l.athlete?.shortName || '';
                       return (
                         <div key={c.name} className="mc-leader">
                           <dt>{sentenceCase(c.displayName)}</dt>
                           <dd>
-                            {player({ id: l.athlete?.id, name: l.athlete?.shortName || l.athlete?.displayName }, t.team?.id)}
+                            <span className="mc-leader-who">
+                              <PlayerPhoto name={full} src={photoFor({ name: full })} size={28} lookup={false} />
+                              {player({ id: l.athlete?.id, name: l.athlete?.shortName || l.athlete?.displayName }, t.team?.id)}
+                            </span>
                             <span className="mc-leader-v" title={l.displayValue}>{leaderValue(l.displayValue)}</span>
                           </dd>
                         </div>
@@ -217,6 +236,8 @@ export default function MatchOverview({ summary, match, home, away, moments, kit
             </div>
           </section>
         )}
+
+        {isUpcoming && <MatchTable summary={summary} leagueSlug={leagueSlug} home={home} away={away} />}
 
         <MatchFacts facts={facts} kickoff={match.kickoff} />
 
@@ -250,6 +271,3 @@ export default function MatchOverview({ summary, match, home, away, moments, kit
   );
 }
 
-function initials(name = '') {
-  return name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
-}

@@ -590,3 +590,38 @@
   /* Ratings sit in the side column; give each team list a little more room. */
   .mc-overview { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); }
 }
+
+/* ---------- Photos ---------- */
+.mc-top { grid-template-columns: 56px 1fr auto; }
+.mc-top-img { width: 56px; height: 56px; }
+.mc-rating-row { grid-template-columns: 32px minmax(0, 1fr) auto; }
+.mc-rating-face { position: relative; width: 32px; height: 32px; }
+.mc-rating-face .mc-rating-num {
+  position: absolute; right: -5px; bottom: -3px;
+  min-width: 16px; padding: 0 3px; border-radius: 8px;
+  background: var(--surface-2); color: var(--text-2);
+  font-size: 0.62rem; line-height: 14px; text-align: center;
+  box-shadow: 0 0 0 2px var(--surface);
+}
+.mc-leader dd { align-items: center; }
+.mc-leader-who { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+
+/* ---------- Before kick-off ---------- */
+.mc-countdown {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px;
+  padding: 12px 14px; background: var(--surface); border-radius: var(--radius-m);
+}
+.mc-countdown-when { font-family: var(--font-display); font-size: 1.05rem; }
+.mc-countdown-in { color: var(--accent); font-weight: 700; font-size: 0.9rem; }
+.mc-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; font-variant-numeric: tabular-nums; background: var(--surface); border-radius: var(--radius-m); overflow: hidden; }
+.mc-table th, .mc-table td { padding: 0 8px; height: 36px; text-align: right; }
+.mc-table thead th { height: 28px; font-size: 0.7rem; font-weight: 700; color: var(--text-3); }
+.mc-table th[scope='row'], .mc-table thead th:nth-child(2) { text-align: left; }
+.mc-table tbody tr { border-top: 1px solid var(--line); }
+.mc-table tr.is-gap { border-top: 1px dashed var(--text-3); }
+.mc-table tr.is-home { box-shadow: inset 3px 0 0 var(--home); font-weight: 700; }
+.mc-table tr.is-away { box-shadow: inset 3px 0 0 var(--away); font-weight: 700; }
+.mc-table-team { display: inline-flex; align-items: center; gap: 8px; color: inherit; text-decoration: none; }
+.mc-table-team:hover { text-decoration: underline; }
+.mc-table-pts { font-weight: 700; }
+.mc-table-all { align-self: flex-start; font-size: 0.85rem; color: var(--text-2); }

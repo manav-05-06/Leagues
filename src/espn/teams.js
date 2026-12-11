@@ -44,6 +44,9 @@ export async function fetchTeamSquad(slug, teamId) {
       jersey: athlete.jersey != null ? String(athlete.jersey) : '',
       pos,
       age: athlete.age != null ? String(athlete.age) : '',
+      // Birth year and ESPN's headshot (rare for soccer): for the squad's photos.
+      born: Number(String(athlete.dateOfBirth || '').slice(0, 4)) || null,
+      photo: athlete.headshot?.href || '',
       nationality: athlete.citizenship || '',
       flag: athlete.flag?.href || '',
       injured: Array.isArray(athlete.injuries) && athlete.injuries.length > 0,

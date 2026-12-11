@@ -11,8 +11,27 @@ function formatDay(dateKey) {
  * Shown when the (filtered) list is empty.
  * - mode "day": a day with no matches in the chosen filter, with day buttons
  * - mode "league": a season with no matches
+ * - teamLabel: the team filter left nothing (the team, or the typed text), with a button to clear it
  */
-export default function EmptyDay({ mode = 'day', statusFilter = 'all', selectedDate, onDateChange }) {
+export default function EmptyDay({ mode = 'day', statusFilter = 'all', selectedDate, onDateChange, teamLabel = null, onClearTeam }) {
+  if (teamLabel) {
+    const when = mode === 'league' ? 'this season' : `on ${formatDay(selectedDate)}`;
+    const kind = statusFilter === 'live' ? 'live matches' : statusFilter === 'upcoming' ? 'matches to come'
+      : statusFilter === 'finished' ? 'finished matches' : 'matches';
+    return (
+      <div className="empty-state" role="status">
+        <p className="empty-state-title">No {kind} for {teamLabel} {when}.</p>
+        {onClearTeam && (
+          <div className="empty-state-actions">
+            <button type="button" className="empty-state-btn" onClick={onClearTeam}>
+              Show all teams
+            </button>
+          </div>
+        )}
+      </div>
+    );
+  }
+
   if (mode === 'league') {
     return (
       <div className="empty-state" role="status">

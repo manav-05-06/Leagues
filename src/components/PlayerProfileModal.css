@@ -173,6 +173,62 @@
 }
 .pc-stat dt { font-size: 0.8rem; color: var(--text-2); }
 .pc-note { margin: 0; color: var(--text-2); font-size: 0.9rem; }
+.pc-note.pc-small { font-size: 0.8rem; color: var(--text-3); }
+.pc-retired {
+  padding: 2px 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-2);
+}
+
+/* Season / All time */
+.pc-stats-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.pc-seg { display: inline-flex; padding: 2px; gap: 2px; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius-m); }
+.pc-seg button {
+  min-height: 36px;
+  padding: 0 12px;
+  background: transparent;
+  color: var(--text-2);
+  border: 0;
+  border-radius: calc(var(--radius-m) - 2px);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.pc-seg button:hover { color: var(--text); }
+.pc-seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.pc-seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pc-season { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; color: var(--text-2); }
+.pc-season select {
+  min-height: 40px;
+  min-width: 0;
+  padding: 0 10px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.pc-season select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
+.pc-stat-grid.is-loading .pc-stat { min-height: 64px; justify-content: center; }
+.pc-retry { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+
+/* The season by competition */
+.pc-comps { width: 100%; border-collapse: collapse; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+.pc-comps th, .pc-comps td { padding: 8px 4px; border-bottom: 1px solid var(--line); text-align: right; }
+.pc-comps thead th { font-size: 0.75rem; font-weight: 600; color: var(--text-3); }
+.pc-comps abbr { text-decoration: none; }
+.pc-comps th:first-child { text-align: left; }
+.pc-comps tbody th { font-weight: 600; }
+.pc-comps tbody tr:last-child > * { border-bottom: 0; }
+.pc-comps td { width: 3.5em; }
 
 /* ---------- Loading / error ---------- */
 
@@ -229,3 +285,38 @@
 /* Credit line for Wikipedia photos (required by their licences). */
 .pc-photo-credit { margin: 6px 20px 0; font-size: 11px; line-height: 1.4; color: var(--text-muted, #94a3b8); }
 .pc-photo-credit a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+
+/* Season by season (all time) */
+.pc-history { display: flex; flex-direction: column; gap: 8px; }
+.pc-history-btn { width: 100%; }
+.pc-skel-row { height: 32px; }
+.pc-caption { caption-side: top; text-align: left; padding-bottom: 6px; }
+.pc-seasons { table-layout: fixed; }
+.pc-seasons th:first-child { width: 5.2em; }
+.pc-seasons thead th:nth-child(2) { text-align: left; }
+.pc-seasons thead th:nth-child(n + 3) { width: 3.4em; }
+.pc-seasons .pc-team-cell { text-align: left; }
+.pc-team { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.pc-team + .pc-team { margin-top: 4px; }
+.pc-team img { flex: none; object-fit: contain; }
+.pc-team span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-2); }
+.pc-season-link {
+  min-height: 32px;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.pc-season-link:hover { text-decoration-color: var(--accent); }
+.pc-season-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pc-seasons tfoot th, .pc-seasons tfoot td { border-bottom: 0; border-top: 1px solid var(--text-3); font-weight: 700; }
+.pc-seasons tbody tr:last-child > * { border-bottom: 1px solid var(--line); }
+
+/* "Last club" for retired players */
+.pc-club-k { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-3); }

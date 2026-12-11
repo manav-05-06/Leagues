@@ -1,6 +1,8 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { getTodayDateKey } from './api';
+import { currentSeason } from './ui/seasons.js';
+import { addRecent } from './ui/playerSearch.js';
 
 // Wrap our store inside `persist`
 export const useAppStore = create(
@@ -8,13 +10,17 @@ export const useAppStore = create(
     (set) => ({
       // --- Standard UI State (Not Saved to LocalStorage) ---
       selectedLeague: 'all',
-      selectedSeason: '2026',
+      selectedSeason: currentSeason('all'),
       selectedDate: getTodayDateKey(),
       selectedMatch: null,
       selectedMatchId: null,
       selectedPlayer: null,
       activeTab: 'matches',
       statusFilter: 'all',
+      // Matches page team filter: a team picked from the list ({ id, name }) and/or typed text.
+      // Cleared when the league, season or day changes; kept while a match popup opens and closes.
+      teamFilter: null,
+      teamQuery: '',
       tacticsSeed: null,
 
       // --- Favorites State (Saved to LocalStorage) ---
@@ -26,10 +32,23 @@ export const useAppStore = create(
       // Phone notifications (web push) turned on for this device: see src/push.js.
       pushEnabled: false,
 
+      // --- Player cards opened lately, for the players page (saved) ---
+      recentPlayers: [], // [{ id, name, team, teamLogo, pos, retired, leagueSlug }], newest first
+
       // --- Actions ---
-      setSelectedLeague: (league) => set({ selectedLeague: league }),
-      setSelectedSeason: (season) => set({ selectedSeason: season }),
-      setSelectedDate: (dateKey) => set({ selectedDate: dateKey }),
+      // A new league starts on its own current season (MLS follows the calendar);
+      // a season picked for it stays while moving between its fixtures, table and stats.
+      setSelectedLeague: (league) => set((state) => (
+        state.selectedLeague === league
+          ? {}
+          : { selectedLeague: league, selectedSeason: currentSeason(league), teamFilter: null, teamQuery: '' }
+      )),
+      setSelectedSeason: (season) => set((state) => (
+        state.selectedSeason === season ? {} : { selectedSeason: season, teamFilter: null, teamQuery: '' }
+      )),
+      setSelectedDate: (dateKey) => set((state) => (
+        state.selectedDate === dateKey ? {} : { selectedDate: dateKey, teamFilter: null, teamQuery: '' }
+      )),
       setSelectedMatch: (match) => set({ selectedMatch: match, selectedMatchId: match?.id ?? null }),
       setSelectedMatchId: (id) => set((state) => ({ 
         selectedMatchId: id, 
@@ -38,6 +57,8 @@ export const useAppStore = create(
       setSelectedPlayer: (player) => set({ selectedPlayer: player }),
       setActiveTab: (tab) => set({ activeTab: tab }),
       setStatusFilter: (filter) => set({ statusFilter: filter }),
+      setTeamFilter: (team) => set({ teamFilter: team?.id ? { id: String(team.id), name: team.name || '' } : null }),
+      setTeamQuery: (query) => set({ teamQuery: String(query ?? '') }),
       setTacticsSeed: (seed) => set({ tacticsSeed: seed }),
 
       // Toggle favorite action (adds if missing, removes if exists)
@@ -60,6 +81,10 @@ export const useAppStore = create(
       }),
       setAlertPref: (key, value) => set((state) => ({ alertPrefs: { ...state.alertPrefs, [key]: value } })),
       setPushEnabled: (on) => set({ pushEnabled: Boolean(on) }),
+      addRecentPlayer: (entry) => set((state) => (
+        entry?.id ? { recentPlayers: addRecent(state.recentPlayers, entry) } : {}
+      )),
+      clearRecentPlayers: () => set({ recentPlayers: [] }),
     }),
     {
       name: 'matchday-storage', // Name of the key in localStorage
@@ -69,6 +94,7 @@ export const useAppStore = create(
         followedTeams: state.followedTeams,
         alertPrefs: state.alertPrefs,
         pushEnabled: state.pushEnabled,
+        recentPlayers: state.recentPlayers,
       }),
       // Older saves have no alert settings: fill in the defaults.
       merge: (saved, current) => ({
@@ -76,6 +102,7 @@ export const useAppStore = create(
         ...saved,
         alertPrefs: { ...current.alertPrefs, ...(saved?.alertPrefs || {}) },
         followedTeams: Array.isArray(saved?.followedTeams) ? saved.followedTeams : [],
+        recentPlayers: Array.isArray(saved?.recentPlayers) ? saved.recentPlayers : [],
       }),
     }
   )

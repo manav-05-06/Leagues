@@ -3,8 +3,7 @@ import { paths, slugify } from '../../src/routes.js';
 import { isIndexable } from '../../src/seo/meta.js';
 import { resolveSiteUrl } from '../../src/seo/site.js';
 import { parseSiteLeaders } from '../../src/ui/leagueStats.js';
-
-const USER_AGENT = 'LeaguesMatchAnalytics/1.0 (Educational open analytics platform)';
+import { espnGet } from './_espn.js';
 
 function escapeXml(str) {
   if (!str) return '';
@@ -86,12 +85,9 @@ ${urls
       // Players people search for: every top scorer and assister in the main leagues.
       const lists = await Promise.all(TEAM_SITEMAP_LEAGUES.map(async (slug) => {
         try {
-          const res = await fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/${slug}/statistics`, {
-            headers: { 'User-Agent': USER_AGENT },
-            signal: AbortSignal.timeout(5000),
-          });
+          const res = await espnGet(`https://site.api.espn.com/apis/site/v2/sports/soccer/${slug}/statistics`, { req, timeoutMs: 5000 });
           if (!res.ok) return [];
-          const { goals, assists } = parseSiteLeaders(await res.json());
+          const { goals, assists } = parseSiteLeaders(res.data);
           return [...goals, ...assists];
         } catch {
           return [];
@@ -123,12 +119,9 @@ ${playerUrls
       // Fetch teams from the 9 domestic leagues in parallel
       const leaguePromises = TEAM_SITEMAP_LEAGUES.map(async (slug) => {
         try {
-          const res = await fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/${slug}/teams`, {
-            headers: { 'User-Agent': USER_AGENT },
-            signal: AbortSignal.timeout(4000),
-          });
+          const res = await espnGet(`https://site.api.espn.com/apis/site/v2/sports/soccer/${slug}/teams`, { req, timeoutMs: 5000 });
           if (!res.ok) return [];
-          const data = await res.json();
+          const data = res.data;
           const teamsList = data?.sports?.[0]?.leagues?.[0]?.teams || [];
           return teamsList.map((t) => t.team).filter(Boolean);
         } catch {
@@ -176,12 +169,9 @@ ${teamUrls
       const leagueScores = COVERED_LEAGUES.map(async (slug) => {
         try {
           const url = `https://site.api.espn.com/apis/site/v2/sports/soccer/${slug}/scoreboard?dates=${datesParam}&limit=500`;
-          const res = await fetch(url, {
-            headers: { 'User-Agent': USER_AGENT },
-            signal: AbortSignal.timeout(5000),
-          });
+          const res = await espnGet(url, { req, timeoutMs: 5000 });
           if (!res.ok) return [];
-          const data = await res.json();
+          const data = res.data;
           return (data.events || []).map((e) => ({ ...e, leagueSlug: slug }));
         } catch {
           return [];

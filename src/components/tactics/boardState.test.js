@@ -180,3 +180,21 @@ test('Swap, bench and undo work cleanly, including after 30+ moves', () => {
   }
   assert.equal(state.teams.b.onPitch.length, 11);
 });
+
+test('drawings: add, undo, flip turns them, clear, set from a link', async () => {
+  const { cleanDrawing } = await import('./boardState.js');
+  let s = createInitialState();
+  s = boardReducer(s, { type: 'ADD_DRAWING', drawing: { kind: 'run', x1: 20, y1: 80, x2: 30, y2: 40 }, id: 'r1' });
+  assert.equal(s.drawings.length, 1);
+  assert.equal(boardReducer(s, { type: 'ADD_DRAWING', drawing: { kind: 'run', x1: 20, y1: 80, x2: 21, y2: 81 } }).drawings.length, 1, 'a tap is not a line');
+  assert.equal(cleanDrawing({ kind: 'curl', x1: 0, y1: 0, x2: 50, y2: 50 }), null);
+  const undone = boardReducer(s, { type: 'UNDO' });
+  assert.deepEqual(undone.drawings, []);
+  const flipped = boardReducer(s, { type: 'FLIP' });
+  assert.deepEqual([flipped.drawings[0].x1, flipped.drawings[0].y1, flipped.drawings[0].x2, flipped.drawings[0].y2], [80, 20, 70, 60]);
+  assert.deepEqual(boardReducer(s, { type: 'CLEAR_DRAWINGS' }).drawings, []);
+  assert.deepEqual(boardReducer(boardReducer(s, { type: 'CLEAR_DRAWINGS' }), { type: 'UNDO' }).drawings.map((d) => d.id), ['r1']);
+  const fromLink = boardReducer(createInitialState(), { type: 'SET_DRAWINGS', drawings: [{ kind: 'pass', x1: 10, y1: 10, x2: 60, y2: 60 }, { kind: 'x' }] });
+  assert.equal(fromLink.drawings.length, 1);
+  assert.equal(fromLink.history.length, 0, 'loading a link is not an undo step');
+});

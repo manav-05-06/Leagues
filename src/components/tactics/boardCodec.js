@@ -34,6 +34,11 @@ export function encode(board) {
     },
   };
 
+  // Lines drawn on the board: [kind (0 run, 1 pass), x1, y1, x2, y2]; left out when none.
+  const drawings = (board.drawings || []).slice(0, 30)
+    .map((d) => [d.kind === 'pass' ? 1 : 0, ...[d.x1, d.y1, d.x2, d.y2].map((v) => Math.round(v))]);
+  if (drawings.length) compact.d = drawings;
+
   const json = JSON.stringify(compact);
 
   if (typeof globalThis !== 'undefined' && typeof globalThis.Buffer !== 'undefined') {
@@ -50,6 +55,11 @@ export function encode(board) {
     .replace(/\+/g, '-')
     .replace(/\//g, '_')
     .replace(/=+$/, '');
+}
+
+/** The lines in a decoded board, as the board keeps them. */
+export function decodedDrawings(data) {
+  return (data?.d || []).map(([k, x1, y1, x2, y2]) => ({ kind: k === 1 ? 'pass' : 'run', x1, y1, x2, y2 }));
 }
 
 export function decode(code) {
@@ -86,6 +96,16 @@ export function decode(code) {
         if (typeof x !== 'number' || isNaN(x) || x < 0 || x > 100) return null;
         if (typeof y !== 'number' || isNaN(y) || y < 0 || y > 100) return null;
         if (typeof slot !== 'number' || isNaN(slot) || slot < 1 || slot > 11) return null;
+      }
+    }
+
+    // Drawn lines are optional (older links have none).
+    if (data.d !== undefined) {
+      if (!Array.isArray(data.d) || data.d.length > 30) return null;
+      for (const item of data.d) {
+        if (!Array.isArray(item) || item.length !== 5) return null;
+        if (item[0] !== 0 && item[0] !== 1) return null;
+        if (item.slice(1).some((v) => typeof v !== 'number' || isNaN(v) || v < 0 || v > 100)) return null;
       }
     }
 

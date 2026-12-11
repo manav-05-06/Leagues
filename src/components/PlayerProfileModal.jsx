@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ArrowLeftRight, ExternalLink } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
@@ -7,7 +7,10 @@ import { fetchPlayerPhoto, fetchPhotoCredit } from '../api';
 import { playerCard, birthYear, initials, wikiFileName } from '../ui/playerCard.js';
 import { paths } from '../routes.js';
 import { playerParam } from '../ui/playerCompare.js';
+import { recentEntry } from '../ui/playerSearch.js';
+import { useAppStore } from '../store.js';
 import Modal from './Modal';
+import PlayerStats from './PlayerStats';
 import './PlayerProfileModal.css';
 
 /**
@@ -40,7 +43,7 @@ export default function PlayerProfileModal({ playerId, teamId, leagueSlug, seaso
           <button type="button" className="pc-btn" onClick={() => refetch()}>Try again</button>
         </div>
       )}
-      {!isLoading && card && <PlayerCard card={card} year={birthYear(data?.profile)} leagueSlug={leagueSlug} onClose={onClose} />}
+      {!isLoading && card && <PlayerCard key={card.id} card={card} year={birthYear(data?.profile)} leagueSlug={leagueSlug} season={season} onClose={onClose} />}
     </Modal>
   );
 }
@@ -48,10 +51,23 @@ export default function PlayerProfileModal({ playerId, teamId, leagueSlug, seaso
 /**
  * The card itself; also the body of the player page (asPage: the name is the
  * page's h1 and there is no link to the page).
+ * @param season the season being browsed: the stats open on it when the player has it
  */
-export function PlayerCard({ card, year, leagueSlug, onClose, asPage = false }) {
+export function PlayerCard({ card, year, leagueSlug, season = null, onClose, asPage = false }) {
   const { pathname } = useLocation();
-  const compareTo = paths.compare(playerParam({ id: card.id, teamId: card.team?.id, leagueSlug }));
+  // Retired players open on their all-time numbers.
+  const [view, setView] = useState(card.retired ? 'career' : 'season');
+  const [pickedSeason, setPickedSeason] = useState(null);
+  // Remembered for the players page's "Recently viewed".
+  const addRecentPlayer = useAppStore((s) => s.addRecentPlayer);
+  const recent = recentEntry(card, leagueSlug);
+  const recentKey = JSON.stringify(recent);
+  useEffect(() => { addRecentPlayer(JSON.parse(recentKey)); }, [addRecentPlayer, recentKey]);
+  const compareTo = paths.compare(
+    playerParam({ id: card.id, teamId: card.team?.id, leagueSlug }),
+    null,
+    { view, as: view === 'season' ? pickedSeason : null },
+  );
   const Heading = asPage ? 'h1' : 'h2';
   const [espnFailed, setEspnFailed] = useState(false);
   const [wikiFailed, setWikiFailed] = useState(false);
@@ -75,7 +91,6 @@ export function PlayerCard({ card, year, leagueSlug, onClose, asPage = false }) 
     gcTime: 24 * 60 * 60 * 1000,
     retry: 1,
   });
-
 
   return (
     <article className="pc-card">
@@ -105,9 +120,11 @@ export function PlayerCard({ card, year, leagueSlug, onClose, asPage = false }) 
           <p className="pc-role">
             {card.posShort && <span className="pc-pos">{card.posShort}</span>}
             {card.position}
+            {card.retired && <span className="pc-retired">Retired</span>}
           </p>
           {card.team && (
             <Link className="pc-club" to={paths.team({ id: card.team.id, name: card.team.name })} onClick={onClose}>
+              {card.retired && <span className="pc-club-k">Last club</span>}
               {card.team.logo && <img src={card.team.logo} alt="" width="20" height="20" />}
               {card.team.name}
             </Link>
@@ -131,21 +148,14 @@ export function PlayerCard({ card, year, leagueSlug, onClose, asPage = false }) 
         {card.height && <div><dt>Height</dt><dd>{card.height}</dd></div>}
       </dl>
 
-      <section className="pc-stats" aria-labelledby="pc-stats-h">
-        <h3 id="pc-stats-h" className="pc-h">{card.statsTitle}</h3>
-        {card.stats.length > 0 ? (
-          <dl className="pc-stat-grid">
-            {card.stats.map((s) => (
-              <div key={s.label} className="pc-stat">
-                <dd>{s.value}</dd>
-                <dt>{s.label}</dt>
-              </div>
-            ))}
-          </dl>
-        ) : (
-          <p className="pc-note">No stats from ESPN for this season yet.</p>
-        )}
-      </section>
+      <PlayerStats
+        card={card}
+        view={view}
+        onView={setView}
+        season={pickedSeason}
+        onSeason={setPickedSeason}
+        preferSeason={season}
+      />
 
       {card.id && (
         <div className="pc-actions">

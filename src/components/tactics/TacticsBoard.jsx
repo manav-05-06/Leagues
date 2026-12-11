@@ -4,7 +4,8 @@ import {
   createInitialState,
   clamp,
 } from './boardState.js';
-import { encode, decode } from './boardCodec.js';
+import { encode, decode, decodedDrawings } from './boardCodec.js';
+import DrawLayer, { DrawBar } from './DrawLayer';
 import { resolveTeamColors } from '../../utils/teamColors.js';
 import {
   fetchLeagueTeams,
@@ -38,6 +39,9 @@ export default function TacticsBoard() {
   const [selectedSquadPlayer, setSelectedSquadPlayer] = useState(null);
   const [activePitchPlayer, setActivePitchPlayer] = useState(null);
   const [dragging, setDragging] = useState(null);
+  // Drawing: 'move' (players) or a line kind ('run', 'pass'); the line being drawn.
+  const [tool, setTool] = useState('move');
+  const [sketch, setSketch] = useState(null);
 
   // Mobile squad tab ('a' | 'b')
   const [mobileSquadTab, setMobileSquadTab] = useState('a');
@@ -178,6 +182,7 @@ export default function TacticsBoard() {
           });
         }
       }
+      dispatch({ type: 'SET_DRAWINGS', drawings: decodedDrawings(decoded) });
     } catch (err) {
       console.error('Failed to load board from code:', err);
       dispatch({ type: 'SET_NOTICE', notice: "This link doesn't work" });
@@ -274,9 +279,25 @@ export default function TacticsBoard() {
     };
   }, []);
 
+  // Drawing a line: press, drag, let go (from anywhere, or from a player).
+  const startSketch = (e, x, y) => {
+    e.preventDefault();
+    svgRef.current?.setPointerCapture?.(e.pointerId);
+    setSketch({ kind: tool, x1: x, y1: y, x2: x, y2: y, pointerId: e.pointerId });
+  };
+  const handlePitchPointerDown = (e) => {
+    if (tool === 'move') return;
+    const { x, y } = getBoardCoordinates(e.clientX, e.clientY);
+    startSketch(e, x, y);
+  };
+
   // Handle pointer down on a player token on pitch
   const handleTokenPointerDown = (e, player, side) => {
     e.stopPropagation();
+    if (tool !== 'move') {
+      startSketch(e, player.x, player.y);
+      return;
+    }
     e.currentTarget.setPointerCapture(e.pointerId);
     setActivePitchPlayer(player);
     setSelectedSquadPlayer(null);
@@ -292,6 +313,11 @@ export default function TacticsBoard() {
 
   // Handle pointer move on pitch
   const handlePitchPointerMove = (e) => {
+    if (sketch) {
+      const { x, y } = getBoardCoordinates(e.clientX, e.clientY);
+      setSketch((prev) => (prev ? { ...prev, x2: x, y2: y } : null));
+      return;
+    }
     if (!dragging) return;
     const { x, y } = getBoardCoordinates(e.clientX, e.clientY);
     setDragging((prev) => (prev ? { ...prev, currentX: x, currentY: y } : null));
@@ -299,6 +325,12 @@ export default function TacticsBoard() {
 
   // Handle pointer up on pitch
   const handlePitchPointerUp = (e) => {
+    if (sketch) {
+      const { x, y } = getBoardCoordinates(e.clientX, e.clientY);
+      dispatch({ type: 'ADD_DRAWING', drawing: { ...sketch, x2: x, y2: y } });
+      setSketch(null);
+      return;
+    }
     if (!dragging) return;
     const { x, y } = getBoardCoordinates(e.clientX, e.clientY);
     const { player, side } = dragging;
@@ -331,6 +363,7 @@ export default function TacticsBoard() {
 
   // Click on Pitch background: if a squad player was selected (tap-to-place), place them
   const handlePitchClick = (e) => {
+    if (tool !== 'move') return;
     if (selectedSquadPlayer) {
       const { x, y } = getBoardCoordinates(e.clientX, e.clientY);
       dispatch({
@@ -540,12 +573,24 @@ export default function TacticsBoard() {
         </div>
 
         {/* Pitch Area */}
-        <div onClick={handlePitchClick}>
+        <div className="tactics-pitch-col">
+          <DrawBar
+            tool={tool}
+            onTool={setTool}
+            count={state.drawings?.length || 0}
+            onClear={() => dispatch({ type: 'CLEAR_DRAWINGS' })}
+          />
+          <div onClick={handlePitchClick} className={tool !== 'move' ? 'is-drawing' : undefined}>
           <Pitch
             svgRef={svgRef}
+            onPointerDown={handlePitchPointerDown}
             onPointerMove={handlePitchPointerMove}
             onPointerUp={handlePitchPointerUp}
           >
+            <DrawLayer
+              drawings={state.drawings || []}
+              sketch={sketch}
+            />
             {/* Team A Players */}
             {state.teams.a.onPitch.map((player) => (
               <PlayerToken
@@ -584,6 +629,7 @@ export default function TacticsBoard() {
               />
             ))}
           </Pitch>
+          </div>
         </div>
 
         {/* Team B Desktop Squad Panel */}

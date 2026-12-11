@@ -173,3 +173,36 @@ export function headToHead(seasonseries, homeId, awayId) {
   });
   return { games, wins, draws, goals };
 }
+
+/**
+ * Where the two teams of a match stand in their league table. Teams close
+ * together (ranks at most 4 apart) get the run of rows between them, one
+ * either side; teams far apart get their own rows with a gap between.
+ * @param groups  standings groups ({ entries }); the group holding both teams is used
+ * @returns {{ rows: [{ ...entry, side: 'home'|'away'|null, gapBefore }], pointsGap } | null}
+ */
+export function matchTableRows(groups, homeId, awayId) {
+  const h = String(homeId);
+  const a = String(awayId);
+  for (const g of groups || []) {
+    const list = (g.entries || []).slice().sort((x, y) => (x.rank ?? 99) - (y.rank ?? 99));
+    const hi = list.findIndex((e) => String(e.team?.id) === h);
+    const ai = list.findIndex((e) => String(e.team?.id) === a);
+    if (hi < 0 || ai < 0) continue;
+    const side = (e) => (String(e.team?.id) === h ? 'home' : String(e.team?.id) === a ? 'away' : null);
+    const lo = Math.min(hi, ai);
+    const top = Math.max(hi, ai);
+    const picked = top - lo <= 4
+      ? list.slice(Math.max(0, lo - 1), Math.min(list.length, top + 2))
+      : [list[lo], list[top]];
+    const rows = picked.map((e, i) => ({
+      ...e,
+      side: side(e),
+      gapBefore: i > 0 && list.indexOf(e) - list.indexOf(picked[i - 1]) > 1,
+    }));
+    const pts = (i) => Number(list[i].stats?.points);
+    const pointsGap = Number.isFinite(pts(hi)) && Number.isFinite(pts(ai)) ? Math.abs(pts(hi) - pts(ai)) : null;
+    return { rows, pointsGap };
+  }
+  return null;
+}

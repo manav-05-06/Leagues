@@ -50,13 +50,24 @@ test('pickWikiPhoto takes the matching footballer only', () => {
     { index: 1, title: 'Mohamed Salah', description: 'Egyptian footballer (born 1992)', thumbnail: { source: 'salah.jpg' } },
   ];
   assert.equal(pickWikiPhoto(pages, 'Mohamed Salah', 1992), 'salah.jpg');
-  assert.equal(pickWikiPhoto(pages, 'Mohamed Salah', 1956), '', 'a manager page is not a player photo');
+  // A manager page counts only as a former player: exact name and birth year.
+  assert.equal(pickWikiPhoto(pages, 'Mohamed Salah', 1956), 'old.jpg');
+  assert.equal(pickWikiPhoto(pages, 'Mohamed Salah', 1971), '', 'not a manager born another year');
+  assert.equal(pickWikiPhoto([{ index: 1, title: 'Steven Gerrard', description: 'English football manager (born 1980)', thumbnail: { source: 'sg.jpg' } }], 'Steven Gerrard', 1980), 'sg.jpg');
+  assert.equal(pickWikiPhoto([{ index: 1, title: 'Steven Gerrard', description: 'English football manager (born 1980)', thumbnail: { source: 'sg.jpg' } }], 'Steven Gerrard'), '', 'no birth year, no manager pages');
   // Wrong person with the same surname and a different birth year
   assert.equal(pickWikiPhoto([{ index: 1, title: 'Kevin Brobbey', description: 'Dutch footballer (born 1993)', thumbnail: { source: 'k.jpg' } }], 'Brian Brobbey', 2002), '');
   // Accents and no photo
   assert.equal(pickWikiPhoto([{ index: 1, title: 'João Neves', description: 'Portuguese footballer (born 2004)', thumbnail: { source: 'jn.jpg' } }], 'Joao Neves', 2004), 'jn.jpg');
   assert.equal(pickWikiPhoto([{ index: 1, title: 'Trey Nyoni', description: 'English footballer (born 2007)' }], 'Trey Nyoni', 2007), '');
   assert.equal(pickWikiPhoto([], 'X'), '');
+  // Described as a "football player" (Zidane), not his son with the same surname.
+  const zidane = [
+    { index: 1, title: 'Zinedine Zidane', description: 'French football player and manager (born 1972)', thumbnail: { source: 'zz.jpg' } },
+    { index: 2, title: 'Luca Zidane', description: 'Algerian-French footballer (born 1998)', thumbnail: { source: 'luca.jpg' } },
+  ];
+  assert.equal(pickWikiPhoto(zidane, 'Zinedine Zidane', 1972), 'zz.jpg');
+  assert.equal(pickWikiPhoto([{ index: 1, title: 'Jose Mourinho', description: 'Portuguese football manager (born 1963)', thumbnail: { source: 'm.jpg' } }], 'Jose Mourinho', 1970), '', 'a manager page needs the same birth year');
   // No birth year: only an exact full-name match counts
   const alex = [{ index: 1, title: 'Alex Pereira (footballer, born 1999)', description: 'Brazilian footballer', thumbnail: { source: 'a.jpg' } }];
   assert.equal(pickWikiPhoto(alex, 'Alex Pereira'), 'a.jpg', 'disambiguated title still matches the name');
