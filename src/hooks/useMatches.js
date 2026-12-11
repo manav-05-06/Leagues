@@ -9,6 +9,9 @@ import {
   fetchLeagueLeaders,
   fetchLeagueExtraLeaders,
   fetchFullPlayerProfile,
+  fetchPlayerSeasonLog,
+  fetchPlayerSeasonNumbers,
+  fetchPlayerCareerNumbers,
   fetchTeamScheduleRaw,
   searchPlayers,
   mapSummaryHeader,
@@ -280,6 +283,42 @@ export function usePlayerProfile(id, teamId, slug, season, options = {}) {
     queryFn: () => fetchFullPlayerProfile(id, teamId, slug, season),
     enabled: Boolean(id),
     staleTime: 5 * 60 * 1000,
+    ...options,
+  });
+}
+
+/** The seasons and competitions a player has numbers in (retired players too). */
+export function usePlayerSeasonLog(id, options = {}) {
+  return useQuery({
+    queryKey: ['playerSeasonLog', id],
+    queryFn: () => fetchPlayerSeasonLog(id),
+    enabled: Boolean(id),
+    staleTime: 6 * 60 * 60 * 1000,
+    retry: 1,
+    ...options,
+  });
+}
+
+/** One season's numbers for a player: each competition and the total. */
+export function usePlayerSeasonNumbers(id, season, entries, options = {}) {
+  return useQuery({
+    queryKey: ['playerSeasonNumbers', id, season],
+    queryFn: () => fetchPlayerSeasonNumbers(entries),
+    enabled: Boolean(id && season && entries?.length),
+    staleTime: 30 * 60 * 1000,
+    retry: 1,
+    ...options,
+  });
+}
+
+/** ESPN's all-time totals for a player. */
+export function usePlayerCareer(id, options = {}) {
+  return useQuery({
+    queryKey: ['playerCareer', id],
+    queryFn: () => fetchPlayerCareerNumbers(id),
+    enabled: Boolean(id),
+    staleTime: 6 * 60 * 60 * 1000,
+    retry: 1,
     ...options,
   });
 }

@@ -96,3 +96,20 @@ test('decode returns null on invalid or malicious inputs and never throws', () =
   const oobCode = Buffer.from(JSON.stringify(oobCoords)).toString('base64url');
   assert.equal(decode(oobCode), null);
 });
+
+test('drawn lines go into the link and come back; older links have none; bad ones are refused', async () => {
+  const { decodedDrawings } = await import('./boardCodec.js');
+  const board = {
+    name: 'x', bottom: 'b',
+    teams: { a: { league: 'eng.1', teamId: '359', formation: '4-3-3', onPitch: [] }, b: { league: 'eng.1', teamId: '363', formation: '4-3-3', onPitch: [] } },
+    drawings: [{ kind: 'run', x1: 20.4, y1: 80, x2: 30, y2: 40.6 }, { kind: 'pass', x1: 50, y1: 70, x2: 80, y2: 30 }],
+  };
+  const decoded = decode(encode(board));
+  assert.deepEqual(decodedDrawings(decoded), [
+    { kind: 'run', x1: 20, y1: 80, x2: 30, y2: 41 },
+    { kind: 'pass', x1: 50, y1: 70, x2: 80, y2: 30 },
+  ]);
+  assert.deepEqual(decodedDrawings(decode(encode({ ...board, drawings: [] }))), []);
+  const bad = Buffer.from(JSON.stringify({ v: 1, n: '', bt: 'b', a: { p: [] }, b: { p: [] }, d: [[2, 1, 1, 50, 50]] })).toString('base64url');
+  assert.equal(decode(bad), null);
+});

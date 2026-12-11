@@ -3,10 +3,10 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { Search, X, Plus, ArrowLeftRight } from 'lucide-react';
 import { useAppStore } from '../store.js';
 import { usePlayerProfile, usePlayerSearch } from '../hooks/useMatches';
+import { usePlayerStats } from '../hooks/usePlayerStats.js';
 import { useDocumentHead } from '../hooks/useDocumentHead';
 import { playerCard, birthYear } from '../ui/playerCard.js';
 import { playerNumbers, compareRows, shareOf, playerParam, parsePlayerParam } from '../ui/playerCompare.js';
-import { seasonLabel } from '../ui/leagueTable.js';
 import { paths } from '../routes.js';
 import PlayerPhoto from '../components/PlayerPhoto';
 import './ComparePage.css';
@@ -14,9 +14,10 @@ import './ComparePage.css';
 const PAGE = { kind: 'static', page: 'compare' };
 
 /**
- * Two players side by side for the season: goals, assists, shots, cards (or
- * saves and goals conceded for two goalkeepers). The pair lives in the URL
- * (?a=&b=), so a comparison can be shared.
+ * Two players side by side, for a season each (every competition added up)
+ * or all time: goals, assists, shots, cards (or clean sheets, saves and goals
+ * conceded for two goalkeepers). Retired players work too. Everything lives
+ * in the URL (?a=&b=&as=&bs=&view=career), so a comparison can be shared.
  */
 export default function ComparePage({ onPlayerSelect }) {
   const [params, setParams] = useSearchParams();
@@ -27,19 +28,28 @@ export default function ComparePage({ onPlayerSelect }) {
 
   const a = parsePlayerParam(params.get('a'));
   const b = parsePlayerParam(params.get('b'));
+  const view = params.get('view') === 'career' ? 'career' : 'season';
+  const perGame = params.get('per') === 'game';
   const [picking, setPicking] = useState(() => (!a ? 'a' : !b ? 'b' : null));
 
   const qa = usePlayerProfile(a?.id, a?.teamId, a?.leagueSlug || 'eng.1', season);
   const qb = usePlayerProfile(b?.id, b?.teamId, b?.leagueSlug || 'eng.1', season);
   const cardA = useMemo(() => playerCard(qa.data?.profile, qa.data?.seasonStats, season), [qa.data, season]);
   const cardB = useMemo(() => playerCard(qb.data?.profile, qb.data?.seasonStats, season), [qb.data, season]);
+  const sa = usePlayerStats(a?.id, { view, season: params.get('as'), preferSeason: season });
+  const sb = usePlayerStats(b?.id, { view, season: params.get('bs'), preferSeason: season });
 
-  const setSlot = (slot, value) => {
+  const setParam = (changes) => {
     const next = new URLSearchParams(params);
-    if (value) next.set(slot, value);
-    else next.delete(slot);
+    for (const [k, v] of Object.entries(changes)) {
+      if (v) next.set(k, v);
+      else next.delete(k);
+    }
     setParams(next, { replace: true });
   };
+  // A new player starts on the season being browsed (or their latest).
+  const setSlot = (slot, value) => setParam({ [slot]: value, [`${slot}s`]: null });
+  const setView = (v) => setParam({ view: v === 'career' ? 'career' : null });
   const choose = (slot, p) => {
     setSlot(slot, playerParam(p));
     const other = slot === 'a' ? b : a;
@@ -47,21 +57,32 @@ export default function ComparePage({ onPlayerSelect }) {
   };
   const swap = () => {
     const next = new URLSearchParams(params);
-    const va = params.get('a');
-    const vb = params.get('b');
-    if (vb) next.set('a', vb); else next.delete('a');
-    if (va) next.set('b', va); else next.delete('b');
+    for (const [x, y] of [['a', 'b'], ['as', 'bs']]) {
+      const vx = params.get(x);
+      const vy = params.get(y);
+      if (vy) next.set(x, vy); else next.delete(x);
+      if (vx) next.set(y, vx); else next.delete(y);
+    }
     setParams(next, { replace: true });
   };
 
   const keepers = Boolean(cardA?.isKeeper && cardB?.isKeeper);
   const mixed = Boolean(cardA && cardB && cardA.isKeeper !== cardB.isKeeper);
-  const rows = useMemo(() => {
-    if (!qa.data && !qb.data) return [];
-    const na = qa.data ? playerNumbers(qa.data.profile, qa.data.seasonStats) : null;
-    const nb = qb.data ? playerNumbers(qb.data.profile, qb.data.seasonStats) : null;
-    return compareRows(na, nb, { keepers });
-  }, [qa.data, qb.data, keepers]);
+  // No season log from ESPN: the profile's numbers for the season being browsed.
+  const numbersOf = (q, st) => {
+    if (!q.data) return null;
+    if (view === 'season' && st.noLog) return playerNumbers(q.data.profile, q.data.seasonStats);
+    return st.numbers;
+  };
+  const na = numbersOf(qa, sa);
+  const nb = numbersOf(qb, sb);
+  const rows = compareRows(na, nb, { keepers, perGame });
+  const loadingNumbers = (Boolean(a) && sa.isLoading) || (Boolean(b) && sb.isLoading);
+  const failedNumbers = (Boolean(a) && sa.isError) || (Boolean(b) && sb.isError);
+  const labelOf = (st) => (view === 'season' && !st.noLog ? st.seasonLabel : null);
+  const tableTitle = view === 'career'
+    ? 'All time'
+    : [...new Set([cardA && labelOf(sa), cardB && labelOf(sb)].filter(Boolean))].join(' vs ') || 'This season';
   const both = Boolean(cardA && cardB);
   const wins = { a: rows.filter((r) => r.better === 'a').length, b: rows.filter((r) => r.better === 'b').length };
 
@@ -71,7 +92,11 @@ export default function ComparePage({ onPlayerSelect }) {
         <header className="cmp-head">
           <p className="cmp-crumb"><Link to={paths.players()}>Players</Link></p>
           <h1 className="cmp-title">Compare players</h1>
-          <p className="cmp-sub">{seasonLabel(season)} season, side by side.</p>
+          <p className="cmp-sub">Any season, or all time, side by side.</p>
+          <div className="cmp-seg" role="group" aria-label="Compare numbers for">
+            <button type="button" aria-pressed={view === 'season'} onClick={() => setView('season')}>Season</button>
+            <button type="button" aria-pressed={view === 'career'} onClick={() => setView('career')}>All time</button>
+          </div>
         </header>
 
         <div className="cmp-pair">
@@ -84,6 +109,8 @@ export default function ComparePage({ onPlayerSelect }) {
             active={picking === 'a'}
             onPick={() => setPicking('a')}
             onRemove={() => { setSlot('a', null); setPicking('a'); }}
+            stats={view === 'season' ? sa : null}
+            onSeason={(y) => setParam({ as: y })}
             onOpen={cardA && onPlayerSelect ? () => onPlayerSelect({ id: cardA.id, teamId: cardA.team?.id, leagueSlug: a?.leagueSlug }) : null}
           />
           <button type="button" className="cmp-swap" onClick={swap} disabled={!a && !b} aria-label="Swap players">
@@ -98,6 +125,8 @@ export default function ComparePage({ onPlayerSelect }) {
             active={picking === 'b'}
             onPick={() => setPicking('b')}
             onRemove={() => { setSlot('b', null); setPicking('b'); }}
+            stats={view === 'season' ? sb : null}
+            onSeason={(y) => setParam({ bs: y })}
             onOpen={cardB && onPlayerSelect ? () => onPlayerSelect({ id: cardB.id, teamId: cardB.team?.id, leagueSlug: b?.leagueSlug }) : null}
           />
         </div>
@@ -112,18 +141,30 @@ export default function ComparePage({ onPlayerSelect }) {
           />
         )}
 
+        {rows.length === 0 && (cardA || cardB) && (
+          <div className="cmp-table" aria-live="polite" aria-busy={loadingNumbers}>
+            {loadingNumbers
+              ? <ul className="cmp-rows" aria-hidden="true">{[0, 1, 2].map((i) => <li key={i} className="cmp-skel is-row" />)}</ul>
+              : <p className="cmp-note">{failedNumbers ? 'Couldn\u2019t load the numbers. Try again in a moment.' : view === 'career' ? 'No all-time numbers from ESPN for these players.' : 'No numbers from ESPN for this season.'}</p>}
+          </div>
+        )}
+
         {rows.length > 0 && (
-          <section className="cmp-table" aria-labelledby="cmp-stats-h">
+          <section className="cmp-table" aria-labelledby="cmp-stats-h" aria-busy={loadingNumbers}>
             <div className="cmp-table-head">
-              <h2 id="cmp-stats-h" className="cmp-h">{keepers ? 'Goalkeeping' : 'This season'}</h2>
-              {both && (wins.a || wins.b) ? (
-                <span className="cmp-tally">
-                  Better in: {cardA.last || cardA.name} <b className="is-a">{wins.a}</b>
-                  {' · '}
-                  {cardB.last || cardB.name} <b className="is-b">{wins.b}</b>
-                </span>
-              ) : null}
+              <h2 id="cmp-stats-h" className="cmp-h">{keepers ? `Goalkeeping · ${tableTitle}` : tableTitle}</h2>
+              <div className="cmp-seg is-small" role="group" aria-label="Show">
+                <button type="button" aria-pressed={!perGame} onClick={() => setParam({ per: null })}>Totals</button>
+                <button type="button" aria-pressed={perGame} onClick={() => setParam({ per: 'game' })}>Per game</button>
+              </div>
             </div>
+            {both && (wins.a || wins.b) ? (
+              <p className="cmp-tally">
+                Better in: {cardA.last || cardA.name} <b className="is-a">{wins.a}</b>
+                {' · '}
+                {cardB.last || cardB.name} <b className="is-b">{wins.b}</b>
+              </p>
+            ) : null}
             {mixed && <p className="cmp-note">One of these is a goalkeeper, so shooting numbers say little about them.</p>}
             <ol className="cmp-rows">
               {rows.map((r) => {
@@ -133,7 +174,7 @@ export default function ComparePage({ onPlayerSelect }) {
                     <span className={`cmp-v is-a ${r.better === 'a' ? 'is-better' : ''}`}>{r.aText}</span>
                     <span className="cmp-l">{r.label}</span>
                     <span className={`cmp-v is-b ${r.better === 'b' ? 'is-better' : ''}`}>{r.bText}</span>
-                    {both && (
+                    {both && r.a != null && r.b != null && (
                       <span className="cmp-bar" aria-hidden="true">
                         <span className="is-a" style={{ width: `${share}%` }} />
                         <span className="is-b" style={{ width: `${100 - share}%` }} />
@@ -149,7 +190,11 @@ export default function ComparePage({ onPlayerSelect }) {
               })}
             </ol>
             <p className="cmp-note">
-              League numbers from ESPN for the club they play for. The better number is highlighted; for cards and goals conceded, fewer is better.
+              {view === 'career'
+                ? `ESPN\u2019s all-time records, every competition. ESPN keeps no all-time ${keepers ? 'saves or goals conceded' : 'assists or shots'}: compare a season for those.`
+                : 'Every competition in the season from ESPN, club friendlies left out.'}
+              {perGame && ' Per game divides each count by appearances (ESPN\u2019s minutes are too patchy for per 90).'}
+              {' '}The better number is highlighted; for cards and goals conceded, fewer is better.
             </p>
           </section>
         )}
@@ -158,7 +203,7 @@ export default function ComparePage({ onPlayerSelect }) {
   );
 }
 
-function Slot({ side, card, year, loading, failed, active, onPick, onRemove, onOpen }) {
+function Slot({ side, card, year, loading, failed, active, onPick, onRemove, onOpen, stats, onSeason }) {
   if (loading) {
     return (
       <div className={`cmp-slot is-${side}`} aria-busy="true">
@@ -189,13 +234,21 @@ function Slot({ side, card, year, loading, failed, active, onPick, onRemove, onO
         ? <button type="button" className="cmp-name" onClick={onOpen}>{card.name}</button>
         : <span className="cmp-name">{card.name}</span>}
       <span className="cmp-meta">
-        {[card.posShort || card.position, card.age && `${card.age} yrs`].filter(Boolean).join(' · ')}
+        {[card.posShort || card.position, card.retired ? 'Retired' : card.age && `${card.age} yrs`].filter(Boolean).join(' · ')}
       </span>
       {card.team && (
         <Link to={paths.team({ id: card.team.id, name: card.team.name })} className="cmp-club">
           {card.team.logo && <img src={card.team.logo} alt="" width="18" height="18" />}
           <span>{card.team.name}</span>
         </Link>
+      )}
+      {stats?.seasons.length > 0 && (
+        <label className="cmp-season">
+          <span className="sr-only">{card.name}&apos;s season</span>
+          <select value={stats.season || ''} onChange={(e) => onSeason(e.target.value)}>
+            {stats.seasons.map((s) => <option key={s.year} value={s.year}>{s.label}</option>)}
+          </select>
+        </label>
       )}
       <button type="button" className={`cmp-change ${active ? 'is-active' : ''}`} onClick={onPick}>Change</button>
     </div>

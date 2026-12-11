@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ArrowDown, ArrowUp, ChevronDown } from 'lucide-react';
 import { byRating, ratingBand, BASE_RATING } from '../../ui/playerRatings.js';
 import { recentChange } from '../../ui/commentary.js';
+import PlayerPhoto from '../PlayerPhoto';
 import { BallIcon, CardIcon } from './MatchIcons';
 import { Bench } from './MatchExtras';
 
@@ -29,7 +30,7 @@ export function RatingChip({ rating, best, open, onToggle, controls }) {
  * Player ratings for both teams: starters in line-up order then subs, or
  * sorted by rating. Shows goals, assists, cards and sub minutes per player.
  */
-export default function PlayerRatings({ ratings, lineups = {}, events, nowMinute, home, away, isLive, renderPlayer }) {
+export default function PlayerRatings({ ratings, lineups = {}, events, nowMinute, home, away, isLive, renderPlayer, photoFor }) {
   const [sort, setSort] = useState('lineup');
   const [open, setOpen] = useState(null);
   const sides = [
@@ -65,7 +66,10 @@ export default function PlayerRatings({ ratings, lineups = {}, events, nowMinute
                   const panelId = `mc-rb-${p.id}`;
                   return (
                     <li key={p.id} className={`mc-rating-row ${i === firstSub && i > 0 ? 'is-first-sub' : ''}`}>
-                      <span className="mc-rating-num" aria-label={`Shirt ${p.jersey}`}>{p.jersey}</span>
+                      <span className="mc-rating-face">
+                        <PlayerPhoto name={p.name} src={photoFor?.({ name: p.name }) || ''} size={32} lookup={false} />
+                        {p.jersey != null && p.jersey !== '' && <span className="mc-rating-num" aria-label={`Shirt ${p.jersey}`}>{p.jersey}</span>}
+                      </span>
                       <span className="mc-rating-who">
                         <span className="mc-rating-name">{renderPlayer({ id: p.id, name: p.short || p.name }, team.id)}</span>
                         <PlayerBadges p={p} />

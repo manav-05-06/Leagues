@@ -537,3 +537,57 @@
   font-size: 11px;
   color: var(--text-muted, var(--text-2));
 }
+
+/* ---------- Drawing runs and passes ---------- */
+.tactics-pitch-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.tactics-draw-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  max-width: 600px;
+  width: 100%;
+  margin: 0 auto;
+}
+.tactics-draw-tools {
+  display: inline-flex;
+  padding: 2px;
+  gap: 2px;
+  background: var(--surface-2, #1c1c1f);
+  border: 1px solid var(--line, #2a2a2e);
+  border-radius: var(--radius-m, 8px);
+}
+.tactics-draw-tools button,
+.tactics-draw-clear {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  background: transparent;
+  color: var(--text-2, #c7c7cc);
+  border: 0;
+  border-radius: calc(var(--radius-m, 8px) - 2px);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tactics-draw-tools button:hover { color: var(--text, #fff); }
+.tactics-draw-tools button[aria-pressed="true"] { background: var(--accent, #f5d90a); color: var(--accent-ink, #0b0b0c); }
+.tactics-draw-clear { border: 1px solid var(--line, #2a2a2e); border-radius: var(--radius-m, 8px); }
+.tactics-draw-clear:disabled { opacity: 0.45; cursor: default; }
+.tactics-draw-tools button:focus-visible,
+.tactics-draw-clear:focus-visible { outline: 2px solid var(--accent, #f5d90a); outline-offset: 2px; }
+.tactics-draw-swatch { display: inline-block; width: 18px; height: 0; border-top: 2px solid currentColor; }
+.tactics-draw-swatch.is-run { border-top-style: dashed; border-top-color: #ffd60a; }
+.tactics-draw-tools button[aria-pressed="true"] .tactics-draw-swatch.is-run { border-top-color: currentColor; }
+.tactics-draw-swatch.is-pass { border-top-color: currentColor; }
+.tactics-draw-hint { flex-basis: 100%; margin: 0; text-align: center; font-size: 0.78rem; color: var(--text-3, #8e8e93); }
+.is-drawing .tactics-pitch-svg { cursor: crosshair; }
+.is-drawing .player-token-group { cursor: crosshair; }
+@media (max-width: 480px) {
+  .tactics-draw-tools button { padding: 0 9px; }
+  .tactics-draw-tools button span:not(.tactics-draw-swatch) { font-size: 0.78rem; }
+}

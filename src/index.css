@@ -1008,24 +1008,42 @@ body::before {
   width: 100%;
 }
 
-.matches-view-layout.has-side-panel {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 420px;
-  gap: 1.5rem;
-  align-items: start;
-}
-
 .matches-main-column {
   min-width: 0;
   width: 100%;
 }
 
-@media (max-width: 1024px) {
-  .matches-view-layout.has-side-panel {
-    grid-template-columns: 1fr;
-    gap: 1.5rem;
-  }
+/* A team picked in the team filter: its panel (components/matches/TeamPanel)
+   above the list on phones and tablets, beside it on laptops. */
+.matches-view-layout.has-team-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.matches-view-layout.has-team-panel > .team-panel {
+  order: -1;
+}
 
+@media (min-width: 1024px) {
+  .matches-view-layout.has-team-panel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 360px;
+    gap: 24px;
+    align-items: start;
+  }
+  .matches-view-layout.has-team-panel > .team-panel {
+    order: 0;
+    position: sticky;
+    top: calc(var(--topbar-h, 56px) + 12px);
+    max-height: calc(100vh - var(--topbar-h, 56px) - 24px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+
+/* The list is narrower beside the panel: one column fewer on big screens. */
+@media (min-width: 1440px) {
+  .has-team-panel .match-groups-wrapper { columns: 2; }
 }
 
 /* Base Modal Dialog & Overlay Rules */

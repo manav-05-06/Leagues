@@ -48,3 +48,32 @@ test('shareOf and player params', () => {
   assert.deepEqual(parsePlayerParam('1~~esp.1'), { id: '1', teamId: null, leagueSlug: 'esp.1' });
   assert.equal(parsePlayerParam('abc'), null);
 });
+
+test('compareRows: all-time numbers (no assists or shots) and the newer rows', () => {
+  const a = { apps: 500, goals: 120, assists: null, shots: null, chances: 80, yellow: 40, red: 3 };
+  const b = { apps: 300, goals: 90, assists: 60, shots: 500, chances: null, yellow: 10, red: 0 };
+  const rows = Object.fromEntries(compareRows(a, b).map((r) => [r.key, r]));
+  assert.equal(rows.ga.aText, '–', 'no goals + assists without assists');
+  assert.equal(rows.ga.bText, '150');
+  assert.equal(rows.chances.aText, '80');
+  assert.equal(rows.chances.better, null);
+  const k = compareRows({ apps: 30, cleanSheets: 12, penaltiesSaved: 2 }, { apps: 30, cleanSheets: 9, penaltiesSaved: null }, { keepers: true });
+  assert.deepEqual(k.map((r) => r.key), ['apps', 'cleanSheets', 'penaltiesSaved']);
+  assert.equal(k[1].better, 'a');
+});
+
+test('compareRows per game: counts over appearances, the per-game duplicates dropped', () => {
+  const a = { apps: 40, goals: 20, assists: 10, shots: 80, onTarget: 40, yellow: 4, red: 0 };
+  const b = { apps: 10, goals: 8, assists: 1, shots: 30, onTarget: 12, yellow: 0, red: 0 };
+  const rows = compareRows(a, b, { perGame: true });
+  const by = Object.fromEntries(rows.map((r) => [r.key, r]));
+  assert.equal(by.apps.aText, '40', 'appearances stay a total');
+  assert.equal(by.goals.label, 'Goals a game');
+  assert.equal(by.goals.aText, '0.50');
+  assert.equal(by.goals.bText, '0.80');
+  assert.equal(by.goals.better, 'b');
+  assert.equal(by.goalsPg, undefined);
+  assert.equal(by.accuracy.aText, '50%', 'percentages are unchanged');
+  assert.equal(by.yellow.aText, '0.10');
+  assert.equal(by.yellow.better, 'b');
+});

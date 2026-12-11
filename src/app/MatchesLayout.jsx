@@ -1,7 +1,10 @@
 // The fixtures layout shared by the home, league and match routes: date strip, league chips, filters and the match list.
-import { useState, useMemo, useRef } from "react";
+import { useState, useMemo, useRef, lazy, Suspense } from "react";
 import MatchList from "../components/MatchList";
 import StatusFilter from "../components/matches/StatusFilter.jsx";
+import TeamFilter from "../components/matches/TeamFilter.jsx";
+import { teamsInMatches, filterByTeam } from "../ui/teamFilter.js";
+import { seasonOptions } from "../ui/seasons.js";
 import FeaturedMatch from "../components/matches/FeaturedMatch.jsx";
 import MyTeams from "../components/home/MyTeams.jsx";
 import EmptyDay from "../components/matches/EmptyDay.jsx";
@@ -19,6 +22,9 @@ import { useAppStore } from "../store";
 import { useShallow } from "zustand/react/shallow";
 import { LEAGUE_SEO_DATA } from "../seo/leagues.js";
 import { ALL_LEAGUES } from "../constants/leagues.js";
+
+// The picked team's panel: only loaded once a team is picked.
+const TeamPanel = lazy(() => import("../components/matches/TeamPanel.jsx"));
 
 export default function MatchesLayout({
   matches,
@@ -45,7 +51,7 @@ export default function MatchesLayout({
 
   const handlePointerDown = (e) => {
     if (selectedLeague !== 'all' || !onDateChange) return;
-    if (e.target.closest('.league-chips-container, .date-strip-container, input, button, select, a, textarea')) {
+    if (e.target.closest('.league-chips-container, .date-strip-container, .team-panel, input, button, select, a, textarea')) {
       return;
     }
     touchStartRef.current = { x: e.clientX, y: e.clientY };
@@ -69,10 +75,14 @@ export default function MatchesLayout({
   const handlePointerCancel = () => {
     touchStartRef.current = null;
   };
-  const { statusFilter, setStatusFilter } = useAppStore(
+  const { statusFilter, setStatusFilter, teamFilter, setTeamFilter, teamQuery, setTeamQuery } = useAppStore(
     useShallow((s) => ({
       statusFilter: s.statusFilter,
       setStatusFilter: s.setStatusFilter,
+      teamFilter: s.teamFilter,
+      setTeamFilter: s.setTeamFilter,
+      teamQuery: s.teamQuery,
+      setTeamQuery: s.setTeamQuery,
     }))
   );
 
@@ -87,19 +97,33 @@ export default function MatchesLayout({
     );
   }, [selectedLeague]);
 
+  // Team filter first, then the status tabs (so their counts are for the chosen team).
+  const teams = useMemo(() => teamsInMatches(matches), [matches]);
+  const teamFiltering = Boolean(teamFilter || teamQuery.trim());
+  const teamMatches = useMemo(
+    () => filterByTeam(matches, { teamId: teamFilter?.id, query: teamQuery }),
+    [matches, teamFilter, teamQuery]
+  );
+  // The picked team's panel, with its crest from the list until its own details load.
+  const panelTeam = useMemo(() => (
+    teamFilter && !isError
+      ? { ...teamFilter, logo: teams.find((t) => t.id === teamFilter.id)?.logo || null }
+      : null
+  ), [teamFilter, teams, isError]);
+
   const filteredMatches = useMemo(() => {
     if (statusFilter !== "all") {
-      return matches.filter((m) => m.status === statusFilter);
+      return teamMatches.filter((m) => m.status === statusFilter);
     }
-    return matches;
-  }, [matches, statusFilter]);
+    return teamMatches;
+  }, [teamMatches, statusFilter]);
 
   const statusCounts = useMemo(() => ({
-    all: matches.length,
-    live: matches.filter((m) => m.status === "live").length,
-    upcoming: matches.filter((m) => m.status === "upcoming").length,
-    finished: matches.filter((m) => m.status === "finished").length,
-  }), [matches]);
+    all: teamMatches.length,
+    live: teamMatches.filter((m) => m.status === "live").length,
+    upcoming: teamMatches.filter((m) => m.status === "upcoming").length,
+    finished: teamMatches.filter((m) => m.status === "finished").length,
+  }), [teamMatches]);
 
   // Importance inputs: followed teams plus today's table positions (G5.6).
   const dayStandings = useDayStandings(selectedLeague === 'all' ? matches : [], RANKED_LEAGUE_IDS);
@@ -109,9 +133,9 @@ export default function MatchesLayout({
 
   // One big card at the top of the day view (G5.6); not in league view.
   const featuredMatch = useMemo(() => {
-    if (selectedLeague !== 'all' || statusFilter !== 'all') return null;
+    if (selectedLeague !== 'all' || statusFilter !== 'all' || teamFiltering) return null;
     return pickFeatured(matches, new Date(), importanceCtx);
-  }, [matches, selectedLeague, statusFilter, importanceCtx]);
+  }, [matches, selectedLeague, statusFilter, teamFiltering, importanceCtx]);
 
   // The day's other big games, under the featured card (day view only).
   const topDayMatches = useMemo(() => {
@@ -259,11 +283,9 @@ export default function MatchesLayout({
               className="season-select-styled"
               aria-label="Select season"
             >
-              <option value="2026">2026-27 Season</option>
-              <option value="2025">2025-26 Season</option>
-              <option value="2024">2024-25 Season</option>
-              <option value="2023">2023-24 Season</option>
-              <option value="2022">2022-23 Season</option>
+              {seasonOptions(selectedLeague, { selected: selectedSeason }).map((s) => (
+                <option key={s.value} value={s.value}>{s.label} Season</option>
+              ))}
             </select>
           </div>
         </div>
@@ -271,6 +293,19 @@ export default function MatchesLayout({
 
       {/* Followed teams, before the day's matches (not affected by the status filter) */}
       {selectedLeague === 'all' && <MyTeams />}
+
+      {/* Team search and team list (hidden while there is nothing to filter) */}
+      {!isError && (teams.length > 1 || teamFiltering) && (
+        <TeamFilter
+          teams={teams}
+          teamFilter={teamFilter}
+          teamQuery={teamQuery}
+          onTeamChange={setTeamFilter}
+          onQueryChange={setTeamQuery}
+          shownCount={filteredMatches.length}
+          totalCount={matches.length}
+        />
+      )}
 
       {/* Segmented Status Filter (G5) */}
       <StatusFilter
@@ -280,7 +315,7 @@ export default function MatchesLayout({
       />
 
       <div
-        className={`matches-view-layout ${isPlaceholderData ? "is-loading-day" : ""}`}
+        className={`matches-view-layout ${isPlaceholderData ? "is-loading-day" : ""} ${panelTeam ? "has-team-panel" : ""}`}
         onPointerDown={handlePointerDown}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerCancel}
@@ -297,6 +332,8 @@ export default function MatchesLayout({
               statusFilter={statusFilter}
               selectedDate={selectedDate}
               onDateChange={selectedLeague === 'all' ? onDateChange : undefined}
+              teamLabel={teamFiltering && matches.length > 0 ? (teamFilter?.name || `“${teamQuery.trim()}”`) : null}
+              onClearTeam={() => { setTeamFilter(null); setTeamQuery(''); }}
             />
           ) : (
             <MatchList
@@ -304,9 +341,15 @@ export default function MatchesLayout({
               onMatchClick={onMatchSelect}
               groupByLeague={selectedLeague === 'all'}
               importanceCtx={importanceCtx}
+              maxColumns={panelTeam ? 2 : undefined}
             />
           )}
         </div>
+        {panelTeam && (
+          <Suspense fallback={null}>
+            <TeamPanel team={panelTeam} onClose={() => setTeamFilter(null)} />
+          </Suspense>
+        )}
       </div>
     </div>
   );
