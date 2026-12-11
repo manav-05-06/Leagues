@@ -2,7 +2,10 @@
 // ESPN's public soccer API; src/api.js re-exports everything here.
 
 import { pickWikiPhoto, wikiFileName, parseWikiCredit } from '../ui/playerCard.js';
-import { espnFetch } from './http.js';
+import { parseSeasonLog, statNumbers, sumNumbers, playedIn, competitionName } from '../ui/playerCareer.js';
+import { espnFetch, mapLimit } from './http.js';
+
+const CORE = 'https://sports.core.api.espn.com/v2/sports/soccer';
 
 export async function fetchPlayerProfile(playerId, leagueSlug = 'eng.1') {
   if (!playerId) return null;
@@ -74,6 +77,63 @@ export async function fetchFullPlayerProfile(playerId, teamId, leagueSlug = 'eng
 }
 
 /**
+ * Every competition a player has numbers in, season by season (club
+ * friendlies left out). Works for retired players. [] when ESPN has none.
+ * @returns {{ slug, year, teamId, url }[]}
+ */
+export async function fetchPlayerSeasonLog(playerId) {
+  if (!playerId) return [];
+  const res = await espnFetch(`${CORE}/athletes/${playerId}/statisticslog`);
+  if (res.status === 404) return [];
+  if (!res.ok) throw new Error(`ESPN API returned ${res.status}`);
+  return parseSeasonLog(await res.json());
+}
+
+/**
+ * One season's numbers: each competition (from fetchPlayerSeasonLog, one
+ * season's entries) and the season's total. Competitions ESPN lists but the
+ * player didn't play in are left out; failed ones are counted.
+ * @returns {{ competitions: { slug, name, year, teamId, numbers }[], total, failed: number }}
+ */
+export async function fetchPlayerSeasonNumbers(entries) {
+  const results = await mapLimit(entries || [], 4, async (e) => {
+    const res = await espnFetch(e.url);
+    if (!res.ok) throw new Error(`ESPN API returned ${res.status}`);
+    return { ...e, name: competitionName(e.slug), numbers: statNumbers(await res.json()) };
+  });
+  const loaded = results.filter(Boolean);
+  if (entries?.length && !loaded.length) throw new Error('Couldn\u2019t load this season');
+  const competitions = loaded.filter((c) => playedIn(c.numbers))
+    .sort((a, b) => (b.numbers.apps ?? 0) - (a.numbers.apps ?? 0));
+  return { competitions, total: sumNumbers(competitions.map((c) => c.numbers)), failed: results.length - loaded.length };
+}
+
+/** ESPN's all-time totals for a player (no assists or shots in them). Null when ESPN has none. */
+export async function fetchPlayerCareerNumbers(playerId) {
+  if (!playerId) return null;
+  const res = await espnFetch(`${CORE}/athletes/${playerId}/statistics`);
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`ESPN API returned ${res.status}`);
+  const n = statNumbers(await res.json());
+  return n.apps == null && n.goals == null ? null : n;
+}
+
+/**
+ * A team's name and crest, from a competition it played in
+ * ({ slug, year, teamId } from fetchPlayerSeasonLog). National teams too.
+ */
+export async function fetchTeamInfo({ slug, year, teamId }) {
+  const res = await espnFetch(`${CORE}/leagues/${slug}/seasons/${year}/teams/${teamId}`);
+  if (!res.ok) throw new Error(`ESPN API returned ${res.status}`);
+  const d = await res.json();
+  return {
+    id: String(d.id || teamId),
+    name: d.shortDisplayName || d.displayName || d.name || '',
+    logo: d.logos?.[0]?.href || '',
+  };
+}
+
+/**
  * A player photo from Wikipedia, for when ESPN has none (most soccer players).
  * Wikipedia's API allows browser requests (origin=*). Returns '' if no match.
  */
@@ -88,7 +148,75 @@ export async function fetchPlayerPhoto(name, year) {
   const res = await fetch(`https://en.wikipedia.org/w/api.php?${params}`);
   if (!res.ok) return '';
   const data = await res.json();
-  return pickWikiPhoto(data?.query?.pages, name, year);
+  const found = pickWikiPhoto(data?.query?.pages, name, year);
+  if (found) return found;
+  // The search can miss the page itself ("Lionel Messi footballer" finds the
+  // rivalry and his career page): try the page titled with the name.
+  const exact = new URLSearchParams({
+    action: 'query', format: 'json', formatversion: '2', origin: '*', redirects: '1',
+    titles: name, prop: 'pageimages|description', piprop: 'thumbnail', pithumbsize: '400', pilicense: 'free',
+  });
+  const res2 = await fetch(`https://en.wikipedia.org/w/api.php?${exact}`);
+  if (!res2.ok) return '';
+  return pickWikiPhoto((await res2.json())?.query?.pages, name, year);
+}
+
+/** The key a photo is cached under (also the player card's: ['playerPhoto', name, year]). */
+export const photoKey = (p) => `${p.name}|${p.born ?? ''}`;
+
+/**
+ * Photos for many players at once (a squad, a leaders list). Wikipedia's
+ * pages titled with each name ("X", "X (footballer)", "X (footballer, born
+ * 1997)") come 50 titles a request; only players none of those fit are
+ * searched for one by one. The same checks as fetchPlayerPhoto apply.
+ * @param players { name, born? }[]
+ * @returns {Promise<Record<string, string>>} photoKey -> image URL ('' when none)
+ */
+export async function fetchPlayerPhotos(players) {
+  const seen = new Set();
+  const list = (players || []).filter((p) => p?.name && !seen.has(photoKey(p)) && seen.add(photoKey(p)));
+  const titlesOf = (p) => [p.born && `${p.name} (footballer, born ${p.born})`, `${p.name} (footballer)`, p.name].filter(Boolean);
+  const all = [...new Set(list.flatMap(titlesOf))];
+  const chunks = [];
+  for (let i = 0; i < all.length; i += 50) chunks.push(all.slice(i, i + 50));
+
+  const pages = new Map();
+  const moved = new Map(); // requested title -> the page's title (normalised, redirected)
+  await mapLimit(chunks, 2, async (titles) => {
+    const params = new URLSearchParams({
+      action: 'query', format: 'json', formatversion: '2', origin: '*', redirects: '1',
+      titles: titles.join('|'), prop: 'pageimages|description', piprop: 'thumbnail',
+      pithumbsize: '400', pilicense: 'free', pilimit: '50',
+    });
+    const res = await fetch(`https://en.wikipedia.org/w/api.php?${params}`);
+    if (!res.ok) return;
+    const q = (await res.json())?.query || {};
+    for (const n of [...(q.normalized || []), ...(q.redirects || [])]) moved.set(n.from, n.to);
+    for (const page of q.pages || []) if (!page.missing) pages.set(page.title, page);
+  });
+  const resolve = (t) => {
+    let title = t;
+    for (let i = 0; i < 3 && moved.has(title); i++) title = moved.get(title);
+    return pages.get(title);
+  };
+
+  const out = {};
+  const missing = [];
+  for (const p of list) {
+    // Judged under the title asked for (a redirect's target can be "Gabriel (footballer, born 1997)").
+    const cands = titlesOf(p).map((t, index) => {
+      const page = resolve(t);
+      return page ? { ...page, title: t, index } : null;
+    }).filter(Boolean);
+    const url = pickWikiPhoto(cands, p.name, p.born || undefined);
+    if (url) out[photoKey(p)] = url;
+    else missing.push(p);
+  }
+  await mapLimit(missing, 3, async (p) => {
+    out[photoKey(p)] = await fetchPlayerPhoto(p.name, p.born || undefined).catch(() => '');
+  });
+  for (const p of list) if (!(photoKey(p) in out)) out[photoKey(p)] = '';
+  return out;
 }
 
 /**

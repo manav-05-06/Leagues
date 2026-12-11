@@ -166,6 +166,37 @@ test('espnFetch (browser): another service\u2019s JSON 404 is not the cache (the
   assert.deepEqual(urls, [`/api/espn?url=${encodeURIComponent(target)}`, target]);
 });
 
+test('espnFetch (browser): a failing cache (Vercel timeout, 5xx) is a 503, never ESPN directly', async (t) => {
+  const target = `${SITE}/all/summary?event=5`;
+  let answer = () => new Response('An error occurred with your deployment\n\nFUNCTION_INVOCATION_TIMEOUT', {
+    status: 504, headers: { 'content-type': 'text/plain', 'x-vercel-error': 'FUNCTION_INVOCATION_TIMEOUT' },
+  });
+  const urls = await inBrowser(t, (url) => (url.startsWith('/api/') ? answer() : json({ header: {} })), async () => {
+    const res = await espnFetch(target);
+    assert.equal(res.status, 503);
+    assert.equal(res.ok, false);
+    assert.match((await res.json()).error, /isn\u2019t answering/);
+    // Vercel's own rate limit page, and a plain 500, are the same.
+    answer = () => new Response('Too Many Requests', { status: 429, headers: { 'content-type': 'text/plain' } });
+    assert.equal((await espnFetch(target)).status, 503);
+    // The cache came back: the next request uses it (no switch to ESPN for the visit).
+    answer = () => cached({ header: { id: '5' } });
+    assert.deepEqual(await (await espnFetch(target)).json(), { header: { id: '5' } });
+  });
+  assert.ok(urls.every((u) => u.startsWith('/api/espn?')), `no ESPN requests: ${urls.join(', ')}`);
+  assert.equal(urls.length, 3);
+});
+
+test('espnFetch (browser): no connection to the site throws, without trying ESPN', async (t) => {
+  const urls = await inBrowser(t, (url) => {
+    if (url.startsWith('/api/')) throw new TypeError('Failed to fetch');
+    return json({});
+  }, async () => {
+    await assert.rejects(espnFetch(`${SITE}/all/summary?event=6`), TypeError);
+  });
+  assert.equal(urls.length, 1);
+});
+
 test('api/espn marks its answers', async (t) => {
   clearEspnMemo();
   t.mock.method(espnDeps, 'fetch', async () => upstream({ ok: 1 }));

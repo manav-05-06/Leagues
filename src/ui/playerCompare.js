@@ -1,7 +1,7 @@
 /**
- * Player comparison: two players' season numbers side by side.
- * Numbers come from the club's roster stats for the season (as on the player
- * card), else ESPN's profile summary.
+ * Player comparison: two players' numbers side by side, for a season or all
+ * time. The numbers are ui/playerCareer.js statNumbers() (every competition),
+ * or, for a player ESPN keeps no season log for, playerNumbers() below.
  */
 
 const num = (v) => {
@@ -39,37 +39,49 @@ const pct = (part, whole) => (part != null && whole ? (part / whole) * 100 : nul
  * The rows to compare. A row shows when either player has a value.
  * @param a, b    playerNumbers()
  * @param keepers true when both are goalkeepers (saves and conceded instead of shooting)
+ * @param perGame counts divided by appearances, so a full season and half of one compare fairly
  * @returns {{ key, label, a, b, aText, bText, better: 'a'|'b'|null }[]}
  */
-export function compareRows(a, b, { keepers = false } = {}) {
+export function compareRows(a, b, { keepers = false, perGame = false } = {}) {
   const defs = [
     { key: 'apps', label: 'Appearances', get: (p) => p.apps },
     ...(keepers
       ? [
-          { key: 'saves', label: 'Saves', get: (p) => p.saves },
-          { key: 'savesPg', label: 'Saves a game', get: (p) => per(p.saves, p.apps), dp: 2 },
-          { key: 'conceded', label: 'Goals conceded', get: (p) => p.conceded, lower: true },
-          { key: 'concededPg', label: 'Conceded a game', get: (p) => per(p.conceded, p.apps), dp: 2, lower: true },
+          { count: true, key: 'cleanSheets', label: 'Clean sheets', get: (p) => p.cleanSheets },
+          { count: true, key: 'saves', label: 'Saves', get: (p) => p.saves },
+          { rate: true, key: 'savesPg', label: 'Saves a game', get: (p) => per(p.saves, p.apps), dp: 2 },
+          { count: true, key: 'conceded', label: 'Goals conceded', get: (p) => p.conceded, lower: true },
+          { rate: true, key: 'concededPg', label: 'Conceded a game', get: (p) => per(p.conceded, p.apps), dp: 2, lower: true },
+          { count: true, key: 'penaltiesSaved', label: 'Penalties saved', get: (p) => p.penaltiesSaved },
         ]
       : [
-          { key: 'goals', label: 'Goals', get: (p) => p.goals },
-          { key: 'assists', label: 'Assists', get: (p) => p.assists },
-          { key: 'ga', label: 'Goals + assists', get: (p) => (p.goals != null || p.assists != null ? (p.goals || 0) + (p.assists || 0) : null) },
-          { key: 'goalsPg', label: 'Goals a game', get: (p) => per(p.goals, p.apps), dp: 2 },
-          { key: 'shots', label: 'Shots', get: (p) => p.shots },
-          { key: 'onTarget', label: 'Shots on target', get: (p) => p.onTarget },
+          { count: true, key: 'goals', label: 'Goals', get: (p) => p.goals },
+          { count: true, key: 'assists', label: 'Assists', get: (p) => p.assists },
+          // Only when both are known: ESPN's all-time numbers have no assists.
+          { count: true, key: 'ga', label: 'Goals + assists', get: (p) => (p.goals != null && p.assists != null ? p.goals + p.assists : null) },
+          { rate: true, key: 'goalsPg', label: 'Goals a game', get: (p) => per(p.goals, p.apps), dp: 2 },
+          { count: true, key: 'chances', label: 'Chances created', get: (p) => p.chances },
+          { count: true, key: 'shots', label: 'Shots', get: (p) => p.shots },
+          { count: true, key: 'onTarget', label: 'Shots on target', get: (p) => p.onTarget },
           { key: 'accuracy', label: 'Shot accuracy', get: (p) => pct(p.onTarget, p.shots), dp: 0, unit: '%' },
           { key: 'conversion', label: 'Goals per shot', get: (p) => pct(p.goals, p.shots), dp: 0, unit: '%' },
         ]),
-    { key: 'yellow', label: 'Yellow cards', get: (p) => p.yellow, lower: true },
-    { key: 'red', label: 'Red cards', get: (p) => p.red, lower: true },
+    { count: true, key: 'yellow', label: 'Yellow cards', get: (p) => p.yellow, lower: true },
+    { count: true, key: 'red', label: 'Red cards', get: (p) => p.red, lower: true },
   ];
   const text = (v, d) => {
     if (v == null) return '–';
     const s = d.dp != null ? v.toFixed(d.dp) : String(v);
     return d.unit ? `${s}${d.unit}` : s;
   };
-  return defs
+  const rows = perGame
+    ? defs
+        .filter((d) => !d.rate)
+        .map((d) => (d.count
+          ? { ...d, label: `${d.label} a game`, get: (p) => per(d.get(p), p.apps), dp: 2 }
+          : d))
+    : defs;
+  return rows
     .map((d) => {
       const va = a ? d.get(a) : null;
       const vb = b ? d.get(b) : null;

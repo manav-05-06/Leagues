@@ -82,3 +82,31 @@ test('groupByDate groups matches by date', () => {
   const groups = groupByDate(matches);
   assert.equal(groups.length, 2);
 });
+
+test('groupByDate: fixtures first (soonest first), then results (newest first), undated last', () => {
+  const at = (day, hour = 15) => `2026-12-${String(day).padStart(2, '0')}T${hour}:00:00`;
+  const matches = [
+    { id: 'aug', kickoff: '2026-08-22T15:00:00', status: 'finished' },
+    { id: 'r5', kickoff: at(5), status: 'finished' },
+    { id: 'r9', kickoff: at(9), status: 'finished' },
+    { id: 'u20', kickoff: at(20), status: 'upcoming' },
+    { id: 'u13', kickoff: at(13), status: 'upcoming' },
+    { id: 'today-done', kickoff: at(11, 12), status: 'finished' },
+    { id: 'today-later', kickoff: at(11, 20), status: 'upcoming' },
+    { id: 'live-yday', kickoff: at(10, 23), status: 'live' },
+    { id: 'tbd', kickoff: null, status: 'postponed' },
+  ];
+  const groups = groupByDate(matches, '2026-12-11');
+  assert.deepEqual(groups.map((g) => g.id), [
+    '2026-12-10', // still live, from before midnight
+    '2026-12-11', // today: one played, one to come
+    '2026-12-13',
+    '2026-12-20',
+    '2026-12-09', // results from here, newest first
+    '2026-12-05',
+    '2026-08-22',
+    'unknown',
+  ]);
+  // Within today: the game to come before the one already played.
+  assert.deepEqual(groups[1].matches.map((m) => m.id), ['today-later', 'today-done']);
+});

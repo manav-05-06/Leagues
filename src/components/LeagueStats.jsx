@@ -4,6 +4,8 @@ import { useLeagueLeaders, useLeagueExtraLeaders, useStandings, useLeagueSeason 
 import { CORE_CATEGORIES, perGame, teamLeaders } from '../ui/leagueStats.js';
 import { seasonLabel } from '../ui/leagueTable.js';
 import { paths } from '../routes.js';
+import { usePlayerPhotos } from '../hooks/usePlayerPhotos.js';
+import PlayerPhoto from './PlayerPhoto.jsx';
 
 /**
  * League stats.
@@ -32,6 +34,14 @@ export default function LeagueStats({ slug, season, name, onPlayerSelect }) {
   const teamHref = (row) => paths.team({ id: row.id, name: row.name });
 
   const data = players.data;
+  // Photos for every player on the boards, in a few batched lookups.
+  const photoPlayers = useMemo(() => {
+    const rows = [...Object.values(data || {}), ...Object.values(extra.data || {})]
+      .filter(Array.isArray)
+      .flatMap((list) => list.slice(0, 20));
+    return rows.map((r) => ({ name: r.name, photo: r.photo || '' }));
+  }, [data, extra.data]);
+  const { photoFor } = usePlayerPhotos(photoPlayers);
   const hasPlayers = Boolean(data?.goals?.length || data?.assists?.length);
   const hasTeams = Boolean(teams && (teams.attack.length || teams.form.length));
   const extraCats = CORE_CATEGORIES.filter((c) => extra.data?.[c.key]?.length);
@@ -59,7 +69,7 @@ export default function LeagueStats({ slug, season, name, onPlayerSelect }) {
   if (!players.isLoading && !hasPlayers && !standings.isLoading && !hasTeams) {
     return (
       <div className="lt-empty">
-        <p>No stats for {name} in {seasonLabel(season)} yet.</p>
+        <p>No stats for {name} in {seasonLabel(season, slug)} yet.</p>
       </div>
     );
   }
@@ -80,6 +90,7 @@ export default function LeagueStats({ slug, season, name, onPlayerSelect }) {
                 unit="goals"
                 rows={data.goals}
                 onOpen={open}
+                photoFor={photoFor}
                 sub={(r) => playerSub(r, [apps(r.apps), perGameText(r)])}
               />
               <Board
@@ -87,6 +98,7 @@ export default function LeagueStats({ slug, season, name, onPlayerSelect }) {
                 unit="assists"
                 rows={data.assists}
                 onOpen={open}
+                photoFor={photoFor}
                 sub={(r) => playerSub(r, [apps(r.apps)])}
               />
               <Board
@@ -94,6 +106,7 @@ export default function LeagueStats({ slug, season, name, onPlayerSelect }) {
                 unit="G+A"
                 rows={data.contributions}
                 onOpen={open}
+                photoFor={photoFor}
                 sub={(r) => playerSub(r, [`${r.goals} G · ${r.assists} A`])}
               />
             </div>
@@ -114,6 +127,7 @@ export default function LeagueStats({ slug, season, name, onPlayerSelect }) {
                   unit={c.unit}
                   rows={extra.data[c.key]}
                   onOpen={open}
+                  photoFor={photoFor}
                   sub={(r) => playerSub(r, [])}
                   limit={5}
                   small
@@ -157,7 +171,7 @@ export default function LeagueStats({ slug, season, name, onPlayerSelect }) {
       )}
 
       <p className="ls-note">
-        Stats from ESPN for {name}, {seasonLabel(season)}. Teams or players level on the same number share a place.
+        Stats from ESPN for {name}, {seasonLabel(season, slug)}. Teams or players level on the same number share a place.
       </p>
     </div>
   );
@@ -204,7 +218,7 @@ function SkeletonCard({ rows, title }) {
  * One ranked list. Rows open a player card (onOpen) or link to a page (hrefFor).
  * Row: { id, name, value, rank, tied, logo? , team? }
  */
-function Board({ title, unit, rows, onOpen, hrefFor, sub, limit = 10, small = false }) {
+function Board({ title, unit, rows, onOpen, hrefFor, sub, limit = 10, small = false, photoFor }) {
   const [expanded, setExpanded] = useState(false);
   const max = small ? limit : expanded ? 20 : limit;
   const shown = rows.slice(0, max);
@@ -224,7 +238,12 @@ function Board({ title, unit, rows, onOpen, hrefFor, sub, limit = 10, small = fa
                 <span className="ls-rank" aria-label={r.tied ? `Joint ${r.rank}` : `Rank ${r.rank}`}>
                   {r.tied && i > 0 && shown[i - 1].rank === r.rank ? '' : r.rank}
                 </span>
-                {logo
+                {photoFor ? (
+                  <span className="ls-face">
+                    <PlayerPhoto name={r.name} src={photoFor(r)} size={32} lookup={false} />
+                    {logo && <img className="ls-face-crest" src={logo} alt="" width="16" height="16" loading="lazy" />}
+                  </span>
+                ) : logo
                   ? <img className="ls-crest" src={logo} alt="" width="24" height="24" loading="lazy" />
                   : <span className="ls-crest is-blank" aria-hidden="true" />}
                 <span className="ls-who">

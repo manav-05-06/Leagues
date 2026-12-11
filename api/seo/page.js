@@ -7,6 +7,7 @@ import { paths, slugify } from '../../src/routes.js';
 import { resolveSiteUrl, isValidEspnId } from '../../src/seo/site.js';
 import { siteLinksHtml, matchDetailsHtml, standingsTableHtml, staticPageHtml, leadersHtml, playerPageHtml, squadHtml } from '../../src/seo/shell.js';
 import { parseSiteLeaders } from '../../src/ui/leagueStats.js';
+import { espnGet } from './_espn.js';
 
 const USER_AGENT = 'LeaguesMatchAnalytics/1.0 (Educational open analytics platform)';
 const memoryCache = new Map();
@@ -26,39 +27,17 @@ function setCache(url, data, ttlMs = 60000) {
   memoryCache.set(url, { data, expiry: Date.now() + ttlMs });
 }
 
-async function fetchWithRetry(url, options = {}, timeoutMs = 3000, retries = 1) {
+// One ESPN answer through the site's shared cache (see _espn.js), kept here a
+// minute too. Not found is { notFound }; any other failure throws, without a
+// retry (asking again while ESPN refuses only extends the block).
+async function fetchEspn(url, req) {
   const cached = getCached(url);
   if (cached) return cached;
-
-  for (let attempt = 0; attempt <= retries; attempt++) {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), timeoutMs);
-    try {
-      const res = await fetch(url, {
-        ...options,
-        signal: controller.signal,
-        headers: {
-          'User-Agent': USER_AGENT,
-          Accept: 'application/json',
-          ...(options.headers || {}),
-        },
-      });
-      clearTimeout(timeout);
-      if (res.status === 404) {
-        return { status: 404, notFound: true };
-      }
-      if (!res.ok) {
-        throw new Error(`HTTP ${res.status}`);
-      }
-      const data = await res.json();
-      setCache(url, data, 60000);
-      return data;
-    } catch (err) {
-      clearTimeout(timeout);
-      if (attempt === retries) throw err;
-    }
-  }
-  return null;
+  const res = await espnGet(url, { req });
+  if (res.status === 404) return { status: 404, notFound: true };
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  setCache(url, res.data, 60000);
+  return res.data;
 }
 
 // Only the BUILT page is usable: the source index.html loads /src/main.jsx,
@@ -124,7 +103,7 @@ export default async function handler(req, res) {
       bodyHtml = `<main class="seo-shell"><nav><a href="/">Matchday Arena</a></nav><h1>Page not found</h1><p>The page you are looking for does not exist.</p><p><a href="/">Back to home</a></p></main>`;
     } else if (kind === 'match') {
       const summaryUrl = `https://site.api.espn.com/apis/site/v2/sports/soccer/all/summary?event=${id}`;
-      const summary = await fetchWithRetry(summaryUrl, {}, 3000, 1);
+      const summary = await fetchEspn(summaryUrl, req);
 
       if (!summary || summary.notFound) {
         statusCode = 404;
@@ -204,7 +183,7 @@ export default async function handler(req, res) {
       }
     } else if (kind === 'team') {
       const teamUrl = `https://site.api.espn.com/apis/site/v2/sports/soccer/all/teams/${id}`;
-      const teamJson = await fetchWithRetry(teamUrl, {}, 3000, 1);
+      const teamJson = await fetchEspn(teamUrl, req);
 
       if (!teamJson || teamJson.notFound) {
         statusCode = 404;
@@ -217,8 +196,8 @@ export default async function handler(req, res) {
         const scheduleBase = `https://site.api.espn.com/apis/site/v2/sports/soccer/${defaultLeagueSlug}/teams/${id}/schedule`;
         // Results (newest first) and upcoming fixtures come from two separate ESPN lists.
         const [resultsJson, fixturesJson] = await Promise.all([
-          fetchWithRetry(scheduleBase, {}, 3000, 1).catch(() => null),
-          fetchWithRetry(`${scheduleBase}?fixture=true`, {}, 3000, 1).catch(() => null),
+          fetchEspn(scheduleBase, req).catch(() => null),
+          fetchEspn(`${scheduleBase}?fixture=true`, req).catch(() => null),
         ]);
         const scheduleJson = {
           events: [
@@ -265,12 +244,7 @@ export default async function handler(req, res) {
         let squadListHtml = '';
         if (defaultLeagueSlug && defaultLeagueSlug !== 'all') {
           try {
-            const roster = await fetchWithRetry(
-              `https://site.api.espn.com/apis/site/v2/sports/soccer/${defaultLeagueSlug}/teams/${id}/roster`,
-              {},
-              3000,
-              1
-            );
+            const roster = await fetchEspn(`https://site.api.espn.com/apis/site/v2/sports/soccer/${defaultLeagueSlug}/teams/${id}/roster`, req);
             const raw = Array.isArray(roster?.athletes) ? roster.athletes : [];
             const list = raw[0]?.items ? raw.flatMap((g) => g.items || []) : raw;
             const squad = list
@@ -327,12 +301,7 @@ export default async function handler(req, res) {
         // Next matches from the current matchday (failure is tolerated).
         let matchesHtml = '';
         try {
-          const board = await fetchWithRetry(
-            `https://site.api.espn.com/apis/site/v2/sports/soccer/${espnSlug}/scoreboard`,
-            {},
-            3000,
-            1
-          );
+          const board = await fetchEspn(`https://site.api.espn.com/apis/site/v2/sports/soccer/${espnSlug}/scoreboard`, req);
           const all = board?.events || [];
           const done = all.filter((e) => e?.status?.type?.state === 'post');
           const events = all
@@ -405,12 +374,7 @@ export default async function handler(req, res) {
         let tableHtml = '';
         try {
           const seasonQs = /^\d{4}$/.test(String(querySeason || '')) ? `?season=${querySeason}` : '';
-          const standings = await fetchWithRetry(
-            `https://site.api.espn.com/apis/v2/sports/soccer/${espnSlug}/standings${seasonQs}`,
-            {},
-            3000,
-            1
-          );
+          const standings = await fetchEspn(`https://site.api.espn.com/apis/v2/sports/soccer/${espnSlug}/standings${seasonQs}`, req);
           tableHtml = standings?.notFound ? '' : standingsTableHtml(standings);
         } catch {
           tableHtml = '';
@@ -441,12 +405,7 @@ export default async function handler(req, res) {
         let leaders = null;
         try {
           const seasonQs = /^\d{4}$/.test(String(querySeason || '')) ? `?season=${querySeason}` : '';
-          const json = await fetchWithRetry(
-            `https://site.api.espn.com/apis/site/v2/sports/soccer/${espnSlug}/statistics${seasonQs}`,
-            {},
-            3000,
-            1
-          );
+          const json = await fetchEspn(`https://site.api.espn.com/apis/site/v2/sports/soccer/${espnSlug}/statistics${seasonQs}`, req);
           leaders = json?.notFound ? null : parseSiteLeaders(json);
         } catch {
           leaders = null;
@@ -469,12 +428,7 @@ export default async function handler(req, res) {
 </main>`;
       }
     } else if (kind === 'player') {
-      const json = await fetchWithRetry(
-        `https://site.api.espn.com/apis/common/v3/sports/soccer/all/athletes/${id}`,
-        {},
-        3000,
-        1
-      );
+      const json = await fetchEspn(`https://site.api.espn.com/apis/common/v3/sports/soccer/all/athletes/${id}`, req);
       const parsed = json && !json.notFound ? playerFromEspn(json) : null;
       if (!parsed?.name) {
         statusCode = 404;

@@ -126,8 +126,40 @@ export function seasonLeaders(squad, top = 3) {
       .filter((x) => x.v > 0)
       .sort((a, b) => b.v - a.v || (a.p.stats.apps - b.p.stats.apps) || (Number(a.p.jersey) || 99) - (Number(b.p.jersey) || 99))
       .slice(0, top)
-      .map(({ p, v }) => ({ id: p.id, name: p.name, jersey: p.jersey, value: v, text: c.text ? c.text(p.stats) : `${v} ${c.unit(v)}` })),
+      .map(({ p, v }) => ({ id: p.id, name: p.name, jersey: p.jersey, born: p.born ?? null, photo: p.photo || '', value: v, text: c.text ? c.text(p.stats) : `${v} ${c.unit(v)}` })),
   })).filter((c) => c.players.length);
+}
+
+/**
+ * The squad at a glance: size, average age, nationalities, injuries.
+ * @returns {{ count, avgAge: string|null, nations: number, injured: number }}
+ */
+export function squadSummary(squad) {
+  const list = squad || [];
+  const ages = list.map((p) => Number(p.age)).filter((a) => a > 0);
+  return {
+    count: list.length,
+    avgAge: ages.length ? (ages.reduce((a, b) => a + b, 0) / ages.length).toFixed(1) : null,
+    nations: new Set(list.map((p) => p.nationality).filter(Boolean)).size,
+    injured: list.filter((p) => p.injured).length,
+  };
+}
+
+export const SQUAD_SORTS = [
+  { key: 'position', label: 'Position' },
+  { key: 'goals', label: 'Goals' },
+  { key: 'assists', label: 'Assists' },
+  { key: 'apps', label: 'Apps' },
+];
+
+/**
+ * The squad in one list, most of a season number first (ties: more games,
+ * then shirt number). Players on none come last, in shirt-number order.
+ */
+export function sortSquad(squad, by) {
+  const v = (p) => Number(p?.stats?.[by]) || 0;
+  const num = (p) => Number(p.jersey) || 999;
+  return (squad || []).slice().sort((a, b) => v(b) - v(a) || (Number(b.stats?.apps) || 0) - (Number(a.stats?.apps) || 0) || num(a) - num(b));
 }
 
 /**
@@ -146,6 +178,13 @@ export function standingSlice(entries, teamId, around = 2) {
     total: list.length,
     rows: list.slice(from, to).map((e) => ({ ...e, isTeam: String(e.team?.id) === String(teamId) })),
   };
+}
+
+/** The suffix for a table position: 1 → "st", 2 → "nd", 11 → "th", 23 → "rd". */
+export function ordinal(n) {
+  const v = Number(n) % 100;
+  if (v >= 11 && v <= 13) return 'th';
+  return { 1: 'st', 2: 'nd', 3: 'rd' }[Number(n) % 10] || 'th';
 }
 
 /** Last results summed up: { w, d, l, gf, ga }. */

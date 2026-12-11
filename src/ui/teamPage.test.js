@@ -108,3 +108,18 @@ test('withDayScores: the day scoreboard brings a live or just-finished game up t
   // Nothing on the day list for this team: unchanged.
   assert.equal(withDayScores(schedule, [{ id: 'zzz', status: 'live' }]), schedule);
 });
+
+test('squadSummary and sortSquad', async () => {
+  const { squadSummary, sortSquad } = await import('./teamPage.js');
+  const squad = [
+    { id: '1', jersey: '7', age: '25', nationality: 'England', stats: { apps: 7, goals: 3, assists: 0 } },
+    { id: '2', jersey: '29', age: '27', nationality: 'Germany', injured: true, stats: { apps: 14, goals: 4, assists: 1 } },
+    { id: '3', jersey: '41', age: '26', nationality: 'England', stats: { apps: 13, goals: 0, assists: 6 } },
+    { id: '4', jersey: '56', age: '', nationality: '', stats: null },
+    { id: '5', jersey: '10', age: '27', nationality: 'England', stats: { apps: 11, goals: 3, assists: 0 } },
+  ];
+  assert.deepEqual(squadSummary(squad), { count: 5, avgAge: '26.3', nations: 2, injured: 1 });
+  assert.deepEqual(squadSummary([]), { count: 0, avgAge: null, nations: 0, injured: 0 });
+  assert.deepEqual(sortSquad(squad, 'goals').map((p) => p.id), ['2', '5', '1', '3', '4'], 'level on goals: more games first');
+  assert.deepEqual(sortSquad(squad, 'assists').map((p) => p.id)[0], '3');
+});

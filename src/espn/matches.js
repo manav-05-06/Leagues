@@ -4,7 +4,7 @@
 import { ALL_LEAGUES, SUPPORTED_LEAGUES } from '../constants/leagues.js';
 import { darkCrest, sizedLogo, withSizedLogos } from '../ui/crest.js';
 import { formatKickoff, getTodayDateKey, normalizeDateKey, espnKeysForLocalDay, kicksOffOnLocalDay } from './dates.js';
-import { espnFetch, isCacheAnswer } from './http.js';
+import { espnFetch, isCacheAnswer, noCacheHere, CACHE_DOWN_MESSAGE } from './http.js';
 
 export function mapEvent(event, defaultLeagueInfo = {}) {
   if (!event) return null;
@@ -139,20 +139,26 @@ export function mapSummaryHeader(header) {
  * In the browser this asks the site's shared cache (/api/scores/day, on
  * Vercel), one request that every visitor shares, instead of 25 ESPN
  * scoreboards each: that volume gets a visitor's network blocked by ESPN.
- * Where the cache isn't there (the Vite dev server, a static preview) it asks
- * ESPN directly. On the server it always asks ESPN.
+ * Where there is no cache at all (a static preview) it asks ESPN directly.
+ * When the cache is there but failing (a timeout, a 5xx, no connection) that
+ * is an error to show and retry later, never 25 direct requests per visitor.
+ * On the server it always asks ESPN.
  */
 export async function fetchDayMatches(dateKey) {
   const key = normalizeDateKey(dateKey);
   if (typeof window === 'undefined') return fetchDayMatchesFromEspn(key);
 
+  const cacheDown = () => new Error(CACHE_DOWN_MESSAGE);
   let res;
   try {
     res = await fetch(`/api/scores/day?date=${key}`);
   } catch {
-    return fetchDayMatchesFromEspn(key);
+    throw cacheDown();
   }
-  if (!isCacheAnswer(res)) return fetchDayMatchesFromEspn(key); // no cache here (another server answered)
+  if (!isCacheAnswer(res)) {
+    if (noCacheHere(res)) return fetchDayMatchesFromEspn(key);
+    throw cacheDown();
+  }
   const body = await res.json().catch(() => null);
   if (res.ok && Array.isArray(body?.matches)) {
     // stale: ESPN is failing and this is the cache's last good copy, from fetchedAt.
@@ -170,7 +176,7 @@ export async function fetchDayMatches(dateKey) {
     err.blocked = Boolean(body.blocked);
     throw err;
   }
-  return fetchDayMatchesFromEspn(key);
+  throw cacheDown();
 }
 
 /**

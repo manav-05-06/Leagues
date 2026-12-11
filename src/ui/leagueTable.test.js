@@ -183,3 +183,43 @@ test('liveMovements uses head-to-head too', () => {
   assert.deepEqual(moves.get('B'), { rank: 1, prevRank: 2 });
   assert.deepEqual(moves.get('A'), { rank: 2, prevRank: 1 });
 });
+
+const fx = (id, home, away, hs, as, status = 'finished', kickoff = `2026-09-${String(10 + Number(id)).padStart(2, '0')}T15:00:00Z`) => ({
+  id: String(id), status, kickoff,
+  score: status === 'finished' ? { home: String(hs), away: String(as) } : null,
+  homeTeam: { id: home, name: `Team ${home}`, abbr: `T${home}` },
+  awayTeam: { id: away, name: `Team ${away}`, abbr: `T${away}` },
+});
+
+test('teamRuns: last results oldest first, and the next game', async () => {
+  const { teamRuns } = await import('./leagueTable.js');
+  const matches = [
+    fx(3, '1', '2', 0, 0), fx(1, '1', '3', 2, 1), fx(2, '2', '1', 3, 1),
+    fx(4, '3', '1', null, null, 'upcoming', '2026-12-20T15:00:00Z'),
+    fx(5, '1', '2', null, null, 'upcoming', '2026-12-27T15:00:00Z'),
+  ];
+  const runs = teamRuns(matches, { now: new Date('2026-12-11').getTime() });
+  const one = runs.get('1');
+  assert.deepEqual(one.form.map((f) => [f.outcome, f.gf, f.ga, f.home, f.opponent.short]), [
+    ['W', 2, 1, true, 'T3'], ['L', 1, 3, false, 'T2'], ['D', 0, 0, true, 'T2'],
+  ]);
+  assert.deepEqual([one.next.matchId, one.next.home, one.next.opponent.id], ['4', false, '3']);
+  assert.equal(teamRuns(matches, { last: 2 }).get('1').form.length, 2);
+  assert.equal(teamRuns([]).size, 0);
+});
+
+test('venueTable: home and away tables ranked by points, GD, goals', async () => {
+  const { venueTable } = await import('./leagueTable.js');
+  const entries = ['1', '2', '3'].map((id, i) => ({ rank: i + 1, team: { id, name: `Team ${id}` }, note: { description: 'x' }, stats: { played: '2' } }));
+  const matches = [fx(1, '1', '2', 2, 0), fx(2, '2', '3', 1, 1), fx(3, '3', '1', 3, 0)];
+  const home = venueTable(entries, matches, 'home');
+  assert.deepEqual(home.entries.map((e) => [e.rank, e.team.id, e.stats.points, e.stats.goalDiff, e.stats.played]), [
+    [1, '3', '3', '3', '1'], [2, '1', '3', '2', '1'], [3, '2', '1', '0', '1'],
+  ]);
+  assert.equal(home.complete, true);
+  assert.equal(home.entries[0].note, null);
+  const away = venueTable(entries, matches, 'away');
+  assert.deepEqual(away.entries.map((e) => e.team.id), ['3', '2', '1']);
+  // A short match list is flagged.
+  assert.equal(venueTable(entries, matches.slice(1), 'home').complete, false);
+});
