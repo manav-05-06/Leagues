@@ -65,7 +65,7 @@ export default function PlayerPage() {
         )}
         {!isLoading && card && (
           <div className="pp-card">
-            <PlayerCard card={card} year={birthYear(data?.profile)} leagueSlug={league || 'all'} asPage />
+            <PlayerCard key={card.id} card={card} year={birthYear(data?.profile)} leagueSlug={league || 'all'} season={season} asPage />
           </div>
         )}
       </div>

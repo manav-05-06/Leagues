@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { recentForm, formLabel, matchFacts, lineups, headToHead, competitionName } from './matchInfo.js';
+import { recentForm, formLabel, matchFacts, lineups, headToHead, competitionName, matchTableRows } from './matchInfo.js';
 
 const lastFiveGames = [{
   team: { id: '359' },
@@ -96,4 +96,23 @@ test('competitionName: drops the season', () => {
   assert.equal(competitionName('2024-25 English Premier League'), 'English Premier League');
   assert.equal(competitionName('2025 Club Friendly'), 'Club Friendly');
   assert.equal(competitionName('FA Cup'), 'FA Cup');
+});
+
+test('matchTableRows: a run of rows for close teams, two rows for far ones', () => {
+  const entries = Array.from({ length: 20 }, (_, i) => ({ rank: i + 1, team: { id: String(100 + i) }, stats: { points: String(40 - i * 2) } }));
+  const close = matchTableRows([{ entries }], '103', '105');
+  assert.deepEqual(close.rows.map((r) => r.rank), [3, 4, 5, 6, 7]);
+  assert.deepEqual(close.rows.map((r) => r.side), [null, 'home', null, 'away', null]);
+  assert.equal(close.pointsGap, 4);
+  assert.ok(close.rows.every((r) => !r.gapBefore));
+
+  const far = matchTableRows([{ entries }], '119', '100');
+  assert.deepEqual(far.rows.map((r) => [r.rank, r.side, r.gapBefore]), [[1, 'away', false], [20, 'home', true]]);
+  assert.equal(far.pointsGap, 38);
+
+  // Top of the table: no row above the leader.
+  assert.deepEqual(matchTableRows([{ entries }], '100', '101').rows.map((r) => r.rank), [1, 2, 3]);
+  // The group holding both teams; null when they are not in one.
+  assert.equal(matchTableRows([{ entries: entries.slice(0, 5) }, { entries: entries.slice(5) }], '100', '110'), null);
+  assert.equal(matchTableRows(undefined, '1', '2'), null);
 });

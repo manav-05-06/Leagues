@@ -30,7 +30,7 @@ export function metricHeight(display) {
 /**
  * What the card shows.
  * @returns {{ id, name, first, last, jersey, position, posShort, isKeeper, team, nationality, flag,
- *   age, height, statsTitle, stats: {label, value}[], photo }}
+ *   age, height, statsTitle, stats: {label, value}[], photo, retired }}
  */
 export function playerCard(profile, seasonStats, season) {
   if (!profile) return null;
@@ -95,6 +95,7 @@ export function playerCard(profile, seasonStats, season) {
     statsTitle,
     stats,
     photo: profile.headshot?.href || seasonStats?.headshot || '',
+    retired: profile.active === false,
   };
 }
 
@@ -112,7 +113,7 @@ export function nameKey(text) {
 
 /**
  * Pick the player's page from a Wikipedia search ("<name> footballer").
- * Only pages described as a footballer whose title shares the surname count;
+ * Only pages described as a footballer (or football player) whose title shares the surname count;
  * if we know the birth year, it must match the "(born 2003)" in the description.
  * @returns {string} image URL or ''
  */
@@ -122,12 +123,17 @@ export function pickWikiPhoto(pages, name, year) {
   const list = [...(pages || [])].sort((a, b) => (a.index ?? 0) - (b.index ?? 0));
   for (const p of list) {
     const desc = String(p.description || '');
-    if (!/footballer/i.test(desc)) continue; // not managers, lists or disambiguation pages
     const title = nameKey(p.title).split(' ');
+    const born = desc.match(/born (?:[A-Za-z]+ )?(\d{4})/) || String(p.title || '').match(/born (\d{4})/);
+    // "French footballer", "French football player and manager"; not lists or disambiguation pages.
+    // A "football manager" page only for a former player: his exact name and birth year (Steven Gerrard).
+    const player = /\b(footballer|football player|soccer player)\b/i.test(desc);
+    const exManager = /\bfootball (manager|coach)\b/i.test(desc) && year && born && Number(born[1]) === year
+      && title.join(' ') === want.join(' ');
+    if (!player && !exManager) continue;
     if (!surname || !title.includes(surname)) continue;
     // Without a birth year (search results) only an exact full-name match is safe.
     if (!year && title.join(' ') !== want.join(' ')) continue;
-    const born = desc.match(/born (?:[A-Za-z]+ )?(\d{4})/);
     if (year && born && Number(born[1]) !== year) continue;
     const src = p.thumbnail?.source;
     if (src) return src;

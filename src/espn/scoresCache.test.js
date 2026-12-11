@@ -120,6 +120,22 @@ test('fetchDayMatches (browser): ESPN refusing via the cache is an error, not 25
   assert.equal(urls.length, 1);
 });
 
+test('fetchDayMatches (browser): a failing cache (timeout, 5xx, no connection) is an error, not 25 direct requests', async (t) => {
+  const failures = [
+    () => new Response('FUNCTION_INVOCATION_TIMEOUT', { status: 504, headers: { 'content-type': 'text/plain' } }),
+    () => new Response('<html>Bad gateway</html>', { status: 502, headers: { 'content-type': 'text/html' } }),
+    () => json({ message: 'rate limited' }, 429),
+    () => { throw new TypeError('Failed to fetch'); },
+    () => cached({ oops: true }, 500), // the cache answered, but not with matches
+  ];
+  for (const fail of failures) {
+    const urls = await inBrowser(t, (url) => (url.startsWith('/api/') ? fail() : json({ events: [], leagues: [] })), async () => {
+      await assert.rejects(fetchDayMatches('20261210'), (err) => /isn\u2019t answering/.test(err.message) && !err.blocked);
+    });
+    assert.deepEqual(urls, ['/api/scores/day?date=20261210']);
+  }
+});
+
 test('fetchDayMatches (browser): no cache (dev server) falls back to ESPN', async (t) => {
   const urls = await inBrowser(t, (url) => (url.startsWith('/api/')
     ? new Response('<!doctype html>', { status: 404, headers: { 'content-type': 'text/html' } })

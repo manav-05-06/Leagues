@@ -6,6 +6,7 @@ import path from "node:path";
 import { matchFromSummary } from "../../src/seo/normalize.js";
 import { LEAGUE_SEO_DATA, fromUrlName, COVERED_LEAGUES } from "../../src/seo/leagues.js";
 import { isValidEspnId, resolveSiteUrl } from "../../src/seo/site.js";
+import { espnGet } from "./_espn.js";
 const config = {
   runtime: "nodejs"
 };
@@ -70,14 +71,11 @@ async function handler(req, res) {
   try {
     if (kind === "match") {
       const summaryUrl = `https://site.api.espn.com/apis/site/v2/sports/soccer/all/summary?event=${cleanId}`;
-      const summaryRes = await fetch(summaryUrl, {
-        headers: { "User-Agent": USER_AGENT },
-        signal: AbortSignal.timeout(3e3)
-      });
+      const summaryRes = await espnGet(summaryUrl, { req });
       if (!summaryRes.ok) {
         throw new Error("Match not found");
       }
-      const summary = await summaryRes.json();
+      const summary = summaryRes.data;
       const parsed = matchFromSummary(summary);
       if (!parsed) throw new Error("Could not parse match");
       const isLive = parsed.status === "live";
@@ -144,11 +142,8 @@ async function handler(req, res) {
       );
     } else if (kind === "team") {
       const teamUrl = `https://site.api.espn.com/apis/site/v2/sports/soccer/all/teams/${cleanId}`;
-      const teamRes = await fetch(teamUrl, {
-        headers: { "User-Agent": USER_AGENT },
-        signal: AbortSignal.timeout(3e3)
-      });
-      const teamData = teamRes.ok ? await teamRes.json() : null;
+      const teamRes = await espnGet(teamUrl, { req });
+      const teamData = teamRes.ok ? teamRes.data : null;
       const team = teamData?.team || teamData || {};
       const teamColor = darkenColor(team.color || "101720");
       const logoData = await loadLogoDataUrl(team.logos?.[0]?.href);

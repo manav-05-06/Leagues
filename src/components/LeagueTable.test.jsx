@@ -1,7 +1,8 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { useStandings, useLiveWindowMatches } from '../hooks/useMatches';
+import { useStandings, useLiveWindowMatches, useLeagueSeason } from '../hooks/useMatches';
+import userEvent from '@testing-library/user-event';
 import { useAppStore } from '../store';
 import LeagueTable from './LeagueTable.jsx';
 
@@ -89,5 +90,43 @@ describe('LeagueTable live', () => {
     useStandings.mockReturnValue({ data: undefined, isLoading: false, error: new Error('offline'), refetch: vi.fn(), isFetching: false });
     show();
     expect(screen.getByText(/Couldn.t load this table/)).toBeInTheDocument();
+  });
+});
+
+const result = (id, home, away, hs, as, day, status = 'finished') => ({
+  id, status, kickoff: `2026-${day}T15:00:00Z`, leagueSlug: 'esp.1',
+  score: status === 'finished' ? { home: String(hs), away: String(as) } : null,
+  homeTeam: { id: home, name: `Club ${home}`, abbr: home, logo: null }, awayTeam: { id: away, name: `Club ${away}`, abbr: away, logo: null },
+});
+
+describe('LeagueTable form, next game and home/away', () => {
+  beforeEach(() => {
+    useLiveWindowMatches.mockReturnValue({ data: { matches: [] } });
+    useLeagueSeason.mockReturnValue({ data: { matches: [
+      result('r1', 'A', 'B', 2, 0, '09-01'), result('r2', 'C', 'A', 1, 1, '09-08'), result('r3', 'B', 'C', 3, 0, '09-15'),
+      result('n1', 'B', 'A', null, null, '12-30', 'upcoming'),
+    ] } });
+    useAppStore.setState({ followedTeams: [{ id: 'C', name: 'Club C' }] });
+  });
+
+  it('shows each team\'s form and next game, and marks teams you follow', () => {
+    show();
+    const rowA = screen.getAllByRole('row').find((r) => within(r).queryByRole('rowheader')?.textContent.includes('Club A'));
+    expect(within(rowA).getByRole('link', { name: 'Won 2–0 v Club B' }).getAttribute('href')).toBe('/match/r1');
+    expect(within(rowA).getByRole('link', { name: 'Drew 1–1 at Club C' })).toBeTruthy();
+    expect(within(rowA).getByRole('link', { name: /^Next: at Club B/ })).toBeTruthy();
+    const rowC = screen.getAllByRole('row').find((r) => within(r).queryByRole('rowheader')?.textContent.includes('Club C'));
+    expect(rowC.className).toContain('is-followed');
+    expect(within(rowC).getByLabelText('You follow this team')).toBeTruthy();
+  });
+
+  it('switches to a home-games table', async () => {
+    show();
+    await userEvent.click(screen.getByRole('button', { name: 'Home' }));
+    expect(screen.getByRole('button', { name: 'Home' }).getAttribute('aria-pressed')).toBe('true');
+    // Home games only: A beat B (3 pts), B beat C (3 pts), C drew with A (1 pt).
+    expect(clubsInOrder()).toEqual(['Club BB', 'Club AA', 'Club CC']);
+    // ESPN's list has 2 games a team, the table says 15: flagged.
+    expect(screen.getByText(/a game or two may be missing/)).toBeTruthy();
   });
 });

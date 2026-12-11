@@ -10,6 +10,7 @@
  *   mid     any further "good" zone (grey)
  *   bad     relegation / eliminated (red)
  */
+import { seasonName } from './seasons.js';
 
 const BAD = /relegat|eliminat|drop|demot/i;
 
@@ -46,9 +47,9 @@ export function signed(value) {
 }
 
 /** 2026 -> "2026–27". */
-export function seasonLabel(season) {
-  const y = parseInt(season, 10);
-  return Number.isFinite(y) ? `${y}–${String(y + 1).slice(-2)}` : String(season ?? '');
+/** "2026–27"; for a calendar-year competition (slug given, e.g. MLS) "2026". */
+export function seasonLabel(season, slug) {
+  return seasonName(season, slug);
 }
 
 /** Most games played by any team: a stand-in for "matchday". */
@@ -342,4 +343,89 @@ export function liveMovements(groups, matches, { slug, season, results = null, n
     }
   }
   return out;
+}
+
+const teamSide = (m, id) => (String(m.homeTeam?.id) === id ? 'home' : String(m.awayTeam?.id) === id ? 'away' : null);
+const shortOf = (t) => t?.abbr || t?.shortName || t?.name || '';
+
+/**
+ * Each team's last results and next game, from a season's matches:
+ * Map teamId → { form: [{ outcome, gf, ga, home, opponent, matchId, kickoff }] (last `last`, oldest first),
+ *                next: { opponent, home, matchId, kickoff } | null }.
+ */
+export function teamRuns(matches, { last = 5, now = Date.now() } = {}) {
+  const runs = new Map();
+  const get = (id) => {
+    if (!runs.has(id)) runs.set(id, { form: [], next: null });
+    return runs.get(id);
+  };
+  const sorted = (matches || []).filter((m) => m?.kickoff).slice()
+    .sort((a, b) => new Date(a.kickoff) - new Date(b.kickoff));
+  for (const m of sorted) {
+    for (const side of ['home', 'away']) {
+      const team = m[`${side}Team`];
+      if (team?.id == null) continue;
+      const opp = m[side === 'home' ? 'awayTeam' : 'homeTeam'];
+      const opponent = { id: opp?.id, name: opp?.name || '', short: shortOf(opp), logo: opp?.logo || null };
+      const run = get(String(team.id));
+      if (m.status === 'finished' && m.score) {
+        const gf = Number(m.score[side]);
+        const ga = Number(m.score[side === 'home' ? 'away' : 'home']);
+        if (!Number.isFinite(gf) || !Number.isFinite(ga)) continue;
+        run.form.push({ outcome: gf > ga ? 'W' : gf < ga ? 'L' : 'D', gf, ga, home: side === 'home', opponent, matchId: m.id, kickoff: m.kickoff });
+      } else if (m.status === 'upcoming' && !run.next && new Date(m.kickoff).getTime() >= now - 3 * 3600 * 1000) {
+        run.next = { opponent, home: side === 'home', matchId: m.id, kickoff: m.kickoff };
+      }
+    }
+  }
+  for (const run of runs.values()) run.form = run.form.slice(-last);
+  return runs;
+}
+
+/**
+ * The table from home games only, or away games only, built from the
+ * season's finished matches for the teams in `entries`. Ranked by points,
+ * goal difference, goals scored, then name.
+ * @returns {{ entries, complete }} complete: every team's home + away games
+ *   add up to the games the official table counts (false: ESPN's match list is short).
+ */
+export function venueTable(entries, matches, venue) {
+  const ids = new Set((entries || []).map((e) => String(e.team?.id)));
+  const rows = new Map((entries || []).map((e) => [String(e.team?.id), { e, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0 }]));
+  const total = new Map([...ids].map((id) => [id, 0]));
+  for (const m of matches || []) {
+    if (m?.status !== 'finished' || !m.score) continue;
+    const h = Number(m.score.home);
+    const a = Number(m.score.away);
+    if (!Number.isFinite(h) || !Number.isFinite(a)) continue;
+    for (const id of [String(m.homeTeam?.id), String(m.awayTeam?.id)]) {
+      if (!ids.has(id)) continue;
+      total.set(id, total.get(id) + 1);
+      const side = teamSide(m, id);
+      if (side !== venue) continue;
+      const r = rows.get(id);
+      const gf = side === 'home' ? h : a;
+      const ga = side === 'home' ? a : h;
+      r.p += 1; r.gf += gf; r.ga += ga;
+      if (gf > ga) r.w += 1; else if (gf < ga) r.l += 1; else r.d += 1;
+    }
+  }
+  const list = [...rows.values()].map((r) => ({ ...r, pts: r.w * 3 + r.d, gd: r.gf - r.ga }));
+  list.sort((x, y) => y.pts - x.pts || y.gd - x.gd || y.gf - x.gf || String(x.e.team?.name).localeCompare(String(y.e.team?.name)));
+  const complete = (entries || []).every((e) => Number(e.stats?.played) === total.get(String(e.team?.id)));
+  return {
+    complete,
+    entries: list.map((r, i) => ({
+      ...r.e,
+      rank: i + 1,
+      prevRank: undefined,
+      live: undefined,
+      note: null,
+      stats: {
+        ...r.e.stats,
+        played: String(r.p), wins: String(r.w), draws: String(r.d), losses: String(r.l),
+        goalsFor: String(r.gf), goalsAgainst: String(r.ga), goalDiff: String(r.gd), points: String(r.pts),
+      },
+    })),
+  };
 }

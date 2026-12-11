@@ -166,11 +166,13 @@ export function groupByLeague(matches = [], ctx = {}) {
 }
 
 /**
- * Groups matches by date (for single league view).
+ * Groups matches by date (for single league view): fixtures first, soonest at
+ * the top (days with a live or upcoming match, today and later), then
+ * results, newest first; "Date TBD" last. A team's page of matches opens on its
+ * next game, not on August.
  */
-export function groupByDate(matches = []) {
+export function groupByDate(matches = [], todayKey = getTodayIsoKey()) {
   const map = new Map();
-  const todayKey = getTodayIsoKey();
 
   matches.forEach((m) => {
     const dateKey = m.kickoff ? toIsoDateKey(new Date(m.kickoff)) : 'unknown';
@@ -187,13 +189,19 @@ export function groupByDate(matches = []) {
   });
 
   const groups = Array.from(map.values());
-  groups.sort((a, b) => a.id.localeCompare(b.id));
-
-  groups.forEach((g) => {
+  const toCome = [];
+  const played = [];
+  const undated = [];
+  for (const g of groups) {
     g.matches = sortMatches(g.matches);
-  });
+    if (g.id === 'unknown') undated.push(g);
+    else if (g.id >= todayKey || g.matches.some((m) => m.status === 'live' || m.status === 'upcoming')) toCome.push(g);
+    else played.push(g);
+  }
+  toCome.sort((a, b) => a.id.localeCompare(b.id));
+  played.sort((a, b) => b.id.localeCompare(a.id));
 
-  return groups;
+  return [...toCome, ...played, ...undated];
 }
 
 /** Leagues with full analytics (xG, win chances); featured first. */

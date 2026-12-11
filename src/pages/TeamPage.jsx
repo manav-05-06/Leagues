@@ -11,7 +11,9 @@ import { teamFromEspn } from '../seo/normalize.js';
 import { useDocumentHead } from '../hooks/useDocumentHead.js';
 import { paths, slugify } from '../routes.js';
 import { useAppStore } from '../store.js';
-import { teamSchedule, squadByPosition, seasonLeaders, standingSlice, formSummary, kickoffText, withDayScores } from '../ui/teamPage.js';
+import { teamSchedule, squadByPosition, seasonLeaders, standingSlice, formSummary, kickoffText, withDayScores, ordinal, squadSummary, sortSquad, SQUAD_SORTS } from '../ui/teamPage.js';
+import { usePlayerPhotos } from '../hooks/usePlayerPhotos.js';
+import PlayerPhoto from '../components/PlayerPhoto.jsx';
 import { kitBackground } from '../ui/kitColors.js';
 import './TeamPage.css';
 
@@ -49,6 +51,8 @@ export default function TeamPage({ onPlayerSelect }) {
   const allFixtures = useMemo(() => teamSchedule(data?.schedule?.events, id, { upcoming: Infinity, results: 0 }).upcoming, [data, id]);
   const groups = useMemo(() => squadByPosition(data?.squad), [data]);
   const leaders = useMemo(() => seasonLeaders(data?.squad), [data]);
+  // Every squad photo in a few batched lookups (also feeds the player cards).
+  const { photoFor } = usePlayerPhotos(data?.squad);
 
   // League position and the teams around it, from the table (cached with the Tables page).
   // As it stands: same live table as the Tables page.
@@ -105,7 +109,6 @@ export default function TeamPage({ onPlayerSelect }) {
   const logo = team.logos?.[0]?.href || team.logo;
   const kit = kitBackground(team.color);
   const leagueSlug = data.leagueSlug;
-  const squadCount = groups.reduce((n, g) => n + g.players.length, 0);
 
   const openTactics = () => {
     setTacticsSeed({
@@ -218,52 +221,12 @@ export default function TeamPage({ onPlayerSelect }) {
             </section>
           </div>
 
-          <section className="tp-section tp-o-squad" aria-labelledby="tp-squad">
-            <div className="tp-h-row">
-              <h2 id="tp-squad" className="tp-h">Squad</h2>
-              {squadCount > 0 && <span className="tp-sub">{squadCount} players · tap a player for their card</span>}
-            </div>
-            {groups.length ? (
-              <div className="tp-groups">
-                {groups.map((g) => (
-                  <div key={g.key} className="tp-group">
-                    <h3 className="tp-group-h">{g.label} <span className="tp-group-n">{g.players.length}</span></h3>
-                    <ul className="tp-squad">
-                      {g.players.map((p) => (
-                        <li key={p.id}>
-                          <button
-                            type="button"
-                            className="tp-player"
-                            onClick={() => onPlayerSelect?.({ id: p.id, teamId: team.id, leagueSlug })}
-                          >
-                            <span className="tp-num">{p.jersey || '–'}</span>
-                            <span className="tp-player-id">
-                              <span className="tp-player-name">
-                                <span className="tp-player-text">{p.name}</span>
-                                {p.injured && <span className="tp-injured" title="Injured">Injured</span>}
-                              </span>
-                              {(p.stats?.apps > 0 || p.stats?.goals > 0 || p.stats?.assists > 0) && (
-                                <span className="tp-player-sub">
-                                  {p.stats?.apps > 0 && <span className="tp-apps" title={`${p.stats.apps} appearances`}>{p.stats.apps} {p.stats.apps === 1 ? 'app' : 'apps'}</span>}
-                                  {p.stats?.goals > 0 && <span className="tp-stat" title={`${p.stats.goals} goals`}>{p.stats.goals} G</span>}
-                                  {p.stats?.assists > 0 && <span className="tp-stat" title={`${p.stats.assists} assists`}>{p.stats.assists} A</span>}
-                                </span>
-                              )}
-                            </span>
-                            <span className="tp-player-meta">
-                              {p.flag && <img src={p.flag} alt={p.nationality} title={p.nationality} width="18" height="12" loading="lazy" />}
-                            </span>
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <p className="tp-note">ESPN has no squad list for this team.</p>
-            )}
-          </section>
+          <Squad
+            squad={data.squad}
+            groups={groups}
+            photoFor={photoFor}
+            onOpen={(p) => onPlayerSelect?.({ id: p.id, teamId: team.id, leagueSlug })}
+          />
         </div>
 
         <aside className="tp-side">
@@ -280,6 +243,7 @@ export default function TeamPage({ onPlayerSelect }) {
                         <li key={p.id}>
                           <button type="button" className="tp-leader" onClick={() => onPlayerSelect?.({ id: p.id, teamId: team.id, leagueSlug })}>
                             <span className="tp-leader-rank">{i + 1}</span>
+                            <PlayerPhoto name={p.name} src={photoFor(p)} year={p.born} size={28} lookup={false} />
                             <span className="tp-leader-name">{p.name}</span>
                             <span className="tp-leader-v">{p.text}</span>
                           </button>
@@ -294,6 +258,79 @@ export default function TeamPage({ onPlayerSelect }) {
         </aside>
       </div>
     </div>
+  );
+}
+
+/**
+ * The squad: by position, or one list by goals, assists or appearances.
+ * Each player has a photo (shirt number on it); a tap opens their card.
+ */
+function Squad({ squad, groups, photoFor, onOpen }) {
+  const [sort, setSort] = useState('position');
+  const sum = useMemo(() => squadSummary(squad), [squad]);
+  const lists = sort === 'position'
+    ? groups
+    : [{ key: sort, label: `By ${SQUAD_SORTS.find((x) => x.key === sort).label.toLowerCase()}`, players: sortSquad(squad, sort) }];
+  const facts = [
+    `${sum.count} players`,
+    sum.avgAge && `average age ${sum.avgAge}`,
+    sum.nations > 1 && `${sum.nations} nationalities`,
+    sum.injured > 0 && `${sum.injured} injured`,
+  ].filter(Boolean).join(' · ');
+
+  return (
+    <section className="tp-section tp-o-squad" aria-labelledby="tp-squad">
+      <div className="tp-h-row">
+        <h2 id="tp-squad" className="tp-h">Squad</h2>
+        {sum.count > 0 && (
+          <div className="tp-seg" role="group" aria-label="Order the squad by">
+            {SQUAD_SORTS.map((o) => (
+              <button key={o.key} type="button" aria-pressed={sort === o.key} onClick={() => setSort(o.key)}>{o.label}</button>
+            ))}
+          </div>
+        )}
+      </div>
+      {sum.count > 0 && <p className="tp-sub tp-squad-facts">{facts} · tap a player for their card</p>}
+      {lists.length ? (
+        <div className="tp-groups">
+          {lists.map((g) => (
+            <div key={g.key} className="tp-group">
+              <h3 className="tp-group-h">{g.label} <span className="tp-group-n">{g.players.length}</span></h3>
+              <ol className="tp-squad">
+                {g.players.map((p) => (
+                  <li key={p.id}>
+                    <button type="button" className="tp-player" onClick={() => onOpen(p)}>
+                      <span className="tp-player-photo">
+                        <PlayerPhoto name={p.name} src={photoFor(p)} year={p.born} size={48} lookup={false} />
+                        {p.jersey && <span className="tp-num" aria-label={`Shirt ${p.jersey}`}>{p.jersey}</span>}
+                      </span>
+                      <span className="tp-player-id">
+                        <span className="tp-player-name">
+                          <span className="tp-player-text">{p.name}</span>
+                          {p.injured && <span className="tp-injured" title="Injured">Injured</span>}
+                        </span>
+                        <span className="tp-player-sub">
+                          {p.stats?.apps > 0
+                            ? <span className="tp-apps" title={`${p.stats.apps} appearances`}>{p.stats.apps} {p.stats.apps === 1 ? 'app' : 'apps'}</span>
+                            : <span className="tp-apps">No games yet</span>}
+                          {p.stats?.goals > 0 && <span className={`tp-stat ${sort === 'goals' ? 'is-on' : ''}`} title={`${p.stats.goals} goals`}>{p.stats.goals} G</span>}
+                          {p.stats?.assists > 0 && <span className={`tp-stat ${sort === 'assists' ? 'is-on' : ''}`} title={`${p.stats.assists} assists`}>{p.stats.assists} A</span>}
+                        </span>
+                      </span>
+                      <span className="tp-player-meta">
+                        {p.flag && <img src={p.flag} alt={p.nationality} title={p.nationality} width="18" height="12" loading="lazy" />}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <p className="tp-note">ESPN has no squad list for this team.</p>
+      )}
+    </section>
   );
 }
 
@@ -388,11 +425,6 @@ function Standing({ slice, leagueSlug, league }) {
   );
 }
 
-function ordinal(n) {
-  const v = Number(n) % 100;
-  if (v >= 11 && v <= 13) return 'th';
-  return { 1: 'st', 2: 'nd', 3: 'rd' }[Number(n) % 10] || 'th';
-}
 
 function Opponent({ m }) {
   return (

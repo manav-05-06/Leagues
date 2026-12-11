@@ -82,11 +82,17 @@ export const paths = {
   accuracy: () => '/accuracy',
   live: () => '/live',
   players: () => '/players',
-  /** a, b: player URL values (see ui/playerCompare.js playerParam) */
-  compare: (a, b) => {
+  /**
+   * a, b: player URL values (see ui/playerCompare.js playerParam).
+   * view 'career' compares all-time numbers; as, bs: each player's season.
+   */
+  compare: (a, b, { view, as, bs } = {}) => {
     const q = new URLSearchParams();
     if (a) q.set('a', a);
     if (b) q.set('b', b);
+    if (view === 'career') q.set('view', 'career');
+    if (as) q.set('as', as);
+    if (bs) q.set('bs', bs);
     const qs = q.toString();
     return qs ? `/players/compare?${qs}` : '/players/compare';
   },

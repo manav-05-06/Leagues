@@ -1,0 +1,134 @@
+/* Team panel on the matches page. Rows, chips, the mini table and buttons
+   come from pages/TeamPage.css (.tp-*), so it reads like the team page. */
+.team-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  padding: 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-top: 4px solid var(--kit, var(--accent));
+  border-radius: 8px;
+}
+
+.team-panel-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+}
+
+.team-panel-crest {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+}
+.team-panel-crest img { width: 100%; height: 100%; object-fit: contain; }
+.team-panel-crest span { font-family: var(--font-display); color: var(--text-2); text-transform: uppercase; }
+
+.team-panel-id { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.team-panel-name {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 1.6rem;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+.team-panel-standing { margin: 0; font-size: 0.82rem; font-weight: 600; color: var(--text-2); }
+.team-panel-standing span { white-space: nowrap; }
+
+.team-panel-close {
+  align-self: start;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: none;
+  color: var(--text-2);
+  cursor: pointer;
+}
+.team-panel-close:hover { color: var(--text); border-color: var(--text-3); }
+.team-panel-close:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.team-panel-actions { display: flex; gap: 8px; }
+.team-panel-actions .tp-btn { flex: 1 1 0; min-width: 0; }
+
+.team-panel-body { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.team-panel-skel { height: 88px; }
+
+/* Live or next match */
+.team-panel-next {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  color: var(--text);
+  text-decoration: none;
+}
+.team-panel-next:hover { border-color: var(--text-3); }
+.team-panel-next:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.team-panel-next.is-live { border-color: var(--live); }
+.team-panel-next-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.team-panel-next-label { font-size: 0.75rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); }
+.team-panel-next-body { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.team-panel-next-score { font-family: var(--font-display); font-size: 1.6rem; font-variant-numeric: tabular-nums; }
+.team-panel-next-when { font-size: 0.88rem; font-weight: 600; }
+
+.team-panel-form { display: flex; flex-direction: column; gap: 6px; }
+
+.team-panel-section { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.team-panel-h {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 1.1rem;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+/* Narrower rows than on the team page. */
+.team-panel .tp-row { grid-template-columns: 72px minmax(0, 1fr) auto; gap: 10px; min-height: 52px; padding: 6px 10px; }
+.team-panel .tp-when { font-size: 0.82rem; }
+.team-panel .tp-pos-n { font-size: 2.6rem; }
+.team-panel .tp-pos-stats { gap: 4px 12px; }
+
+/* Phones and tablets: the summary, then the rest behind a button. */
+.team-panel-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  background: none;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.team-panel-toggle:hover { border-color: var(--text-3); }
+.team-panel-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.team-panel-toggle .is-up { transform: rotate(180deg); }
+
+.team-panel-more { display: none; flex-direction: column; gap: 18px; }
+.team-panel-more.is-open { display: flex; }
+
+/* Laptops: beside the list, everything shown. */
+@media (min-width: 1024px) {
+  .team-panel-toggle { display: none; }
+  .team-panel-more { display: flex; }
+  .team-panel .tp-leaders { grid-template-columns: 1fr; }
+}

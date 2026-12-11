@@ -1,6 +1,19 @@
 import { FORMATION_LAYOUTS } from '../../constants/formations.js';
 
 export const MAX_PLAYERS_PER_TEAM = 11;
+// Lines drawn on the board (runs and passes), in board coordinates (0-100).
+export const MAX_DRAWINGS = 30;
+export const DRAWING_KINDS = ['run', 'pass'];
+
+/** A drawn line, cleaned up; null if it isn't one (too short, off the board, unknown kind). */
+export function cleanDrawing(d) {
+  if (!d || !DRAWING_KINDS.includes(d.kind)) return null;
+  const n = [d.x1, d.y1, d.x2, d.y2].map(Number);
+  if (n.some((v) => !Number.isFinite(v) || v < 0 || v > 100)) return null;
+  const [x1, y1, x2, y2] = n.map((v) => Math.round(v * 10) / 10);
+  if (Math.hypot(x2 - x1, y2 - y1) < 3) return null;
+  return { kind: d.kind, x1, y1, x2, y2 };
+}
 const MAX_HISTORY = 30;
 
 export function clamp(val, min = 1, max = 99) {
@@ -62,6 +75,7 @@ export function createInitialState(overrides = {}) {
         squad: [],
       },
     },
+    drawings: [],
     history: [],
     notice: null,
     ...overrides,
@@ -71,6 +85,7 @@ export function createInitialState(overrides = {}) {
 function pushHistory(state) {
   const snapshot = {
     name: state.name,
+    drawings: (state.drawings || []).map((d) => ({ ...d })),
     bottom: state.bottom,
     source: { ...state.source },
     sourceLabel: { ...state.sourceLabel },
@@ -505,6 +520,8 @@ export function boardReducer(state, action) {
           a: updateTeamPos('a'),
           b: updateTeamPos('b'),
         },
+        // The lines turn with the board.
+        drawings: (state.drawings || []).map((d) => ({ ...d, x1: 100 - d.x1, y1: 100 - d.y1, x2: 100 - d.x2, y2: 100 - d.y2 })),
         notice: null,
         history: nextHistory,
       };
@@ -555,9 +572,36 @@ export function boardReducer(state, action) {
             onPitch: prev.teams.b.onPitch,
           },
         },
+        drawings: prev.drawings || [],
         notice: null,
         history,
       };
+    }
+
+    case 'ADD_DRAWING': {
+      const d = cleanDrawing(action.drawing);
+      if (!d || (state.drawings || []).length >= MAX_DRAWINGS) return state;
+      return {
+        ...state,
+        drawings: [...(state.drawings || []), { ...d, id: action.id || `d${Date.now().toString(36)}${(state.drawings || []).length}` }],
+        history: pushHistory(state),
+      };
+    }
+
+    case 'REMOVE_DRAWING': {
+      if (!(state.drawings || []).some((d) => d.id === action.id)) return state;
+      return { ...state, drawings: state.drawings.filter((d) => d.id !== action.id), history: pushHistory(state) };
+    }
+
+    case 'CLEAR_DRAWINGS': {
+      if (!(state.drawings || []).length) return state;
+      return { ...state, drawings: [], history: pushHistory(state) };
+    }
+
+    // From a shared link or a saved board (not an undo step).
+    case 'SET_DRAWINGS': {
+      const list = (action.drawings || []).map(cleanDrawing).filter(Boolean).slice(0, MAX_DRAWINGS);
+      return { ...state, drawings: list.map((d, i) => ({ ...d, id: `d${i}` })) };
     }
 
     case 'SET_NAME': {

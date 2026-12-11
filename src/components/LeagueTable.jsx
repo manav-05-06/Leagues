@@ -1,18 +1,19 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { CalendarDays } from 'lucide-react';
+import { CalendarDays, Star } from 'lucide-react';
 import { useAppStore } from '../store';
 import { useLiveStandings } from '../hooks/useLiveStandings.js';
+import { useLeagueSeason } from '../hooks/useMatches.js';
 import ScoresDelayedNote from './matches/ScoresDelayedNote.jsx';
 import { useRowShift } from '../hooks/useRowShift.js';
 import TableMove from './TableMove.jsx';
 import { ALL_LEAGUES } from '../constants/leagues';
 import { paths } from '../routes.js';
-import { tableZones, zoneTone, signed, seasonLabel, gamesPlayed, seasonGlance } from '../ui/leagueTable.js';
+import { tableZones, zoneTone, signed, seasonLabel, gamesPlayed, seasonGlance, teamRuns, venueTable } from '../ui/leagueTable.js';
+import { seasonOptions } from '../ui/seasons.js';
 import LeagueStats from './LeagueStats.jsx';
 import './LeagueTable.css';
 
-const SEASONS = ['2026', '2025', '2024', '2023', '2022'];
 
 /**
  * League page (Terrace style): the table (one per group for tournaments) at
@@ -37,6 +38,21 @@ export default function LeagueTable({ view = 'table', onPlayerSelect }) {
 
   const name = league?.name || data?.leagueName || 'League table';
 
+  // The season's matches (shared with the Fixtures page) give each team's
+  // form, next game and the home and away tables.
+  const season = useLeagueSeason(slug, selectedSeason, { enabled: view === 'table' });
+  const seasonMatches = season?.data?.matches;
+  const runs = useMemo(() => teamRuns(seasonMatches), [seasonMatches]);
+  const hasRuns = runs.size > 0;
+  const [venue, setVenue] = useState('overall');
+  const canSplit = groups.length === 1 && hasRuns;
+  const split = useMemo(
+    () => (canSplit && venue !== 'overall' ? venueTable(groups[0].entries, seasonMatches, venue) : null),
+    [canSplit, venue, groups, seasonMatches],
+  );
+  const followed = useAppStore((s) => s.followedTeams);
+  const followedIds = useMemo(() => new Set((followed || []).map((t) => String(t.id))), [followed]);
+
   return (
     <div className="lt">
       <header className="lt-head">
@@ -46,7 +62,7 @@ export default function LeagueTable({ view = 'table', onPlayerSelect }) {
         <div className="lt-id">
           <h1 className="lt-name">{name}</h1>
           <p className="lt-sub">
-            {seasonLabel(selectedSeason)} {view === 'stats' ? 'stats' : 'table'}
+            {seasonLabel(selectedSeason, slug)} {view === 'stats' ? 'stats' : 'table'}
             {view === 'table' && played > 0 && <> · {played} {played === 1 ? 'game' : 'games'} played</>}
             {view === 'table' && isLive && (
               <span className="lt-live-badge"><span className="lt-live-dot" aria-hidden="true" />Live · as it stands</span>
@@ -69,7 +85,7 @@ export default function LeagueTable({ view = 'table', onPlayerSelect }) {
           <label className="lt-field">
             <span className="sr-only">Season</span>
             <select value={selectedSeason} onChange={(e) => setSelectedSeason(e.target.value)} className="lt-select">
-              {SEASONS.map((s) => <option key={s} value={s}>{seasonLabel(s)}</option>)}
+              {seasonOptions(slug, { selected: selectedSeason }).map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
             </select>
           </label>
           <Link to={paths.league(slug)} className="lt-btn">
@@ -109,7 +125,7 @@ export default function LeagueTable({ view = 'table', onPlayerSelect }) {
 
       {view === 'table' && !isLoading && data && groups.length === 0 && (
         <div className="lt-empty">
-          <p>No table for {name} in {seasonLabel(selectedSeason)}. Knockout cups don&apos;t have one.</p>
+          <p>No table for {name} in {seasonLabel(selectedSeason, slug)}. Knockout cups don&apos;t have one.</p>
           <Link to={paths.league(slug)} className="lt-btn">See fixtures and results</Link>
         </div>
       )}
@@ -117,10 +133,29 @@ export default function LeagueTable({ view = 'table', onPlayerSelect }) {
       {view === 'table' && !isLoading && groups.length > 0 && (
         <div className={`lt-body ${glance.length ? 'has-aside' : ''}`}>
           <div className={isGroups ? 'lt-groups' : 'lt-main'}>
+            {canSplit && (
+              <div className="lt-venue-row">
+                <div className="lt-venue" role="group" aria-label="Games counted">
+                  {[['overall', 'Overall'], ['home', 'Home'], ['away', 'Away']].map(([v, label]) => (
+                    <button key={v} type="button" className="lt-venue-btn" aria-pressed={venue === v} onClick={() => setVenue(v)}>{label}</button>
+                  ))}
+                </div>
+                {split && !split.complete && (
+                  <span className="lt-venue-note">From the results ESPN lists; a game or two may be missing.</span>
+                )}
+              </div>
+            )}
             {groups.map((g) => (
-              <section key={g.groupName} className="lt-card" aria-label={isGroups ? g.groupName : `${name} table`}>
+              <section key={g.groupName} className="lt-card" aria-label={isGroups ? g.groupName : `${name} table${split ? ` (${venue} games)` : ''}`}>
                 {isGroups && <h2 className="lt-group-h">{g.groupName}</h2>}
-                <Table entries={g.entries} zones={zones} compact={isGroups} />
+                <Table
+                  entries={split ? split.entries : g.entries}
+                  zones={split ? [] : zones}
+                  compact={isGroups}
+                  runs={hasRuns && !isGroups ? runs : null}
+                  followedIds={followedIds}
+                  showMoves={!split}
+                />
               </section>
             ))}
           </div>
@@ -179,7 +214,7 @@ function LiveChip({ live }) {
   );
 }
 
-function Table({ entries, zones, compact }) {
+function Table({ entries, zones, compact, runs, followedIds, showMoves = true }) {
   const rowRef = useRowShift(entries.map((e) => String(e.team?.id ?? e.id ?? e.rank)));
   return (
     <div className="lt-scroll">
@@ -196,6 +231,8 @@ function Table({ entries, zones, compact }) {
             <th scope="col" className="lt-wide"><abbr title="Goals against">GA</abbr></th>
             <th scope="col"><abbr title="Goal difference">GD</abbr></th>
             <th scope="col" className="lt-pts"><abbr title="Points">Pts</abbr></th>
+            {runs && <th scope="col" className="lt-form-col"><abbr title="Last 5 league games, newest on the right">Form</abbr></th>}
+            {runs && <th scope="col" className="lt-next-col"><abbr title="Next league game">Next</abbr></th>}
           </tr>
         </thead>
         <tbody>
@@ -203,12 +240,14 @@ function Table({ entries, zones, compact }) {
             const tone = zoneTone(e, zones);
             const gd = parseInt(e.stats.goalDiff, 10);
             const key = String(e.team?.id ?? e.id ?? e.rank);
-            const cls = [tone ? `tone-${tone}` : '', e.live ? 'is-live' : ''].filter(Boolean).join(' ');
+            const isFollowed = followedIds?.has(String(e.team?.id));
+            const cls = [tone ? `tone-${tone}` : '', e.live ? 'is-live' : '', isFollowed ? 'is-followed' : ''].filter(Boolean).join(' ');
+            const run = runs?.get(String(e.team?.id));
             return (
               <tr key={key} ref={rowRef(key)} className={cls || undefined} title={e.note?.description || undefined}>
                 <td className="lt-pos">
                   {e.rank}
-                  <TableMove rank={e.rank} prevRank={e.prevRank} />
+                  {showMoves && <TableMove rank={e.rank} prevRank={e.prevRank} />}
                 </td>
                 <th scope="row" className="lt-club">
                   <span className="lt-club-cell">
@@ -220,6 +259,7 @@ function Table({ entries, zones, compact }) {
                       )}
                       <span className="lt-team-name">{e.team.name}</span>
                       <span className="lt-team-short" aria-hidden="true">{e.team.shortName || e.team.name}</span>
+                      {isFollowed && <Star size={12} className="lt-followed" aria-label="You follow this team" fill="currentColor" />}
                     </Link>
                     {e.live && <LiveChip live={e.live} />}
                   </span>
@@ -232,11 +272,45 @@ function Table({ entries, zones, compact }) {
                 <td className="lt-wide">{e.stats.goalsAgainst}</td>
                 <td className={gd > 0 ? 'is-pos' : gd < 0 ? 'is-neg' : undefined}>{signed(e.stats.goalDiff)}</td>
                 <td className="lt-pts">{e.stats.points}</td>
+                {runs && <td className="lt-form-col"><Form form={run?.form || []} /></td>}
+                {runs && <td className="lt-next-col"><Next next={run?.next} /></td>}
               </tr>
             );
           })}
         </tbody>
       </table>
     </div>
+  );
+}
+
+/** The last five results as W/D/L blocks, oldest first, each a link to its match. */
+function Form({ form }) {
+  if (!form.length) return <span className="lt-form-none">–</span>;
+  return (
+    <span className="lt-form">
+      {form.map((f, i) => {
+        const label = `${{ W: 'Won', D: 'Drew', L: 'Lost' }[f.outcome]} ${f.gf}–${f.ga} ${f.home ? 'v' : 'at'} ${f.opponent.name}`;
+        return (
+          <Link key={f.matchId} to={paths.match({ id: f.matchId })} className={`lt-form-r is-${f.outcome} ${i === form.length - 1 ? 'is-last' : ''}`} title={label} aria-label={label}>
+            {f.outcome}
+          </Link>
+        );
+      })}
+    </span>
+  );
+}
+
+/** The next opponent's crest, linking to the fixture. */
+function Next({ next }) {
+  if (!next) return <span className="lt-form-none">–</span>;
+  const when = new Date(next.kickoff).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+  const label = `Next: ${next.home ? 'v' : 'at'} ${next.opponent.name}, ${when}`;
+  return (
+    <Link to={paths.match({ id: next.matchId })} className="lt-next" title={label} aria-label={label}>
+      {next.opponent.logo
+        ? <img src={next.opponent.logo} alt="" width="22" height="22" loading="lazy" />
+        : <span className="lt-next-short">{next.opponent.short}</span>}
+      <span className="lt-next-ha" aria-hidden="true">{next.home ? 'H' : 'A'}</span>
+    </Link>
   );
 }
