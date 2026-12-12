@@ -8,6 +8,7 @@ import { escapeHtml } from './meta.js';
 import { LEAGUE_SEO_DATA } from './leagues.js';
 import { paths } from '../routes.js';
 import { matchStats } from '../ui/matchCentre.js';
+import { ballonDorYears, ballonDorYear, pointsText } from '../ui/ballonDor.js';
 import { headToHead, recentForm } from '../ui/matchInfo.js';
 
 const e = escapeHtml;
@@ -19,9 +20,10 @@ const LEAGUE_ORDER = Object.keys(LEAGUE_SEO_DATA);
 const TOOLS = [
   { href: paths.live(), label: 'Live football scores' },
   { href: paths.tactics(), label: 'Football tactics board' },
-  { href: paths.replay(), label: '2D match replay' },
+  { href: paths.replay(), label: '2D and 3D match replay' },
   { href: paths.players(), label: 'Search football players' },
   { href: paths.compare(), label: 'Compare football players' },
+  { href: paths.ballonDor(), label: 'Ballon d\'Or winners by year' },
   { href: paths.about(), label: 'About Matchday Arena and our xG model' },
 ];
 
@@ -156,10 +158,10 @@ export const STATIC_PAGES = {
     ],
   },
   replay: {
-    h1: '2D match replay from tracking data',
+    h1: '2D and 3D match replay from tracking data',
     text: [
-      'Watch real matches again as a 2D animation built from player and ball tracking data: every player position, pass and shot, frame by frame.',
-      'Pause on any moment to see team shape, pressing and space between the lines.',
+      'Watch real matches again in 2D or 3D, built from player and ball tracking data: where every player and the ball were, ten times a second.',
+      'Jump to a goal, follow a player, or pause on any moment to see team shape, pressing and space.',
     ],
   },
   about: {
@@ -214,6 +216,35 @@ export function staticPageHtml(page) {
 /** Linked player name. */
 const playerLink = (p) => `<a href="${paths.player({ id: p.id, name: p.name })}">${e(p.name)}</a>`;
 const teamLink = (t) => (t?.id ? `<a href="${paths.team({ id: t.id, name: t.name })}">${e(t.name)}</a>` : e(t?.name || ''));
+
+/**
+ * The Ballon d'Or page: every year's first three, or one year's ranking.
+ * @param data src/data/ballonDor.js
+ */
+export function ballonDorHtml(data, year) {
+  const name = (p) => (p.espnId ? playerLink({ id: p.espnId, name: p.name }) : e(p.name));
+  const one = year ? ballonDorYear(data, year) : null;
+  let h1 = 'Ballon d\'Or winners';
+  let body;
+  if (one) {
+    h1 = `Ballon d'Or ${one.year}`;
+    body = one.cancelled
+      ? `<p>The Ballon d'Or was not awarded in ${one.year}, because of the pandemic.</p>`
+      : `<table><thead><tr><th scope="col">#</th><th scope="col">Player</th><th scope="col">Club</th><th scope="col">Country</th><th scope="col">Points</th></tr></thead><tbody>${one.rows.map((r) => `<tr><td>${r.rank ?? '–'}</td><th scope="row">${name(r)}</th><td>${e(r.club)}</td><td>${e(r.country)}</td><td>${e(pointsText(r.points, one.year))}</td></tr>`).join('')}</tbody></table>`;
+    body += `<p><a href="${paths.ballonDor()}">Every Ballon d'Or winner</a></p>`;
+  } else {
+    const placed = (y, rank) => y.top.filter((p) => p.rank === rank).map((p) => `${name(p)} (${e(p.club)})`).join(', ');
+    body = `<p>Every men's Ballon d'Or winner since 1956, with second and third place.</p>
+<table><thead><tr><th scope="col">Year</th><th scope="col">Winner</th><th scope="col">Second</th><th scope="col">Third</th></tr></thead><tbody>${ballonDorYears(data).map((y) => `<tr><th scope="row"><a href="${paths.ballonDor(y.year)}">${y.year}</a></th>${y.cancelled ? '<td colspan="3">Not awarded</td>' : `<td>${placed(y, 1)}</td><td>${placed(y, 2)}</td><td>${placed(y, 3)}</td>`}</tr>`).join('')}</tbody></table>`;
+  }
+  return `<main class="seo-shell">
+  <nav><a href="/">Matchday Arena</a> › <a href="${paths.players()}">Players</a></nav>
+  <h1>${e(h1)}</h1>
+  ${body}
+  <p>Source: <a href="${e(data.source)}">Wikipedia</a>, CC BY-SA 4.0.</p>
+  ${siteLinksHtml()}
+</main>`;
+}
 
 /**
  * Top scorers and assists for a league's stats page: two ranked tables,

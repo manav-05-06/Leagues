@@ -35,6 +35,15 @@ test('espnCachePolicy: short while a match is on, long for things that do not ch
   assert.equal(espnCachePolicy('https://site.api.espn.com/apis/search/v2?query=x', 200, '{}').sMaxAge, 86400);
   assert.equal(espnCachePolicy('https://sports.core.api.espn.com/v2/sports/soccer/leagues/eng.1/teams/359', 200, '{}').sMaxAge, 86400);
   assert.equal(espnCachePolicy(`${SITE}/all/teams/0/schedule`, 404, '').sMaxAge, 600);
+
+  // A player's numbers: a finished season keeps for a day, this one for half an hour.
+  const year = new Date().getUTCFullYear();
+  const core = 'https://sports.core.api.espn.com/v2/sports/soccer/leagues';
+  const age = (path) => espnCachePolicy(`${core}/${path}`, 200, '{}').sMaxAge;
+  assert.equal(age(`eng.1/seasons/${year - 3}/types/1/teams/359/athletes/1/statistics/1`), 86400);
+  assert.equal(age(`all/seasons/${year - 3}/athletes/1/eventlog?limit=500`), 86400);
+  assert.equal(age(`eng.1/seasons/${year}/types/1/teams/359/athletes/1/statistics/1`), 1800);
+  assert.equal(age(`all/seasons/${year - 1}/athletes/1/eventlog?limit=500`), 1800);
 });
 
 test('trimEspnBody: drops web links and extras from scoreboards only', () => {

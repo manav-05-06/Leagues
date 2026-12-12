@@ -3,6 +3,8 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { CalendarDays, ClipboardList, ListOrdered, ChevronRight } from 'lucide-react';
 import { fetchFullTeamDetails } from '../api.js';
+import { getLeagueSeo } from '../seo/leagues.js';
+import { competitionName } from '../ui/playerCareer.js';
 import { useLiveWindowMatches } from '../hooks/useMatches.js';
 import { useLiveStandings } from '../hooks/useLiveStandings.js';
 import FollowButton from '../components/alerts/FollowButton.jsx';
@@ -11,10 +13,11 @@ import { teamFromEspn } from '../seo/normalize.js';
 import { useDocumentHead } from '../hooks/useDocumentHead.js';
 import { paths, slugify } from '../routes.js';
 import { useAppStore } from '../store.js';
-import { teamSchedule, squadByPosition, seasonLeaders, standingSlice, formSummary, kickoffText, withDayScores, ordinal, squadSummary, sortSquad, SQUAD_SORTS } from '../ui/teamPage.js';
+import { teamSchedule, squadByPosition, seasonLeaders, standingSlice, formSummary, withDayScores, ordinal, squadSummary, sortSquad, SQUAD_SORTS } from '../ui/teamPage.js';
 import { usePlayerPhotos } from '../hooks/usePlayerPhotos.js';
 import PlayerPhoto from '../components/PlayerPhoto.jsx';
 import { kitBackground } from '../ui/kitColors.js';
+import NextMatch from '../components/NextMatch.jsx';
 import './TeamPage.css';
 
 const OUTCOME = { W: 'Win', D: 'Draw', L: 'Loss' };
@@ -109,6 +112,8 @@ export default function TeamPage({ onPlayerSelect }) {
   const logo = team.logos?.[0]?.href || team.logo;
   const kit = kitBackground(team.color);
   const leagueSlug = data.leagueSlug;
+  // ESPN's squad numbers count this competition only (the player cards count them all).
+  const competition = getLeagueSeo(leagueSlug)?.name || competitionName(leagueSlug);
 
   const openTactics = () => {
     setTacticsSeed({
@@ -223,6 +228,7 @@ export default function TeamPage({ onPlayerSelect }) {
 
           <Squad
             squad={data.squad}
+            competition={competition}
             groups={groups}
             photoFor={photoFor}
             onOpen={(p) => onPlayerSelect?.({ id: p.id, teamId: team.id, leagueSlug })}
@@ -234,6 +240,7 @@ export default function TeamPage({ onPlayerSelect }) {
           {leaders.length > 0 && (
             <section className="tp-card tp-o-leaders" aria-labelledby="tp-leaders">
               <h2 id="tp-leaders" className="tp-card-h">Season leaders</h2>
+              <p className="tp-card-note">{competition} only</p>
               <div className="tp-leaders">
                 {leaders.map((c) => (
                   <div key={c.key} className="tp-leader-cat">
@@ -265,7 +272,7 @@ export default function TeamPage({ onPlayerSelect }) {
  * The squad: by position, or one list by goals, assists or appearances.
  * Each player has a photo (shirt number on it); a tap opens their card.
  */
-function Squad({ squad, groups, photoFor, onOpen }) {
+function Squad({ squad, competition, groups, photoFor, onOpen }) {
   const [sort, setSort] = useState('position');
   const sum = useMemo(() => squadSummary(squad), [squad]);
   const lists = sort === 'position'
@@ -290,7 +297,7 @@ function Squad({ squad, groups, photoFor, onOpen }) {
           </div>
         )}
       </div>
-      {sum.count > 0 && <p className="tp-sub tp-squad-facts">{facts} · tap a player for their card</p>}
+      {sum.count > 0 && <p className="tp-sub tp-squad-facts">{facts} · apps and goals are {competition} only · tap a player for their card</p>}
       {lists.length ? (
         <div className="tp-groups">
           {lists.map((g) => (
@@ -331,50 +338,6 @@ function Squad({ squad, groups, photoFor, onOpen }) {
         <p className="tp-note">ESPN has no squad list for this team.</p>
       )}
     </section>
-  );
-}
-
-/** The live or next match, big, with a countdown. */
-function NextMatch({ m, team, to }) {
-  const live = m.state === 'in';
-  // Tick each minute so the countdown and "Today"/"Tomorrow" stay right (e.g. past midnight).
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 60 * 1000);
-    return () => clearInterval(t);
-  }, []);
-  const { when, countdown } = kickoffText(m.date, now);
-  const us = { name: team.name, logo: team.logo };
-  const them = { name: m.opponent.name, logo: m.opponent.logo };
-  const [left, right] = m.home ? [us, them] : [them, us];
-  return (
-    <Link to={to} className={`tp-next ${live ? 'is-live' : ''}`} aria-label={`${live ? 'Live now' : 'Next match'}: ${left.name} v ${right.name}, ${live ? m.detail : when}`}>
-      <span className="tp-next-top">
-        {live
-          ? <span className="tp-live"><span className="tp-live-dot" aria-hidden="true" />Live {m.detail}</span>
-          : <span className="tp-next-label">Next match</span>}
-        {m.competition && <span className="tp-sub">{m.competition}</span>}
-      </span>
-      <span className="tp-next-body">
-        <span className="tp-next-team is-left">
-          <span className="tp-next-name">{left.name}</span>
-          {left.logo ? <img src={left.logo} alt="" width="56" height="56" /> : <span className="tp-opp-blank" aria-hidden="true" />}
-        </span>
-        <span className="tp-next-mid">
-          {live
-            ? <span className="tp-next-score">{m.home ? `${m.gf ?? 0}–${m.ga ?? 0}` : `${m.ga ?? 0}–${m.gf ?? 0}`}</span>
-            : <>
-              <span className="tp-next-when">{when}</span>
-              {countdown && <span className="tp-next-count">{countdown}</span>}
-            </>}
-        </span>
-        <span className="tp-next-team is-right">
-          {right.logo ? <img src={right.logo} alt="" width="56" height="56" /> : <span className="tp-opp-blank" aria-hidden="true" />}
-          <span className="tp-next-name">{right.name}</span>
-        </span>
-      </span>
-      <span className="tp-next-cta">Match centre <ChevronRight size={14} aria-hidden="true" /></span>
-    </Link>
   );
 }
 

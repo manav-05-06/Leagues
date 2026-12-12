@@ -48,8 +48,15 @@ export function espnCachePolicy(url, status, text = '') {
   }
   if (p.endsWith('/standings')) return { sMaxAge: MIN, swr: 5 * MIN };
   if (p.endsWith('/scoreboard')) return /^\d{4}$/.test(q.get('dates') || '') ? { sMaxAge: 10 * MIN, swr: HOUR } : { sMaxAge: 2 * MIN, swr: 5 * MIN };
+  // One match, and one player's numbers in it (the player page): final once it's over.
+  if (/\/scoreboard\/\d+$/.test(p)) return /"state"\s*:\s*"post"/.test(text) ? { sMaxAge: HOUR, swr: DAY } : { sMaxAge: 2 * MIN, swr: 10 * MIN };
+  if (/\/roster\/\d+\/statistics\/\d+$/.test(p)) return { sMaxAge: 30 * MIN, swr: DAY };
   if (p.endsWith('/schedule')) return { sMaxAge: 5 * MIN, swr: HOUR };
   if (p.startsWith('/apis/search/')) return { sMaxAge: DAY, swr: 7 * DAY };
+  // A player's numbers and matches from seasons well over: they don't change,
+  // and a player page adds up every one of them.
+  const past = p.match(/\/seasons\/(\d{4})\/(?:types\/\d+\/(?:teams\/\d+\/)?athletes\/\d+\/statistics\/\d+|athletes\/\d+\/eventlog)$/);
+  if (past && Number(past[1]) < new Date().getUTCFullYear() - 1) return { sMaxAge: DAY, swr: 7 * DAY };
   if (/\/(roster|statistics|leaders)$/.test(p) || p.includes('/athletes/')) return { sMaxAge: 30 * MIN, swr: DAY };
   if (p.startsWith('/v2/sports/soccer/')) return { sMaxAge: DAY, swr: 7 * DAY }; // core: team and player records
   return { sMaxAge: 5 * MIN, swr: HOUR };

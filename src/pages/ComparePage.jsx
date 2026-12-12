@@ -11,6 +11,8 @@ import { paths } from '../routes.js';
 import PlayerPhoto from '../components/PlayerPhoto';
 import './ComparePage.css';
 
+// Who to look up: null while the profile loads, nobody when it failed.
+const personOf = (q, card) => card || (q.isLoading ? null : {});
 const PAGE = { kind: 'static', page: 'compare' };
 
 /**
@@ -36,8 +38,8 @@ export default function ComparePage({ onPlayerSelect }) {
   const qb = usePlayerProfile(b?.id, b?.teamId, b?.leagueSlug || 'eng.1', season);
   const cardA = useMemo(() => playerCard(qa.data?.profile, qa.data?.seasonStats, season), [qa.data, season]);
   const cardB = useMemo(() => playerCard(qb.data?.profile, qb.data?.seasonStats, season), [qb.data, season]);
-  const sa = usePlayerStats(a?.id, { view, season: params.get('as'), preferSeason: season });
-  const sb = usePlayerStats(b?.id, { view, season: params.get('bs'), preferSeason: season });
+  const sa = usePlayerStats(a?.id, personOf(qa, cardA), { view, season: params.get('as'), preferSeason: season });
+  const sb = usePlayerStats(b?.id, personOf(qb, cardB), { view, season: params.get('bs'), preferSeason: season });
 
   const setParam = (changes) => {
     const next = new URLSearchParams(params);
@@ -76,8 +78,11 @@ export default function ComparePage({ onPlayerSelect }) {
   };
   const na = numbersOf(qa, sa);
   const nb = numbersOf(qb, sb);
-  const rows = compareRows(na, nb, { keepers, perGame });
+  const allRows = compareRows(na, nb, { keepers, perGame });
   const loadingNumbers = (Boolean(a) && sa.isLoading) || (Boolean(b) && sb.isLoading);
+  // Apps and goals come first; the rest waits until both have it, as a dash would read as "none".
+  const moreLoading = (Boolean(a) && sa.moreLoading) || (Boolean(b) && sb.moreLoading);
+  const rows = moreLoading && a && b ? allRows.filter((r) => r.a != null && r.b != null) : allRows;
   const failedNumbers = (Boolean(a) && sa.isError) || (Boolean(b) && sb.isError);
   const labelOf = (st) => (view === 'season' && !st.noLog ? st.seasonLabel : null);
   const tableTitle = view === 'career'
@@ -141,16 +146,21 @@ export default function ComparePage({ onPlayerSelect }) {
           />
         )}
 
-        {rows.length === 0 && (cardA || cardB) && (
+        {/* Nothing until both are in: a dash would read as "none" while one is loading. */}
+        {(loadingNumbers || rows.length === 0) && (cardA || cardB) && (
           <div className="cmp-table" aria-live="polite" aria-busy={loadingNumbers}>
             {loadingNumbers
-              ? <ul className="cmp-rows" aria-hidden="true">{[0, 1, 2].map((i) => <li key={i} className="cmp-skel is-row" />)}</ul>
-              : <p className="cmp-note">{failedNumbers ? 'Couldn\u2019t load the numbers. Try again in a moment.' : view === 'career' ? 'No all-time numbers from ESPN for these players.' : 'No numbers from ESPN for this season.'}</p>}
+              ? (
+                <>
+                  <ul className="cmp-rows" aria-hidden="true">{[0, 1, 2].map((i) => <li key={i} className="cmp-skel is-row" />)}</ul>
+                </>
+              )
+              : <p className="cmp-note">{failedNumbers ? 'Couldn\u2019t load the numbers. Try again in a moment.' : view === 'career' ? 'No all-time numbers for these players.' : 'No numbers for this season.'}</p>}
           </div>
         )}
 
-        {rows.length > 0 && (
-          <section className="cmp-table" aria-labelledby="cmp-stats-h" aria-busy={loadingNumbers}>
+        {!loadingNumbers && rows.length > 0 && (
+          <section className="cmp-table" aria-labelledby="cmp-stats-h">
             <div className="cmp-table-head">
               <h2 id="cmp-stats-h" className="cmp-h">{keepers ? `Goalkeeping · ${tableTitle}` : tableTitle}</h2>
               <div className="cmp-seg is-small" role="group" aria-label="Show">
@@ -189,17 +199,30 @@ export default function ComparePage({ onPlayerSelect }) {
                 );
               })}
             </ol>
+            {moreLoading && <p className="cmp-note" role="status">Adding assists, shots and cards…</p>}
             <p className="cmp-note">
-              {view === 'career'
-                ? `ESPN\u2019s all-time records, every competition. ESPN keeps no all-time ${keepers ? 'saves or goals conceded' : 'assists or shots'}: compare a season for those.`
-                : 'Every competition in the season from ESPN, club friendlies left out.'}
-              {perGame && ' Per game divides each count by appearances (ESPN\u2019s minutes are too patchy for per 90).'}
+              {view === 'career' ? 'Club and country, without club friendlies or youth teams.' : 'Every club competition in the season, friendlies left out.'}
+              {' '}<Sources players={[a && cardA && { st: sa, card: cardA }, b && cardB && { st: sb, card: cardB }].filter(Boolean)} />
+              {rows.some((r) => /\+/.test(r.aText + r.bText)) && ' A + means at least that many: ESPN is missing some matches.'}
+              {perGame && ' Per game divides each count by the matches it is known for.'}
               {' '}The better number is highlighted; for cards and goals conceded, fewer is better.
             </p>
           </section>
         )}
       </div>
     </div>
+  );
+}
+
+/** Where the numbers come from, linking each player's article. */
+function Sources({ players }) {
+  const cited = players.filter(({ st }) => st.official).map(({ st, card }) => ({ url: st.wiki.url, name: card.name }));
+  if (!cited.length) return 'The numbers are ESPN\u2019s, which is missing older matches.';
+  return (
+    <>
+      Apps and goals: Wikipedia ({cited.map((c, i) => <span key={c.url}>{i > 0 && ', '}<a href={c.url} target="_blank" rel="noreferrer">{c.name}</a></span>)}).
+      {' '}The rest: ESPN.{cited.length < players.length && ' Where there\u2019s no Wikipedia table, everything is ESPN\u2019s and can be short.'}
+    </>
   );
 }
 
