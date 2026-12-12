@@ -34,6 +34,7 @@ export const useAppStore = create(
 
       // --- Player cards opened lately, for the players page (saved) ---
       recentPlayers: [], // [{ id, name, team, teamLogo, pos, retired, leagueSlug }], newest first
+      followedPlayers: [], // the same shape, in the order followed
 
       // --- Actions ---
       // A new league starts on its own current season (MLS follows the calendar);
@@ -79,11 +80,22 @@ export const useAppStore = create(
         }
         return { followedTeams: [...state.followedTeams, { id, name: team.name || '', logo: team.logo || '' }] };
       }),
+      // Follow or unfollow a player (by id).
+      toggleFollowPlayer: (player) => set((state) => {
+        const id = String(player?.id ?? '');
+        if (!id) return {};
+        if (state.followedPlayers.some((p) => p.id === id)) {
+          return { followedPlayers: state.followedPlayers.filter((p) => p.id !== id) };
+        }
+        return { followedPlayers: [...state.followedPlayers, { ...player, id }] };
+      }),
       setAlertPref: (key, value) => set((state) => ({ alertPrefs: { ...state.alertPrefs, [key]: value } })),
       setPushEnabled: (on) => set({ pushEnabled: Boolean(on) }),
-      addRecentPlayer: (entry) => set((state) => (
-        entry?.id ? { recentPlayers: addRecent(state.recentPlayers, entry) } : {}
-      )),
+      addRecentPlayer: (entry) => set((state) => (entry?.id ? {
+        recentPlayers: addRecent(state.recentPlayers, entry),
+        // A followed player's club can change: the card just read is the latest.
+        followedPlayers: state.followedPlayers.map((p) => (p.id === entry.id ? entry : p)),
+      } : {})),
       clearRecentPlayers: () => set({ recentPlayers: [] }),
     }),
     {
@@ -95,6 +107,7 @@ export const useAppStore = create(
         alertPrefs: state.alertPrefs,
         pushEnabled: state.pushEnabled,
         recentPlayers: state.recentPlayers,
+        followedPlayers: state.followedPlayers,
       }),
       // Older saves have no alert settings: fill in the defaults.
       merge: (saved, current) => ({
@@ -103,6 +116,7 @@ export const useAppStore = create(
         alertPrefs: { ...current.alertPrefs, ...(saved?.alertPrefs || {}) },
         followedTeams: Array.isArray(saved?.followedTeams) ? saved.followedTeams : [],
         recentPlayers: Array.isArray(saved?.recentPlayers) ? saved.recentPlayers : [],
+        followedPlayers: Array.isArray(saved?.followedPlayers) ? saved.followedPlayers : [],
       }),
     }
   )

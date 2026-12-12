@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Search, X, ChevronRight, ArrowLeftRight } from 'lucide-react';
+import { Search, X, ChevronRight, ArrowLeftRight, Award } from 'lucide-react';
 import { usePlayerSearch } from '../hooks/useMatches';
 import { useAppStore } from '../store.js';
 import PlayerPhoto from './PlayerPhoto';
@@ -72,9 +72,14 @@ export default function PlayerSearch({ onPlayerSelect }) {
       <header className="ps-head">
         <div className="ps-title-row">
           <h1 className="ps-title">Players</h1>
-          <Link to={paths.compare()} className="ps-compare">
-            <ArrowLeftRight size={16} aria-hidden="true" /> Compare two players
-          </Link>
+          <div className="ps-links">
+            <Link to={paths.ballonDor()} className="ps-compare">
+              <Award size={16} aria-hidden="true" /> Ballon d&apos;Or winners
+            </Link>
+            <Link to={paths.compare()} className="ps-compare">
+              <ArrowLeftRight size={16} aria-hidden="true" /> Compare two players
+            </Link>
+          </div>
         </div>
         <p className="ps-sub">Any footballer, playing or retired: club, position, every season and all-time numbers.</p>
 

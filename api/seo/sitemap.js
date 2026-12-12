@@ -2,6 +2,8 @@ import { LEAGUE_SEO_DATA, COVERED_LEAGUES, TEAM_SITEMAP_LEAGUES } from '../../sr
 import { paths, slugify } from '../../src/routes.js';
 import { isIndexable } from '../../src/seo/meta.js';
 import { resolveSiteUrl } from '../../src/seo/site.js';
+import { ballonDorYears } from '../../src/ui/ballonDor.js';
+import ballonDor from '../../src/data/ballonDor.js';
 import { parseSiteLeaders } from '../../src/ui/leagueStats.js';
 import { espnGet } from './_espn.js';
 
@@ -62,6 +64,8 @@ ${sitemaps
         `${siteUrl}${paths.accuracy()}`,
         `${siteUrl}${paths.tactics()}`,
         `${siteUrl}${paths.replay()}`,
+        `${siteUrl}${paths.ballonDor()}`,
+        ...ballonDorYears(ballonDor).filter((y) => !y.cancelled).map((y) => `${siteUrl}${paths.ballonDor(y.year)}`),
       ];
 
       Object.keys(LEAGUE_SEO_DATA).forEach((espnSlug) => {
@@ -165,10 +169,10 @@ ${teamUrls
       const matchEntries = [];
       const seenEventIds = new Set();
 
-      // Fetch scoreboard for each covered league with limit=500
+      // Fetch scoreboard for each covered league with limit=1000
       const leagueScores = COVERED_LEAGUES.map(async (slug) => {
         try {
-          const url = `https://site.api.espn.com/apis/site/v2/sports/soccer/${slug}/scoreboard?dates=${datesParam}&limit=500`;
+          const url = `https://site.api.espn.com/apis/site/v2/sports/soccer/${slug}/scoreboard?dates=${datesParam}&limit=1000`;
           const res = await espnGet(url, { req, timeoutMs: 5000 });
           if (!res.ok) return [];
           const data = res.data;

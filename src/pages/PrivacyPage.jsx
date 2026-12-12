@@ -7,7 +7,7 @@ import './PrivacyPage.css';
 // Until it is set, the "Contact" section is left out. Set it before relying on this page.
 export const PRIVACY_CONTACT = 'manavkhandelwal72@gmail.com';
 
-const LAST_UPDATED = '9 December 2026';
+const LAST_UPDATED = '12 December 2026';
 
 export default function PrivacyPage() {
   useDocumentHead({ kind: 'static', page: 'privacy' });
@@ -28,7 +28,7 @@ export default function PrivacyPage() {
         <h2>Stored only on your device</h2>
         <p>These stay in your browser’s storage. We never receive them, and clearing your browser’s site data removes them.</p>
         <ul>
-          <li>Matches you star, teams you follow, and your alert settings.</li>
+          <li>Matches you star, teams and players you follow, players you opened recently, and your alert settings.</li>
           <li>Whether phone notifications are on for this device.</li>
           <li>Tactics boards you save, which competition groups you collapsed, and which analytics section you last opened.</li>
           <li>Which alerts were already shown in this tab, so you don’t get the same one twice.</li>
@@ -70,8 +70,8 @@ export default function PrivacyPage() {
         <ul>
           <li><strong>Vercel</strong> hosts the site and our notification functions.</li>
           <li><strong>Render</strong> hosts our analytics service, which serves expected goals and predictions.</li>
-          <li><strong>ESPN</strong> provides scores, fixtures, tables, line-ups and team crests. Your browser loads these from ESPN directly.</li>
-          <li><strong>Wikipedia and Wikimedia Commons</strong> provide player photos.</li>
+          <li><strong>ESPN</strong> provides scores, fixtures, tables, line-ups and team crests. Our own server fetches scores and tables from ESPN and passes them on; images such as crests load from ESPN directly.</li>
+          <li><strong>Wikipedia and Wikimedia Commons</strong> provide player photos, and the appearances and goals on player pages. Your browser asks Wikipedia for these directly.</li>
           <li><strong>Google Fonts</strong> provides the site’s fonts.</li>
           <li><strong>YouTube</strong>, only if you follow a “highlights” link.</li>
         </ul>

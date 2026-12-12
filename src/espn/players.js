@@ -2,7 +2,11 @@
 // ESPN's public soccer API; src/api.js re-exports everything here.
 
 import { pickWikiPhoto, wikiFileName, parseWikiCredit } from '../ui/playerCard.js';
-import { parseSeasonLog, statNumbers, sumNumbers, playedIn, competitionName } from '../ui/playerCareer.js';
+import {
+  parseSeasonLog, statNumbers, rawStats, sumRawStats, numbersFromRaw, playedIn, competitionName,
+  mergeRecords, overCounted, isLeague,
+} from '../ui/playerCareer.js';
+import { parseEventLog, playerMatch, careerPath } from '../ui/playerMatches.js';
 import { espnFetch, mapLimit } from './http.js';
 
 const CORE = 'https://sports.core.api.espn.com/v2/sports/soccer';
@@ -90,32 +94,79 @@ export async function fetchPlayerSeasonLog(playerId) {
 }
 
 /**
- * One season's numbers: each competition (from fetchPlayerSeasonLog, one
- * season's entries) and the season's total. Competitions ESPN lists but the
- * player didn't play in are left out; failed ones are counted.
- * @returns {{ competitions: { slug, name, year, teamId, numbers }[], total, failed: number }}
+ * A player's numbers in some of their competitions (a season's, or all of
+ * them): one record per competition, season and team. Ones they didn't play
+ * in are left out, failed ones are counted, and cup records ESPN has counted
+ * twice are added up again from the matches.
+ * @returns {{ records: { slug, year, teamId, url, name, numbers }[], failed: number }}
  */
-export async function fetchPlayerSeasonNumbers(entries) {
-  const results = await mapLimit(entries || [], 4, async (e) => {
+export async function fetchPlayerRecords(playerId, entries) {
+  const results = await mapLimit(entries || [], 10, async (e) => {
     const res = await espnFetch(e.url);
     if (!res.ok) throw new Error(`ESPN API returned ${res.status}`);
     return { ...e, name: competitionName(e.slug), numbers: statNumbers(await res.json()) };
   });
   const loaded = results.filter(Boolean);
-  if (entries?.length && !loaded.length) throw new Error('Couldn\u2019t load this season');
-  const competitions = loaded.filter((c) => playedIn(c.numbers))
-    .sort((a, b) => (b.numbers.apps ?? 0) - (a.numbers.apps ?? 0));
-  return { competitions, total: sumNumbers(competitions.map((c) => c.numbers)), failed: results.length - loaded.length };
+  if (entries?.length && !loaded.length) throw new Error('Couldn\u2019t load these numbers');
+  const records = mergeRecords(loaded.filter((r) => playedIn(r.numbers)));
+  await recount(playerId, records);
+  return { records, failed: results.length - loaded.length };
 }
 
-/** ESPN's all-time totals for a player (no assists or shots in them). Null when ESPN has none. */
-export async function fetchPlayerCareerNumbers(playerId) {
-  if (!playerId) return null;
-  const res = await espnFetch(`${CORE}/athletes/${playerId}/statistics`);
-  if (res.status === 404) return null;
+/** Puts right the cup records that are over (see overCounted). If a check fails, ESPN's figure stays. */
+async function recount(playerId, records) {
+  // Only a record of three games or more can be two over.
+  const years = [...new Set(records.filter((r) => !isLeague(r.slug) && r.numbers.apps >= 3).map((r) => r.year))];
+  await mapLimit(years, 3, async (year) => {
+    const res = await espnFetch(`${CORE}/leagues/all/seasons/${year}/athletes/${playerId}/eventlog?limit=500`);
+    if (!res.ok) return;
+    const items = (await res.json())?.events?.items;
+    for (const { record, urls } of overCounted(records.filter((r) => r.year === year), items)) {
+      const matches = await mapLimit(urls, 4, async (url) => {
+        const match = await espnFetch(url);
+        if (!match.ok) throw new Error(`ESPN API returned ${match.status}`);
+        return rawStats(await match.json());
+      });
+      if (matches.every(Boolean)) record.numbers = numbersFromRaw(sumRawStats(matches));
+    }
+  });
+}
+
+/**
+ * The last matches a player appeared in (club and country, every
+ * competition), newest first, with their numbers in each. Two small requests
+ * a match. [] when ESPN has no match log.
+ */
+export async function fetchPlayerRecentMatches(playerId, max = 8) {
+  if (!playerId) return [];
+  const res = await espnFetch(`${CORE}/athletes/${playerId}/eventlog?limit=100`);
+  if (res.status === 404) return [];
   if (!res.ok) throw new Error(`ESPN API returned ${res.status}`);
-  const n = statNumbers(await res.json());
-  return n.apps == null && n.goals == null ? null : n;
+  const refs = parseEventLog(await res.json(), max);
+  const matches = await mapLimit(refs, 4, async (ref) => {
+    const { slug, eventId, teamId } = ref;
+    const own = `${CORE}/leagues/${slug}/events/${eventId}/competitions/${eventId}/competitors/${teamId}/roster/${playerId}/statistics/0`;
+    const [event, stats] = await Promise.all([
+      espnFetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/all/scoreboard/${eventId}`),
+      // The match still shows without the player's numbers.
+      espnFetch(own).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+    ]);
+    if (!event.ok) throw new Error(`ESPN API returned ${event.status}`);
+    return { match: playerMatch(ref, await event.json(), stats) };
+  });
+  if (refs.length && matches.every((m) => !m)) throw new Error('Couldn\u2019t load these matches');
+  return matches.map((m) => m?.match).filter(Boolean)
+    .sort((a, b) => new Date(b.date) - new Date(a.date));
+}
+
+/** The clubs and national teams a player has been at, with years. Null when ESPN has none. */
+export async function fetchPlayerCareerPath(playerId) {
+  if (!playerId) return null;
+  const res = await espnFetch(`https://site.api.espn.com/apis/common/v3/sports/soccer/all/athletes/${playerId}/bio`);
+  if (res.status === 404 || res.status === 400) return null;
+  if (!res.ok) throw new Error(`ESPN API returned ${res.status}`);
+  const path = careerPath(await res.json());
+  return path.clubs.length || path.national.length ? path : null;
 }
 
 /**

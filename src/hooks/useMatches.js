@@ -10,8 +10,10 @@ import {
   fetchLeagueExtraLeaders,
   fetchFullPlayerProfile,
   fetchPlayerSeasonLog,
-  fetchPlayerSeasonNumbers,
-  fetchPlayerCareerNumbers,
+  fetchPlayerRecords,
+  fetchWikiCareer,
+  fetchPlayerRecentMatches,
+  fetchPlayerCareerPath,
   fetchTeamScheduleRaw,
   searchPlayers,
   mapSummaryHeader,
@@ -299,23 +301,57 @@ export function usePlayerSeasonLog(id, options = {}) {
   });
 }
 
-/** One season's numbers for a player: each competition and the total. */
-export function usePlayerSeasonNumbers(id, season, entries, options = {}) {
+/**
+ * A player's numbers in these competitions, record by record.
+ * @param key names the set: a season's year, or 'all'
+ */
+export function usePlayerRecords(id, key, entries, options = {}) {
   return useQuery({
-    queryKey: ['playerSeasonNumbers', id, season],
-    queryFn: () => fetchPlayerSeasonNumbers(entries),
-    enabled: Boolean(id && season && entries?.length),
+    queryKey: ['playerRecords', id, key],
+    queryFn: () => fetchPlayerRecords(id, entries),
+    enabled: Boolean(id && key && entries?.length),
     staleTime: 30 * 60 * 1000,
     retry: 1,
     ...options,
   });
 }
 
-/** ESPN's all-time totals for a player. */
-export function usePlayerCareer(id, options = {}) {
+/**
+ * A player's whole career from Wikipedia: apps and goals by club season and
+ * national-team year. null when there is no table for them.
+ * @param person { name, born }, null while the profile is loading
+ */
+export function usePlayerWikiCareer(id, person, options = {}) {
   return useQuery({
-    queryKey: ['playerCareer', id],
-    queryFn: () => fetchPlayerCareerNumbers(id),
+    queryKey: ['playerWikiCareer', id, person?.name, person?.born ?? null],
+    queryFn: () => fetchWikiCareer({ id, name: person.name, born: person.born }),
+    enabled: Boolean(id && person?.name),
+    staleTime: 6 * 60 * 60 * 1000,
+    gcTime: 24 * 60 * 60 * 1000,
+    // Wikipedia asks a busy network to slow down now and then.
+    retry: 2,
+    retryDelay: (n) => 1500 * (n + 1),
+    ...options,
+  });
+}
+
+/** The last matches a player appeared in, with their numbers in each. */
+export function usePlayerRecentMatches(id, options = {}) {
+  return useQuery({
+    queryKey: ['playerRecentMatches', id],
+    queryFn: () => fetchPlayerRecentMatches(id),
+    enabled: Boolean(id),
+    staleTime: 10 * 60 * 1000,
+    retry: 1,
+    ...options,
+  });
+}
+
+/** The clubs and national teams a player has been at. */
+export function usePlayerCareerPath(id, options = {}) {
+  return useQuery({
+    queryKey: ['playerCareerPath', id],
+    queryFn: () => fetchPlayerCareerPath(id),
     enabled: Boolean(id),
     staleTime: 6 * 60 * 60 * 1000,
     retry: 1,

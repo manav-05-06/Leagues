@@ -9,3 +9,96 @@
 .pp-row { display: flex; gap: 8px; flex-wrap: wrap; }
 .pp-row .pc-btn { display: inline-flex; align-items: center; text-decoration: none; }
 @media (max-width: 640px) { .pp { padding-top: 12px; } }
+
+/* Two columns on a wide screen: who they are, then the numbers and matches. */
+.pp-cols, .pp-col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+@media (min-width: 900px) {
+  .pp { max-width: var(--page-max); }
+  .pp-cols { display: grid; grid-template-columns: 380px minmax(0, 1fr); align-items: start; }
+}
+.pp .pc-head { padding-top: 20px; }
+.pp .pc-actions { margin-top: 16px; }
+
+.pp-box { padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; }
+.pp-box-head { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 12px; flex-wrap: wrap; }
+.pp-sub { margin: 0; font-size: 0.8rem; color: var(--text-3); font-weight: 500; }
+.pp-h3 { margin: 4px 0 0; font-size: 0.8rem; font-weight: 600; color: var(--text-3); }
+.pp-blank { width: 24px; height: 24px; border-radius: 50%; background: var(--surface-2); }
+.pp-skel-row { display: block; height: 52px; margin-bottom: 8px; }
+.pp-more { font-size: 0.85rem; font-weight: 600; color: var(--text-2); text-underline-offset: 3px; }
+.pp-more:hover { color: var(--text); }
+
+/* The next-match card in the narrow column: crest above name. */
+.pp-next .tp-next { padding: 16px; }
+.pp-next .tp-next-team, .pp-next .tp-next-team.is-right { flex-direction: column; text-align: center; gap: 6px; }
+.pp-next .tp-next-team.is-left { flex-direction: column-reverse; align-items: center; text-align: center; }
+.pp-next .tp-next-name { font-size: 1.05rem; }
+.pp-next .tp-next-body { gap: 8px; align-items: start; }
+.pp-next .tp-next-mid { min-width: 84px; align-self: center; }
+
+/* Recent matches */
+.pp-matches, .pp-path, .pp-bdo-list { list-style: none; margin: 0 -20px; padding: 0; }
+.pp-matches li, .pp-path li, .pp-bdo-list li { border-top: 1px solid var(--line); }
+.pp-match, .pp-path-row, .pp-bdo-row { display: grid; align-items: center; gap: 12px; padding: 10px 20px; color: var(--text); text-decoration: none; }
+.pp-match:hover, .pp-path-row:hover, .pp-bdo-row:hover { background: var(--surface); }
+.pp-match:focus-visible, .pp-path-row:focus-visible, .pp-bdo-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.pp-match { grid-template-columns: 52px 28px minmax(0, 1fr) auto; min-height: 56px; }
+.pp-match img, .pp-path-row img { object-fit: contain; }
+.pp-match-day { font-size: 0.85rem; font-weight: 600; color: var(--text-2); }
+.pp-match-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pp-match-opp { font-weight: 600; overflow-wrap: anywhere; }
+.pp-marks { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.pp-mark { padding: 1px 7px; border: 1px solid var(--line); border-radius: var(--radius-s); font-size: 0.75rem; font-weight: 600; color: var(--text-2); }
+.pp-mark.is-goals, .pp-mark.is-assists, .pp-mark.is-cleanSheet { border-color: var(--text-3); color: var(--text); }
+.pp-mark.is-red { border-color: var(--live); color: var(--text); }
+.pp-match-score { display: flex; align-items: center; gap: 10px; }
+.pp-score { min-width: 2.2em; text-align: right; font-family: var(--font-display); font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+.pp-outcome { display: grid; place-items: center; width: 24px; height: 24px; border: 1px solid var(--line); border-radius: var(--radius-s); font-size: 0.75rem; font-weight: 700; color: var(--text-2); }
+.pp-outcome.is-W { background: var(--text); border-color: var(--text); color: var(--bg); }
+
+/* Goals and assists by season. Colours checked against the card (colour-blind safe). */
+.pp-trend { --pt-a: #d28e05; --pt-b: #338ced; }
+.pt-legend { display: flex; gap: 12px; margin: 0; padding: 0; list-style: none; font-size: 0.8rem; color: var(--text-2); }
+.pt-legend li { display: flex; align-items: center; gap: 6px; }
+.pt-key { width: 10px; height: 10px; border-radius: 2px; }
+.pt-key.is-a, .pt-seg.is-a, .pt-line.is-a { background: var(--pt-a); }
+.pt-key.is-b, .pt-seg.is-b, .pt-line.is-b { background: var(--pt-b); }
+.pt-skel { height: 222px; }
+/* Room on the left for the scale, and above for the number on the tallest column. */
+.pt { padding: 20px 0 0 26px; }
+.pt-plot { position: relative; height: 180px; }
+.pt-grid { position: absolute; left: -26px; right: 0; height: 1px; background: var(--line); }
+.pt-grid span { position: absolute; left: 0; bottom: 2px; font-size: 0.7rem; color: var(--text-3); font-variant-numeric: tabular-nums; }
+.pt-cols { position: absolute; inset: 0; display: flex; }
+.pt-col { flex: 1; min-width: 0; display: flex; flex-direction: column-reverse; align-items: center; gap: 2px; padding: 0 1px; background: none; border: 0; cursor: pointer; }
+.pt-col:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.pt-seg { flex: none; width: 100%; max-width: 24px; }
+.pt-seg.is-top { border-radius: 4px 4px 0 0; }
+.pt-col.is-active .pt-seg { filter: brightness(1.25); }
+.pt-val { flex: none; font-size: 0.72rem; font-weight: 700; line-height: 1.2; color: var(--text); font-variant-numeric: tabular-nums; }
+.pt-x { display: flex; margin-top: 6px; }
+.pt-x span { flex: 1; min-width: 0; display: flex; justify-content: center; white-space: nowrap; font-size: 0.7rem; color: var(--text-3); font-variant-numeric: tabular-nums; }
+.pt-tip { position: absolute; top: 0; z-index: 2; min-width: 108px; padding: 8px 10px; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius-m); font-size: 0.8rem; color: var(--text-2); white-space: nowrap; pointer-events: none; box-shadow: 0 8px 24px -12px rgba(0, 0, 0, 0.9); }
+.pt-tip p { display: flex; align-items: center; gap: 6px; margin: 0; line-height: 1.5; }
+.pt-tip b { color: var(--text); font-variant-numeric: tabular-nums; }
+.pt-tip .pt-tip-h { font-weight: 700; color: var(--text); }
+.pt-line { width: 10px; height: 3px; border-radius: 2px; }
+
+/* Career */
+.pp-path-row { grid-template-columns: 24px minmax(0, 1fr) auto; min-height: 44px; padding-block: 6px; }
+.pp-path-name { font-weight: 600; }
+.pp-path-years { font-size: 0.85rem; color: var(--text-2); font-variant-numeric: tabular-nums; text-align: right; }
+
+/* Ballon d'Or */
+.pp-bdo-sum { display: flex; align-items: flex-start; gap: 8px; margin: 0; font-size: 0.9rem; line-height: 1.45; color: var(--text-2); }
+.pp-bdo-sum svg { flex: none; }
+.pp-bdo-sum b { color: var(--text); }
+.pp-bdo.is-winner .pp-bdo-sum svg { color: var(--accent); }
+.pp-bdo-list:last-child { margin-bottom: -18px; }
+.pp-bdo-row { grid-template-columns: 48px 72px minmax(0, 1fr); min-height: 44px; padding-block: 6px; font-variant-numeric: tabular-nums; }
+.pp-bdo-year { font-weight: 600; }
+.pp-bdo-rank { font-size: 0.9rem; color: var(--text-2); }
+.pp-bdo-rank.is-first { justify-self: start; padding: 1px 8px; background: var(--accent); color: var(--accent-ink); font-weight: 700; border-radius: var(--radius-s); }
+@media (max-width: 480px) {
+  .pp-match { grid-template-columns: 46px 24px minmax(0, 1fr) auto; gap: 10px; padding-inline: 14px; }
+}

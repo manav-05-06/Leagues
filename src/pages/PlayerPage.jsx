@@ -1,13 +1,20 @@
 import { useMemo } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useAppStore } from '../store.js';
-import { usePlayerProfile, useTeamSchedules } from '../hooks/useMatches';
+import { usePlayerProfile, useTeamSchedules, useLiveWindowMatches } from '../hooks/useMatches';
 import { teamLeagueSlug } from '../api';
 import { useDocumentHead } from '../hooks/useDocumentHead';
 import { playerCard, birthYear } from '../ui/playerCard.js';
 import { playerFromEspn } from '../seo/normalize.js';
+import { teamSchedule, withDayScores } from '../ui/teamPage.js';
+import { kitBackground } from '../ui/kitColors.js';
 import { paths } from '../routes.js';
 import { PlayerCard } from '../components/PlayerProfileModal';
+import NextMatch from '../components/NextMatch';
+import RecentMatches from '../components/player/RecentMatches';
+import CareerPath from '../components/player/CareerPath';
+import SeasonTrend from '../components/player/SeasonTrend';
+import BallonDorRecord from '../components/player/BallonDorRecord';
 import '../components/PlayerProfileModal.css';
 import './PlayerPage.css';
 
@@ -15,6 +22,8 @@ import './PlayerPage.css';
  * A player's own page (/player/:id/:name): the player card as a page, so
  * search engines can index every player. The profile works without knowing
  * the league ("all"); the season numbers then come from ESPN's summary.
+ * Around the card: the club's next match, Ballon d'Or record, the last
+ * matches they played, goals and assists by season and the clubs they've been at.
  */
 export default function PlayerPage() {
   const { id } = useParams();
@@ -31,6 +40,18 @@ export default function PlayerPage() {
   const card = useMemo(() => playerCard(data?.profile, data?.seasonStats, season), [data, season]);
   const head = useMemo(() => (data?.profile ? playerFromEspn(data.profile) : null), [data]);
   useDocumentHead(head);
+
+  // The club's live or next match, kept current by the day scoreboards. A retired
+  // player's "team" is their last club, whose matches are nothing to do with them.
+  const { data: dayData } = useLiveWindowMatches();
+  const events = schedule?.data;
+  const next = useMemo(() => {
+    if (!events || !teamId || !card || card.retired) return null;
+    const own = teamSchedule([...events.results, ...events.fixtures], teamId, { upcoming: 2, results: 0 });
+    const now = withDayScores(own, dayData?.matches);
+    return now.live || now.upcoming[0] || null;
+  }, [events, teamId, card, dayData]);
+  const born = birthYear(data?.profile);
 
   return (
     <div className="content-layout">
@@ -64,9 +85,28 @@ export default function PlayerPage() {
           </div>
         )}
         {!isLoading && card && (
-          <div className="pp-card">
-            <PlayerCard key={card.id} card={card} year={birthYear(data?.profile)} leagueSlug={league || 'all'} season={season} asPage />
-          </div>
+          <PlayerCard
+            key={card.id}
+            card={card}
+            year={born}
+            leagueSlug={league || 'all'}
+            season={season}
+            asPage
+            side={(
+              <>
+                {next && (
+                  <div className="pp-next" style={{ '--kit': kitBackground(card.team?.color) }}>
+                    <NextMatch m={next} team={card.team} to={paths.match({ id: next.id, home: next.homeTeam, away: next.awayTeam })} />
+                  </div>
+                )}
+                <BallonDorRecord id={card.id} name={card.name} born={born} />
+              </>
+            )}
+          >
+            {!card.retired && <RecentMatches id={card.id} isKeeper={card.isKeeper} />}
+            <SeasonTrend card={card} />
+            <CareerPath card={card} />
+          </PlayerCard>
         )}
       </div>
     </div>

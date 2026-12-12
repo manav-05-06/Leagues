@@ -331,9 +331,10 @@ export async function fetchLeagueSeason(slug, season) {
   const year2 = String(parseInt(season, 10) + 1);
 
   const league = ALL_LEAGUES.find(l => l.id === slug) || { id: slug, name: slug };
+  // A calendar year of the Championship or MLS is over 500 matches.
   const endpoints = [
-    `https://site.api.espn.com/apis/site/v2/sports/soccer/${slug}/scoreboard?dates=${year1}&limit=500`,
-    `https://site.api.espn.com/apis/site/v2/sports/soccer/${slug}/scoreboard?dates=${year2}&limit=500`,
+    `https://site.api.espn.com/apis/site/v2/sports/soccer/${slug}/scoreboard?dates=${year1}&limit=1000`,
+    `https://site.api.espn.com/apis/site/v2/sports/soccer/${slug}/scoreboard?dates=${year2}&limit=1000`,
   ];
 
   const results = await Promise.allSettled(
