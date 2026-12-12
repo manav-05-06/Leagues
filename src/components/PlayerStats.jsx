@@ -1,24 +1,28 @@
 import { useId, useState } from 'react';
-import { usePlayerStats, usePlayerHistory } from '../hooks/usePlayerStats.js';
-import { statTiles, historyTotals } from '../ui/playerCareer.js';
+import { usePlayerStats, useTeamInfos } from '../hooks/usePlayerStats.js';
+import { statTiles, sumNumbers, nationalRows } from '../ui/playerCareer.js';
+import { fullDay } from '../ui/wikiCareer.js';
 import { darkCrest } from '../ui/crest.js';
 
 /**
- * The player card's numbers: one season (every competition added up, with
- * the breakdown) or all time. Retired players open on all time. When ESPN
- * has no season log for the player, the profile's numbers (card.stats) show.
+ * The player card's numbers: one season (every club competition added up,
+ * with the breakdown) or all time (by team, season by season, and with the
+ * national team). Apps and goals are Wikipedia's, the rest ESPN's. Retired
+ * players open on all time. When neither has seasons for the player, the
+ * profile's numbers (card.stats) show.
  */
 export default function PlayerStats({ card, view, onView, season, onSeason, preferSeason }) {
   const baseId = useId();
   const headingId = `${baseId}-h`;
-  const stats = usePlayerStats(card.id, { view, season, preferSeason });
-  // The season-by-season table, once asked for (it stays open across views).
-  const [showHistory, setShowHistory] = useState(false);
+  const stats = usePlayerStats(card.id, card, { view, season, preferSeason });
+  // The longer tables, once asked for (they stay open across views).
+  const [open, setOpen] = useState({});
 
   if (stats.noLog) return <ProfileStats card={card} headingId={headingId} />;
 
   const tiles = statTiles(stats.numbers, { isKeeper: card.isKeeper, view });
   const title = view === 'career' ? 'All time' : stats.seasonLabel ? `${stats.seasonLabel} season` : 'Season';
+  const ready = !stats.isLoading && !stats.isError;
 
   return (
     <section className="pc-stats" aria-labelledby={headingId} aria-busy={stats.isLoading}>
@@ -40,9 +44,11 @@ export default function PlayerStats({ card, view, onView, season, onSeason, pref
       )}
 
       {stats.isLoading && (
-        <div className="pc-stat-grid is-loading" aria-hidden="true">
-          {[0, 1, 2].map((i) => <div key={i} className="pc-stat"><span className="pc-skel" /></div>)}
-        </div>
+        <>
+          <div className="pc-stat-grid is-loading" aria-hidden="true">
+            {[0, 1, 2].map((i) => <div key={i} className="pc-stat"><span className="pc-skel" /></div>)}
+          </div>
+        </>
       )}
       {!stats.isLoading && stats.isError && (
         <div className="pc-retry">
@@ -50,7 +56,7 @@ export default function PlayerStats({ card, view, onView, season, onSeason, pref
           <button type="button" className="pc-btn" onClick={stats.refetch}>Try again</button>
         </div>
       )}
-      {!stats.isLoading && !stats.isError && (tiles.length > 0 ? (
+      {ready && (tiles.length > 0 ? (
         <dl className="pc-stat-grid">
           {tiles.map((s) => (
             <div key={s.label} className="pc-stat">
@@ -60,169 +66,203 @@ export default function PlayerStats({ card, view, onView, season, onSeason, pref
           ))}
         </dl>
       ) : (
-        <p className="pc-note">{view === 'career' ? 'No all-time numbers from ESPN for this player.' : 'No numbers from ESPN for this season yet.'}</p>
+        <p className="pc-note">{view === 'career' ? 'No all-time numbers for this player.' : 'No numbers for this season yet.'}</p>
       ))}
 
-      {!stats.isLoading && view === 'season' && stats.competitions.length > 1 && (
-        <Competitions list={stats.competitions} isKeeper={card.isKeeper} />
+      {ready && stats.moreLoading && <p className="pc-note pc-small" role="status">Adding assists, cards and more…</p>}
+
+      {ready && view === 'season' && stats.rows.length > 0 && (
+        <>
+          <Competitions rows={stats.rows} isKeeper={card.isKeeper} />
+          <Note stats={stats} view={view} />
+        </>
       )}
 
-      {!stats.isLoading && !stats.isError && <Note stats={stats} view={view} isKeeper={card.isKeeper} />}
-
-      {view === 'career' && stats.seasons.length > 0 && (
-        <CareerHistory
-          id={card.id}
-          name={card.name}
-          seasons={stats.seasons}
-          isKeeper={card.isKeeper}
-          open={showHistory}
-          onOpen={() => setShowHistory(true)}
-          onPick={(year) => { onSeason(year); onView('season'); }}
-        />
+      {ready && view === 'career' && stats.teams.length > 0 && (
+        <>
+          {/* What all time covers, before the long tables. */}
+          <Note stats={stats} view={view} />
+          <Career
+            stats={stats}
+            isKeeper={card.isKeeper}
+            currentTeamId={card.retired ? null : String(card.team?.id ?? '')}
+            open={open}
+            onOpen={(key) => setOpen((o) => ({ ...o, [key]: true }))}
+            onPick={(year) => { onSeason(year); onView('season'); }}
+          />
+        </>
       )}
     </section>
   );
 }
 
-const dash = (v) => (v == null ? '–' : v);
+const COLS = {
+  outfield: [['goals', 'Goals', 'G'], ['assists', 'Assists', 'A']],
+  keeper: [['cleanSheets', 'Clean sheets', 'CS'], ['conceded', 'Goals conceded', 'GC']],
+};
+const text = (n, k) => (n?.[k] == null ? '–' : `${n[k]}${n.floor?.includes(k) ? '+' : ''}`);
 
-/** Each competition in the season: apps, goals, assists (keepers: clean sheets, conceded). */
-function Competitions({ list, isKeeper }) {
-  const cols = isKeeper
-    ? [['cleanSheets', 'Clean sheets', 'CS'], ['conceded', 'Goals conceded', 'GC']]
-    : [['goals', 'Goals', 'G'], ['assists', 'Assists', 'A']];
-  // Friendlies are filed by calendar year, so a season can have two lots.
-  const count = {};
-  list.forEach((c) => { count[c.name] = (count[c.name] || 0) + 1; });
+/**
+ * A table of numbers: apps, then goals and assists (keepers: clean sheets and
+ * conceded). Each row is named in the first column, with a second one for
+ * `detail` when there are two headings.
+ */
+function NumbersTable({ caption, titled, heads, rows, total, isKeeper, only = null, className = '' }) {
+  const cols = only ? COLS.outfield.filter(([k]) => k === only) : isKeeper ? COLS.keeper : COLS.outfield;
   return (
-    <table className="pc-comps">
-      <caption className="sr-only">By competition</caption>
+    <table className={`pc-comps ${className}`}>
+      <caption className={titled ? 'pc-h pc-caption' : 'sr-only'}>{caption}</caption>
       <thead>
         <tr>
-          <th scope="col">Competition</th>
+          {heads.map((h) => <th key={h} scope="col">{h}</th>)}
           <th scope="col"><abbr title="Appearances">Apps</abbr></th>
           {cols.map(([k, label, short]) => <th key={k} scope="col"><abbr title={label}>{short}</abbr></th>)}
         </tr>
       </thead>
       <tbody>
-        {list.map((c) => (
-          <tr key={c.url}>
-            <th scope="row">{count[c.name] > 1 ? `${c.name} ${c.year}` : c.name}</th>
-            <td>{dash(c.numbers.apps)}</td>
-            {cols.map(([k]) => <td key={k}>{dash(c.numbers[k])}</td>)}
+        {rows.map((r) => (
+          <tr key={r.key}>
+            <th scope="row">{r.name}</th>
+            {heads.length > 1 && <td className="pc-mid">{r.detail}</td>}
+            <td>{text(r.numbers, 'apps')}</td>
+            {cols.map(([k]) => <td key={k}>{text(r.numbers, k)}</td>)}
           </tr>
         ))}
       </tbody>
+      {total && (
+        <tfoot>
+          <tr>
+            <th scope="row" colSpan={heads.length}>{total.name}</th>
+            <td>{text(total.numbers, 'apps')}</td>
+            {cols.map(([k]) => <td key={k}>{text(total.numbers, k)}</td>)}
+          </tr>
+        </tfoot>
+      )}
     </table>
   );
 }
 
-function Note({ stats, view, isKeeper }) {
-  if (view === 'career') {
-    if (!stats.numbers) return null;
-    const missing = (isKeeper ? [['saves', 'saves'], ['conceded', 'goals conceded']] : [['assists', 'assists'], ['shots', 'shots']])
-      .filter(([k]) => stats.numbers[k] == null)
-      .map(([, label]) => label);
-    const span = stats.span ? `, ${stats.span.from}–${stats.span.to}` : '';
-    return (
-      <p className="pc-note pc-small">
-        Every competition in ESPN&apos;s records{span}.
-        {missing.length > 0 && ` ESPN keeps no all-time ${missing.join(' or ')}: the seasons below add them up.`}
-      </p>
-    );
-  }
-  if (stats.partial) return <p className="pc-note pc-small">Some competitions didn&apos;t load, so these may be short.</p>;
-  if (stats.numbers?.floor?.length) {
-    return <p className="pc-note pc-small">Every competition added up, club friendlies left out. A + means some of them have no record of it, so it&apos;s at least that.</p>;
-  }
-  if (stats.competitions.length > 1) return <p className="pc-note pc-small">Every competition added up, club friendlies left out. A summer World Cup or Euro counts in the season it ends.</p>;
-  return null;
+function Team({ name, logo }) {
+  return (
+    <span className="pc-team">
+      {logo
+        ? <img src={darkCrest(logo, 40)} alt="" width="18" height="18" loading="lazy" />
+        : <span className="pc-crest-blank" aria-hidden="true" />}
+      <span>{name || '…'}</span>
+    </span>
+  );
 }
 
-const seasonCell = (n, k) => (n?.[k] == null ? '–' : `${n[k]}${n.floor?.includes(k) ? '+' : ''}`);
-const cell = (t) => (t.value == null ? '–' : `${t.value}${t.plus ? '+' : ''}`);
+/** Each competition in the season, naming the club when there were two. */
+function Competitions({ rows, isKeeper }) {
+  const several = rows.length > 1;
+  const infos = useTeamInfos(several ? rows.filter((r) => !r.club).map((r) => r.sample) : []);
+  const list = rows.flatMap((r) => r.comps.map((c, i) => {
+    const club = several ? r.club || infos.get(r.teamId)?.name : '';
+    return { key: `${r.club || r.teamId}|${i}`, name: club ? `${c.name} · ${club}` : c.name, numbers: c.numbers };
+  })).sort((a, b) => (b.numbers.apps ?? 0) - (a.numbers.apps ?? 0));
+  if (list.length < 2) return null;
+  return <NumbersTable caption="By competition" heads={['Competition']} rows={list} isKeeper={isKeeper} />;
+}
 
-/**
- * Every season in ESPN's records: who for, apps, goals, assists (keepers:
- * clean sheets, conceded), and the seasons added up. A season opens it.
- */
-function CareerHistory({ id, name, seasons, isKeeper, open, onOpen, onPick }) {
-  const h = usePlayerHistory(id, seasons, open);
-  const cols = isKeeper
-    ? [['cleanSheets', 'Clean sheets', 'CS'], ['conceded', 'Goals conceded', 'GC']]
-    : [['goals', 'Goals', 'G'], ['assists', 'Assists', 'A']];
-
-  if (!open) {
-    return (
-      <button type="button" className="pc-btn pc-history-btn" onClick={onOpen}>
-        Season by season ({seasons.length} {seasons.length === 1 ? 'season' : 'seasons'})
-      </button>
-    );
-  }
-  if (h.isLoading) {
-    return (
-      <div className="pc-history" aria-busy="true">
-        <span className="sr-only">Loading {name}&apos;s seasons…</span>
-        {seasons.slice(0, 6).map((s) => <span key={s.year} className="pc-skel pc-skel-row" />)}
-      </div>
-    );
-  }
-  if (h.isError || !h.rows) {
-    return (
-      <div className="pc-retry">
-        <p className="pc-note">Couldn&apos;t load the seasons.</p>
-        <button type="button" className="pc-btn" onClick={() => h.refetch()}>Try again</button>
-      </div>
-    );
-  }
-  const totals = historyTotals(h.rows.filter((r) => r.numbers).map((r) => r.numbers));
-  const partial = h.rows.some((r) => r.failed);
+/** All time: each team, then (when asked for) every season and every year with the national team. */
+function Career({ stats, isKeeper, currentTeamId, open, onOpen, onPick }) {
+  const { teams, rows, crests } = stats;
+  const infos = useTeamInfos(teams.filter((t) => !t.name || !crests.get(t.teamId)?.logo).map((t) => t.sample));
+  const team = (t) => <Team name={t.club || t.name || infos.get(t.teamId)?.name} logo={crests.get(t.teamId)?.logo || infos.get(t.teamId)?.logo} />;
+  const byYear = Boolean(stats.national);
+  const national = byYear
+    ? stats.national.map((r) => ({ key: `${r.year}|${r.team}`, name: r.year, numbers: r.numbers }))
+    : stats.hasNational ? nationalRows(stats.records).map((r) => ({ key: r.url, name: `${r.name} ${r.year}`, numbers: r.numbers })) : [];
+  const nationalTitle = byYear ? 'National team, by year' : 'National team, by tournament';
   return (
     <div className="pc-history">
-      <table className="pc-comps pc-seasons">
-        <caption className="pc-h pc-caption">Season by season</caption>
-        <thead>
-          <tr>
-            <th scope="col">Season</th>
-            <th scope="col">Team</th>
-            <th scope="col"><abbr title="Appearances">Apps</abbr></th>
-            {cols.map(([k, label, short]) => <th key={k} scope="col"><abbr title={label}>{short}</abbr></th>)}
-          </tr>
-        </thead>
-        <tbody>
-          {h.rows.map((r) => (
-            <tr key={r.year}>
-              <th scope="row">
-                <button type="button" className="pc-season-link" onClick={() => onPick(r.year)} aria-label={`Open ${r.label} season`}>
-                  {r.label}
-                </button>
-              </th>
-              <td className="pc-team-cell">
-                {r.teams.map((t) => (
-                  <span key={t.id} className="pc-team">
-                    {t.logo ? <img src={darkCrest(t.logo, 40)} alt="" width="18" height="18" loading="lazy" /> : null}
-                    <span>{t.name}</span>
-                  </span>
-                ))}
-              </td>
-              <td>{r.failed ? '?' : seasonCell(r.numbers, 'apps')}</td>
-              {cols.map(([k]) => <td key={k}>{r.failed ? '?' : seasonCell(r.numbers, k)}</td>)}
-            </tr>
-          ))}
-        </tbody>
-        <tfoot>
-          <tr>
-            <th scope="row" colSpan={2}>Total</th>
-            <td>{cell(totals.apps)}</td>
-            {cols.map(([k]) => <td key={k}>{cell(totals[k])}</td>)}
-          </tr>
-        </tfoot>
-      </table>
-      <p className="pc-note pc-small">
-        Added up from each season, club friendlies left out, so the totals can differ from ESPN&apos;s all-time numbers.
-        {Object.values(totals).some((t) => t.plus) && ' A + means some seasons have no record of it.'}
-        {partial && ' Seasons marked ? didn\u2019t load.'}
-      </p>
+      <NumbersTable
+        caption="By team"
+        titled
+        className="pc-teams"
+        heads={['Team', 'Years']}
+        isKeeper={isKeeper}
+        rows={teams.map((t) => ({
+          key: t.name || t.teamId,
+          name: team(t),
+          detail: t.teamId && t.teamId === currentTeamId ? `${t.from}–now` : t.from === t.to ? t.from : `${t.from}–${t.to}`,
+          numbers: t.numbers,
+        }))}
+        total={teams.length > 1 ? { name: 'Total', numbers: stats.numbers } : null}
+      />
+
+      {rows.length > 0 && (open.seasons ? (
+        <NumbersTable
+          caption="Season by season"
+          titled
+          className="pc-seasons"
+          heads={['Season', 'Team']}
+          isKeeper={isKeeper}
+          rows={rows.map((r) => ({
+            key: `${r.year}|${r.club || r.teamId}`,
+            name: (
+              <button type="button" className="pc-season-link" onClick={() => onPick(r.year)} aria-label={`Open ${r.label} season`}>
+                {r.label}
+              </button>
+            ),
+            detail: team(r),
+            numbers: r.numbers,
+          }))}
+          total={{ name: 'Club total', numbers: sumNumbers(rows.map((r) => r.numbers)) }}
+        />
+      ) : (
+        <button type="button" className="pc-btn pc-history-btn" onClick={() => onOpen('seasons')}>
+          Season by season ({stats.seasons.length} {stats.seasons.length === 1 ? 'season' : 'seasons'})
+        </button>
+      ))}
+
+      {national.length > 0 && (open.national ? (
+        <NumbersTable
+          caption={nationalTitle}
+          titled
+          heads={[byYear ? 'Year' : 'Tournament']}
+          // Only apps and goals are known by year.
+          only={byYear ? 'goals' : null}
+          isKeeper={isKeeper}
+          rows={national}
+          total={{ name: 'Total', numbers: sumNumbers(national.map((r) => r.numbers)) }}
+        />
+      ) : (
+        <button type="button" className="pc-btn pc-history-btn" onClick={() => onOpen('national')}>
+          {nationalTitle}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** What the numbers cover, and where they're short. */
+function Note({ stats, view }) {
+  const { wiki, official } = stats;
+  const lines = [];
+  if (official) {
+    const day = fullDay(wiki.asOf);
+    lines.push(view === 'career' ? 'Club and country, friendlies between clubs and youth teams left out.' : 'Club matches. National-team matches are under All time.');
+    const source = <>Apps and goals: <a href={wiki.url} target="_blank" rel="noreferrer">Wikipedia</a>{day ? `, up to ${day}` : ''}. The rest: ESPN{stats.numbers?.floor?.length ? ', which is missing some matches, so a + means at least that many' : ''}.</>;
+    const spare = sumNumbers(wiki.reserves);
+    if (view === 'career' && spare.apps) {
+      lines.push(`${[...new Set(wiki.reserves.map((r) => r.club))].join(' and ')} (${spare.apps} apps, ${spare.goals} goals) not counted.`);
+    }
+    const added = view === 'career' ? [...new Set(stats.rows.filter((r) => stats.extra.has(r.teamId)).map((r) => r.club))] : [];
+    if (added.length) lines.push(`${added.join(' and ')} ${added.length > 1 ? 'aren’t' : 'isn’t'} in Wikipedia’s table, so those numbers are ESPN’s and can be short.`);
+    if (stats.partial) lines.push('Some of ESPN’s numbers didn’t load.');
+    return <p className="pc-note pc-small">{source} {lines.join(' ')}</p>;
+  }
+  lines.push(view === 'career'
+    ? 'Club and country from ESPN, without club friendlies or youth teams. ESPN is missing older matches, so official totals can be higher.'
+    : stats.hasNational ? 'Club matches from ESPN. National-team matches are under All time.' : 'Every competition from ESPN, club friendlies left out.');
+  if (stats.numbers?.floor?.length) lines.push('A + means at least that many.');
+  if (stats.partial) lines.push('Some competitions didn’t load, so these may be short.');
+  return (
+    <div className="pc-retry">
+      <p className="pc-note pc-small">{lines.join(' ')}</p>
+      {stats.wikiFailed && <button type="button" className="pc-btn" onClick={stats.refetch}>Load the full record</button>}
     </div>
   );
 }

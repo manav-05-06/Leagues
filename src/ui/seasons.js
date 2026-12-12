@@ -3,7 +3,7 @@
 // leagues, and simply 2026 where the season follows the calendar (MLS,
 // South America, international tournaments and friendlies).
 
-const CALENDAR_YEAR = /^(usa\.|bra\.|arg\.|chn\.|jpn\.|kor\.|nor\.|swe\.|fin\.|irl\.|conmebol\.|concacaf\.|caf\.nations|afc\.asian|fifa\.|uefa\.(euro|euroq)$)/;
+const CALENDAR_YEAR = /^(usa\.|bra\.|arg\.|chn\.|jpn\.|kor\.|nor\.|swe\.|fin\.|irl\.|conmebol\.|concacaf\.|campeones\.|caf\.nations|afc\.asian|fifa\.|uefa\.(euro|euroq)$)/;
 
 /** True for competitions whose season is a calendar year (no "-27"). */
 export function isCalendarYear(slug) {

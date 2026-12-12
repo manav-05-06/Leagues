@@ -33,6 +33,14 @@ export function playerNumbers(profile, seasonStats) {
 }
 
 const per = (v, apps) => (v != null && apps ? v / apps : null);
+/**
+ * A count per game. ESPN can have a stat from fewer games than were played
+ * (p.seen), so it is divided by those.
+ */
+const rate = (d, p) => {
+  const parts = (d.of || [d.key]).map((k) => per(p[k], p.seen?.[k] ?? p.apps));
+  return parts.some((v) => v == null) ? null : parts.reduce((a, v) => a + v, 0);
+};
 const pct = (part, whole) => (part != null && whole ? (part / whole) * 100 : null);
 
 /**
@@ -49,22 +57,22 @@ export function compareRows(a, b, { keepers = false, perGame = false } = {}) {
       ? [
           { count: true, key: 'cleanSheets', label: 'Clean sheets', get: (p) => p.cleanSheets },
           { count: true, key: 'saves', label: 'Saves', get: (p) => p.saves },
-          { rate: true, key: 'savesPg', label: 'Saves a game', get: (p) => per(p.saves, p.apps), dp: 2 },
+          { rate: true, key: 'savesPg', label: 'Saves a game', get: (p) => per(p.saves, p.seen?.saves ?? p.apps), dp: 2 },
           { count: true, key: 'conceded', label: 'Goals conceded', get: (p) => p.conceded, lower: true },
-          { rate: true, key: 'concededPg', label: 'Conceded a game', get: (p) => per(p.conceded, p.apps), dp: 2, lower: true },
+          { rate: true, key: 'concededPg', label: 'Conceded a game', get: (p) => per(p.conceded, p.seen?.conceded ?? p.apps), dp: 2, lower: true },
           { count: true, key: 'penaltiesSaved', label: 'Penalties saved', get: (p) => p.penaltiesSaved },
         ]
       : [
           { count: true, key: 'goals', label: 'Goals', get: (p) => p.goals },
           { count: true, key: 'assists', label: 'Assists', get: (p) => p.assists },
-          // Only when both are known: ESPN's all-time numbers have no assists.
-          { count: true, key: 'ga', label: 'Goals + assists', get: (p) => (p.goals != null && p.assists != null ? p.goals + p.assists : null) },
+          // Only when both are known.
+          { count: true, key: 'ga', of: ['goals', 'assists'], label: 'Goals + assists', get: (p) => (p.goals != null && p.assists != null ? p.goals + p.assists : null) },
           { rate: true, key: 'goalsPg', label: 'Goals a game', get: (p) => per(p.goals, p.apps), dp: 2 },
           { count: true, key: 'chances', label: 'Chances created', get: (p) => p.chances },
           { count: true, key: 'shots', label: 'Shots', get: (p) => p.shots },
           { count: true, key: 'onTarget', label: 'Shots on target', get: (p) => p.onTarget },
           { key: 'accuracy', label: 'Shot accuracy', get: (p) => pct(p.onTarget, p.shots), dp: 0, unit: '%' },
-          { key: 'conversion', label: 'Goals per shot', get: (p) => pct(p.goals, p.shots), dp: 0, unit: '%' },
+          { key: 'conversion', label: 'Goals per shot', get: (p) => (p.floor?.includes('shots') ? null : pct(p.goals, p.shots)), dp: 0, unit: '%' },
         ]),
     { count: true, key: 'yellow', label: 'Yellow cards', get: (p) => p.yellow, lower: true },
     { count: true, key: 'red', label: 'Red cards', get: (p) => p.red, lower: true },
@@ -78,7 +86,7 @@ export function compareRows(a, b, { keepers = false, perGame = false } = {}) {
     ? defs
         .filter((d) => !d.rate)
         .map((d) => (d.count
-          ? { ...d, label: `${d.label} a game`, get: (p) => per(d.get(p), p.apps), dp: 2 }
+          ? { ...d, label: `${d.label} a game`, get: (p) => rate(d, p), dp: 2 }
           : d))
     : defs;
   return rows
@@ -93,7 +101,13 @@ export function compareRows(a, b, { keepers = false, perGame = false } = {}) {
       if (ra != null && rb != null && ra !== rb && d.key !== 'apps') {
         better = (d.lower ? ra < rb : ra > rb) ? 'a' : 'b';
       }
-      return { key: d.key, label: d.label, a: va, b: vb, aText: text(va, d), bText: text(vb, d), better };
+      // A count some records don't have is shown as at least that ("12+").
+      const floor = (p) => (!perGame && d.count && (d.of || [d.key]).some((k) => p?.floor?.includes(k)) ? '+' : '');
+      return {
+        key: d.key, label: d.label, a: va, b: vb, better,
+        aText: `${text(va, d)}${va == null ? '' : floor(a)}`,
+        bText: `${text(vb, d)}${vb == null ? '' : floor(b)}`,
+      };
     })
     .filter(Boolean);
 }

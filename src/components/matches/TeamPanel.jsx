@@ -14,6 +14,8 @@ import FollowButton from '../alerts/FollowButton.jsx';
 import { useAppStore } from '../../store.js';
 import { paths } from '../../routes.js';
 import { teamSchedule, withDayScores, formSummary, standingSlice, seasonLeaders, kickoffText, ordinal } from '../../ui/teamPage.js';
+import { getLeagueSeo } from '../../seo/leagues.js';
+import { competitionName } from '../../ui/playerCareer.js';
 import { kitBackground } from '../../ui/kitColors.js';
 import { usePlayerPhotos } from '../../hooks/usePlayerPhotos.js';
 import PlayerPhoto from '../PlayerPhoto.jsx';
@@ -148,6 +150,8 @@ export default function TeamPanel({ team, onClose }) {
             {leaders.length > 0 && (
               <section className="team-panel-section" aria-labelledby={`${baseId}-leaders`}>
                 <h3 id={`${baseId}-leaders`} className="team-panel-h">Top players</h3>
+                {/* ESPN's squad numbers count this competition only. */}
+                <p className="tp-card-note">{getLeagueSeo(leagueSlug)?.name || competitionName(leagueSlug)} only</p>
                 <div className="tp-leaders">
                   {leaders.map((c) => (
                     <div key={c.key} className="tp-leader-cat">

@@ -10,6 +10,7 @@ export const AboutPage = lazy(() => import("../pages/AboutPage"));
 export const PrivacyPage = lazy(() => import("../pages/PrivacyPage"));
 export const AccuracyPage = lazy(() => import("../pages/AccuracyPage"));
 export const ComparePage = lazy(() => import("../pages/ComparePage"));
+export const BallonDorPage = lazy(() => import("../pages/BallonDorPage"));
 export const PlayerPage = lazy(() => import("../pages/PlayerPage"));
 // Not needed for the home page, so kept out of the first download.
 export const LeagueTable = lazy(() => import("../components/LeagueTable"));

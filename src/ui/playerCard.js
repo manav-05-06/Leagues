@@ -91,6 +91,7 @@ export function playerCard(profile, seasonStats, season) {
     nationality: profile.citizenship || profile.citizenshipCountry?.name || '',
     flag: profile.flag?.href || '',
     age: profile.age != null ? String(profile.age) : '',
+    born: birthYear(profile) ?? null,
     height: metricHeight(profile.displayHeight),
     statsTitle,
     stats,

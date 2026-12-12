@@ -393,9 +393,9 @@ export function buildHead(page, siteUrl = resolveSiteUrl()) {
       imagePath = `${base}/og/site/tactics.png`;
     } else if (page.page === 'replay') {
       canonicalPath = paths.replay();
-      ogTitle = '2D match replay from real tracking data';
+      ogTitle = '2D and 3D match replay from real tracking data';
       title = `${ogTitle} | ${brand}`;
-      description = 'Watch full matches as a 2D replay built from open player-tracking data, with team shape and space control.';
+      description = 'Watch full matches in 2D or 3D, built from open player-tracking data, with team shape and space control.';
       imagePath = `${base}/og/site/replay.png`;
     } else if (page.page === 'about') {
       canonicalPath = paths.about();
@@ -432,6 +432,14 @@ export function buildHead(page, siteUrl = resolveSiteUrl()) {
       ogTitle = 'Compare football players';
       title = `${ogTitle} | ${brand}`;
       description = 'Put two players side by side: goals, assists, shots and cards this season.';
+      imagePath = `${base}/og/site/default.png`;
+    } else if (page.page === 'ballon-dor') {
+      canonicalPath = paths.ballonDor(page.year);
+      ogTitle = page.year ? `Ballon d'Or ${page.year}: full ranking and votes` : 'Ballon d\'Or winners: every year since 1956';
+      title = `${ogTitle} | ${brand}`;
+      if (!page.year) description = 'Every men\'s Ballon d\'Or winner with second and third place, who has won it most, and the full ranking for each year.';
+      else if (page.winner) description = `${page.winner} won the ${page.year} Ballon d'Or. See everyone in the ranking, with clubs and votes.`;
+      else description = `The ${page.year} Ballon d'Or was not awarded.`;
       imagePath = `${base}/og/site/default.png`;
     } else if (page.page === 'saved') {
       canonicalPath = paths.saved();

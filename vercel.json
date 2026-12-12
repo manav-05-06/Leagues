@@ -116,6 +116,14 @@
       "destination": "/api/seo/page?kind=static&page=compare"
     },
     {
+      "source": "/ballon-dor",
+      "destination": "/api/seo/page?kind=static&page=ballon-dor"
+    },
+    {
+      "source": "/ballon-dor/:year",
+      "destination": "/api/seo/page?kind=static&page=ballon-dor&year=:year"
+    },
+    {
       "source": "/saved",
       "destination": "/api/seo/page?kind=static&page=saved"
     },

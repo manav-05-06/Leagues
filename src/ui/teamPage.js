@@ -212,7 +212,10 @@ export function kickoffText(date, now = Date.now()) {
   let countdown = '';
   if (mins > 0 && mins < 60) countdown = `in ${mins} min`;
   else if (mins >= 60 && mins < 24 * 60) countdown = `in ${Math.floor(mins / 60)}h ${mins % 60}m`;
-  else if (mins >= 24 * 60) countdown = `in ${Math.round(mins / 1440)} days`;
+  else if (mins >= 24 * 60) {
+    const n = Math.round(mins / 1440);
+    countdown = `in ${n} ${n === 1 ? 'day' : 'days'}`;
+  }
   return { when, countdown };
 }
 

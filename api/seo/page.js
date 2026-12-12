@@ -5,7 +5,8 @@ import { matchFromSummary, teamFromEspn, playerFromEspn } from '../../src/seo/no
 import { fromUrlName, LEAGUE_SEO_DATA, COVERED_LEAGUES } from '../../src/seo/leagues.js';
 import { paths, slugify } from '../../src/routes.js';
 import { resolveSiteUrl, isValidEspnId } from '../../src/seo/site.js';
-import { siteLinksHtml, matchDetailsHtml, standingsTableHtml, staticPageHtml, leadersHtml, playerPageHtml, squadHtml } from '../../src/seo/shell.js';
+import { siteLinksHtml, matchDetailsHtml, standingsTableHtml, staticPageHtml, ballonDorHtml, leadersHtml, playerPageHtml, squadHtml } from '../../src/seo/shell.js';
+import { ballonDorYear } from '../../src/ui/ballonDor.js';
 import { parseSiteLeaders } from '../../src/ui/leagueStats.js';
 import { espnGet } from './_espn.js';
 
@@ -444,6 +445,20 @@ export default async function handler(req, res) {
         pageData = parsed;
         cacheControl = 'public, s-maxage=21600, stale-while-revalidate=86400';
         bodyHtml = playerPageHtml(parsed);
+      }
+    } else if (kind === 'static' && staticPage === 'ballon-dor') {
+      const { default: data } = await import('../../src/data/ballonDor.js');
+      const { year } = req.query;
+      const picked = year ? ballonDorYear(data, year) : null;
+      if (year && !picked) {
+        statusCode = 404;
+        cacheControl = 'public, s-maxage=300';
+        pageData = { kind: 'notfound' };
+        bodyHtml = `<main class="seo-shell"><nav><a href="/">Matchday Arena</a></nav><h1>No ranking for that year</h1><p><a href="${paths.ballonDor()}">Every Ballon d'Or winner</a></p>${siteLinksHtml()}</main>`;
+      } else {
+        pageData = { kind: 'static', page: 'ballon-dor', year: picked?.year ?? null, winner: picked?.rows.find((r) => r.rank === 1)?.name || null };
+        cacheControl = 'public, s-maxage=86400';
+        bodyHtml = ballonDorHtml(data, picked?.year);
       }
     } else if (kind === 'static') {
       pageData = { kind: 'static', page: staticPage };
