@@ -252,6 +252,8 @@ button.cmp-name:hover, button.cmp-name:focus-visible { text-decoration-color: va
 .cmp-bar .is-a { background: var(--accent); }
 .cmp-bar .is-b { background: #5ab0ff; }
 .cmp-note { margin: 0; font-size: 0.8rem; color: var(--text-3); }
+.cmp-note a { color: var(--text-2); text-decoration: underline; text-underline-offset: 2px; }
+.cmp-note a:hover { color: var(--text); }
 
 /* Loading */
 .cmp-skel { display: block; width: 70%; height: 14px; border-radius: var(--radius-s); background: var(--surface-2); animation: cmp-pulse 1.2s ease-in-out infinite; }

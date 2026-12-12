@@ -11,6 +11,7 @@ import { recentEntry } from '../ui/playerSearch.js';
 import { useAppStore } from '../store.js';
 import Modal from './Modal';
 import PlayerStats from './PlayerStats';
+import FollowPlayerButton from './player/FollowPlayerButton.jsx';
 import './PlayerProfileModal.css';
 
 /**
@@ -50,10 +51,11 @@ export default function PlayerProfileModal({ playerId, teamId, leagueSlug, seaso
 
 /**
  * The card itself; also the body of the player page (asPage: the name is the
- * page's h1 and there is no link to the page).
+ * page's h1, there is no link to the page, and it is laid out in two columns:
+ * who they are and `side`, then the numbers and `children`).
  * @param season the season being browsed: the stats open on it when the player has it
  */
-export function PlayerCard({ card, year, leagueSlug, season = null, onClose, asPage = false }) {
+export function PlayerCard({ card, year, leagueSlug, season = null, onClose, asPage = false, side = null, children = null }) {
   const { pathname } = useLocation();
   // Retired players open on their all-time numbers.
   const [view, setView] = useState(card.retired ? 'career' : 'season');
@@ -92,8 +94,8 @@ export function PlayerCard({ card, year, leagueSlug, season = null, onClose, asP
     retry: 1,
   });
 
-  return (
-    <article className="pc-card">
+  const identity = (
+    <>
       <header className="pc-head">
         <div className="pc-photo">
           {photo ? (
@@ -147,32 +149,49 @@ export function PlayerCard({ card, year, leagueSlug, season = null, onClose, asP
         {card.age && <div><dt>Age</dt><dd>{card.age}</dd></div>}
         {card.height && <div><dt>Height</dt><dd>{card.height}</dd></div>}
       </dl>
-
-      <PlayerStats
-        card={card}
-        view={view}
-        onView={setView}
-        season={pickedSeason}
-        onSeason={setPickedSeason}
-        preferSeason={season}
-      />
-
-      {card.id && (
-        <div className="pc-actions">
-          {pathname !== '/players/compare' && (
-            <Link className="pc-compare" to={compareTo} onClick={onClose}>
-              <ArrowLeftRight size={16} aria-hidden="true" /> Compare
-            </Link>
-          )}
-          {!asPage && (
-            <Link className="pc-compare" to={paths.player(card)} onClick={onClose}>
-              <ExternalLink size={16} aria-hidden="true" /> Player page
-            </Link>
-          )}
-        </div>
-      )}
-    </article>
+    </>
   );
+  const numbers = (
+    <PlayerStats
+      card={card}
+      view={view}
+      onView={setView}
+      season={pickedSeason}
+      onSeason={setPickedSeason}
+      preferSeason={season}
+    />
+  );
+  const actions = card.id && (
+    <div className="pc-actions">
+      <FollowPlayerButton player={recent} className="pc-compare pc-follow" />
+      {pathname !== '/players/compare' && (
+        <Link className="pc-compare" to={compareTo} onClick={onClose}>
+          <ArrowLeftRight size={16} aria-hidden="true" /> Compare
+        </Link>
+      )}
+      {!asPage && (
+        <Link className="pc-compare" to={paths.player(card)} onClick={onClose}>
+          <ExternalLink size={16} aria-hidden="true" /> Player page
+        </Link>
+      )}
+    </div>
+  );
+
+  if (asPage) {
+    return (
+      <article className="pp-cols">
+        <div className="pp-col">
+          <div className="pp-card">{identity}{actions}</div>
+          {side}
+        </div>
+        <div className="pp-col">
+          <div className="pp-card">{numbers}</div>
+          {children}
+        </div>
+      </article>
+    );
+  }
+  return <article className="pc-card">{identity}{numbers}{actions}</article>;
 }
 
 /** "Photo: Author, CC BY-SA 4.0, via Wikimedia Commons", as the photo's licence asks. */

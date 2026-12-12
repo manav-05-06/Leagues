@@ -49,7 +49,7 @@ describe('Team page squad', () => {
     const user = userEvent.setup();
     renderTeam();
     const squadBox = (await screen.findByRole('heading', { name: 'Squad' })).closest('section');
-    expect(squadBox.querySelector(".tp-squad-facts").textContent).toMatch(/^4 players · average age 27\.5 · 3 nationalities · 1 injured/);
+    expect(squadBox.querySelector(".tp-squad-facts").textContent).toMatch(/^4 players · average age 27\.5 · 3 nationalities · 1 injured · apps and goals are Premier League only/);
 
     // One lookup for the whole squad (the leaders list shares it).
     const saka = within(squadBox).getByRole('button', { name: /Bukayo Saka/ });

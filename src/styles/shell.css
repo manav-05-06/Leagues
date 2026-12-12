@@ -928,6 +928,17 @@
 .alerts-team-blank { width: 24px; height: 24px; border-radius: 50%; background: var(--surface-2); flex: none; }
 .alerts-unfollow { display: grid; place-items: center; width: 32px; height: 32px; background: none; border: 1px solid var(--line); border-radius: 6px; color: var(--text-2); cursor: pointer; }
 .alerts-unfollow:hover { color: var(--text); border-color: var(--text-3); }
+
+/* Saved page: followed players */
+.fp-list { list-style: none; margin: 0; padding: 0 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
+.fp-list li { display: flex; align-items: center; gap: 10px; min-height: 60px; border-top: 1px solid var(--line); }
+.fp-list li:first-child { border-top: 0; }
+.fp-player { flex: 1; display: flex; align-items: center; gap: 12px; min-width: 0; color: var(--text); text-decoration: none; }
+.fp-photo { flex: none; border-radius: 50%; }
+.fp-id { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.fp-name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fp-player:hover .fp-name { text-decoration: underline; text-underline-offset: 3px; }
+.fp-meta { font-size: 0.82rem; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { .alerts-switch-ui, .alerts-switch-ui::after { transition: none; } }
 
 /* ==========================================================================

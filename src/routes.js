@@ -96,5 +96,7 @@ export const paths = {
     const qs = q.toString();
     return qs ? `/players/compare?${qs}` : '/players/compare';
   },
+  /** Every men's Ballon d'Or; with a year, that year's whole ranking. */
+  ballonDor: (year) => (year ? `/ballon-dor/${year}` : '/ballon-dor'),
   saved: () => '/saved',
 };
