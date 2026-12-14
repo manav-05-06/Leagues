@@ -19,6 +19,7 @@ const LEAGUE_ORDER = Object.keys(LEAGUE_SEO_DATA);
 
 const TOOLS = [
   { href: paths.live(), label: 'Live football scores' },
+  { href: paths.predictions(), label: 'This week\'s football predictions' },
   { href: paths.tactics(), label: 'Football tactics board' },
   { href: paths.replay(), label: '2D and 3D match replay' },
   { href: paths.players(), label: 'Search football players' },
@@ -176,6 +177,13 @@ export const STATIC_PAGES = {
     text: [
       'Matchday Arena has no accounts and sets no cookies. Your saved matches, followed teams and settings stay in your browser.',
       'This page explains what phone notifications send us, how visits are counted, and which other services your browser contacts.',
+    ],
+  },
+  predictions: {
+    h1: 'This week’s football predictions',
+    text: [
+      'Win, draw and loss chances for every match in the Premier League, La Liga, Serie A, Bundesliga, Ligue 1 and the Champions League over the next 7 days.',
+      'Each prediction comes with the model’s reasons: how its ratings compare the two attacks and defences, what home advantage is worth, and the expected goals. Every week the predictions are saved before kick-off and checked after full time, so you can see how accurate they are.',
     ],
   },
   accuracy: {

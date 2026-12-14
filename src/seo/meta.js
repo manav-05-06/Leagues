@@ -49,7 +49,7 @@ export function isIndexable(page) {
   }
 
   if (page.kind === 'static') {
-    return ['tactics', 'replay', 'about', 'privacy', 'accuracy'].includes(page.page);
+    return ['tactics', 'replay', 'about', 'privacy', 'accuracy', 'predictions'].includes(page.page);
   }
 
   if (page.kind === 'match') {
@@ -411,6 +411,12 @@ export function buildHead(page, siteUrl = resolveSiteUrl()) {
       title = `${ogTitle} | ${brand}`;
       description = 'No accounts and no cookies. What stays on your device, what phone notifications send us, and which services your browser talks to.';
       imagePath = `${base}/og/site/default.png`;
+    } else if (page.page === 'predictions') {
+      canonicalPath = paths.predictions();
+      ogTitle = 'This week\'s football predictions, with the reasons';
+      title = `${ogTitle} | ${brand}`;
+      description = 'Win, draw and loss chances for every Premier League, La Liga, Serie A, Bundesliga, Ligue 1 and Champions League match in the next 7 days, why the model thinks so, and how accurate it has been.';
+      imagePath = `${base}/og/site/predictions.png`;
     } else if (page.page === 'accuracy') {
       canonicalPath = paths.accuracy();
       ogTitle = 'How accurate are our football predictions?';

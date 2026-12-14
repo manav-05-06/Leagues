@@ -46,6 +46,22 @@ export async function redisPipeline(commands) {
   });
 }
 
+/**
+ * Over today's limit for this network? Keeps only a salted hash of the IP and
+ * the day, for one day (same scheme as api/visits.js).
+ */
+export async function overDailyLimit(req, bucket, limit) {
+  const ip = String(req.headers?.['x-forwarded-for'] || '').split(',')[0].trim();
+  if (!ip) return false;
+  const day = new Date().toISOString().slice(0, 10);
+  const salt = process.env.STATS_SECRET || process.env.UPSTASH_REDIS_REST_TOKEN || '';
+  const hash = crypto.createHash('sha256').update(`${salt}|${day}|${ip}`).digest('base64url').slice(0, 22);
+  const key = `rl:${bucket}:${hash}`;
+  const n = Number(await redis('INCR', key));
+  if (n === 1) await redis('EXPIRE', key, 24 * 60 * 60);
+  return n > limit;
+}
+
 export const SUBS_KEY = 'push:subs';
 export const STATE_KEY = 'push:state';
 

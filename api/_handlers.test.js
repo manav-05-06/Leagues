@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { generateVAPIDKeys } from 'web-push';
 import tick, { pushDeps } from './push/tick.js';
 import health, { healthDeps } from './health.js';
+import subscription, { NEW_SUBS_PER_IP_DAILY } from './push/subscription.js';
 
 const REDIS = 'https://redis.example.test';
 const env = { ...process.env };
@@ -30,6 +31,10 @@ function fakeRedis(initial = {}) {
     if (cmd === 'GET') return store.strings[key] ?? null;
     if (cmd === 'SET') { store.strings[key] = args[0]; return 'OK'; }
     if (cmd === 'HDEL') { for (const f of args) delete store.hashes[key]?.[f]; return args.length; }
+    if (cmd === 'HEXISTS') return store.hashes[key]?.[args[0]] != null ? 1 : 0;
+    if (cmd === 'HSET') { store.hashes[key] = { ...store.hashes[key], [args[0]]: args[1] }; return 1; }
+    if (cmd === 'INCR') { store.strings[key] = String(Number(store.strings[key] || 0) + 1); return Number(store.strings[key]); }
+    if (cmd === 'EXPIRE') return 1;
     throw new Error(`unexpected ${cmd}`);
   };
   return { store, calls, handle };
@@ -189,4 +194,27 @@ test('pushErrorDetail gives the status and Apple’s reason', () => {
   assert.equal(pushErrorDetail({ statusCode: 403, body: '{"reason":"BadJwtToken"}' }), '403 BadJwtToken');
   assert.equal(pushErrorDetail({ statusCode: 400, body: 'not json' }), '400 not json');
   assert.equal(pushErrorDetail({ message: 'socket hang up' }), 'socket hang up');
+});
+
+test('push subscription: refuses made-up endpoints and limits new devices per network', async () => {
+  const redis = fakeRedis();
+  globalThis.fetch = async (url, init) => new Response(JSON.stringify({ result: redis.handle(JSON.parse(init.body)) }));
+  const keys = { p256dh: 'test_p256dh_key', auth: 'test_auth_key' };
+  const post = async (endpoint, ip = '203.0.113.7') => {
+    const res = fakeRes();
+    await subscription({ method: 'POST', headers: { 'x-forwarded-for': ip }, body: { subscription: { endpoint, keys }, teamIds: ['359'] } }, res);
+    return res;
+  };
+
+  assert.equal((await post('https://evil.example.com/hook')).statusCode, 400);
+
+  for (let i = 0; i < NEW_SUBS_PER_IP_DAILY; i += 1) {
+    assert.equal((await post(`https://fcm.googleapis.com/fcm/send/d${i}`)).statusCode, 200);
+  }
+  assert.equal((await post('https://fcm.googleapis.com/fcm/send/one-too-many')).statusCode, 429);
+  // Updating a device already saved (following another team) is never limited.
+  assert.equal((await post('https://fcm.googleapis.com/fcm/send/d0')).statusCode, 200);
+  // Another network is counted on its own.
+  assert.equal((await post('https://web.push.apple.com/abc', '198.51.100.9')).statusCode, 200);
+  assert.equal(Object.keys(redis.store.hashes['push:subs']).length, NEW_SUBS_PER_IP_DAILY + 1);
 });

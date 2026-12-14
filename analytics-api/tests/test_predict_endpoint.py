@@ -70,3 +70,15 @@ async def test_predict_prematch_not_found_league():
         )
 
     assert response.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_predict_prematch_explains_itself():
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        response = await client.get(
+            "/predict/prematch", params={"league": "eng.1", "home": "Arsenal", "away": "Chelsea"}
+        )
+    reasoning = response.json()["reasoning"]
+    assert reasoning["verdict"]
+    assert any("Arsenal's attack is rated" in p for p in reasoning["points"])
+    assert reasoning["ranks"]["home"]["of"] >= 18

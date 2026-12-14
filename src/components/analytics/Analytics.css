@@ -740,3 +740,9 @@
   .analytics-section.is-players { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
   .analytics-section > .analytics-state-box { grid-column: 1 / -1; }
 }
+
+/* Prediction card: the model's reasons */
+.prediction-why { margin-top: 10px; padding: 10px 12px; border-radius: 8px; background: rgba(255, 255, 255, 0.04); }
+.prediction-why-verdict { margin: 0 0 6px; font-size: 13px; font-weight: 700; color: var(--text-main, #f8fafc); }
+.prediction-why ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; line-height: 1.45; color: var(--text-2, #b8b8bc); }
+.prediction-why-note { margin: 8px 0 0; font-size: 11.5px; color: var(--text-muted, #94a3b8); }

@@ -52,7 +52,7 @@ async def test_live_level_at_10_minutes():
     Each of home, draw, away between 15% and 60%, sum to 100% (±0.5), next_goal present.
     """
     live_summary = make_live_fixture("10'")
-    event_id = "401879246_live_10"
+    event_id = "9401879001"
     target_url = (
         f"https://site.api.espn.com/apis/site/v2/sports/soccer/all/summary?event={event_id}"
     )
@@ -89,7 +89,7 @@ async def test_live_leading_at_30_minutes():
     Arsenal win chance between 45% and 85%, Liverpool > 5%, next_goal present.
     """
     live_summary = make_live_fixture("30'")
-    event_id = "401879246_live_30"
+    event_id = "9401879002"
     target_url = (
         f"https://site.api.espn.com/apis/site/v2/sports/soccer/all/summary?event={event_id}"
     )
@@ -116,7 +116,7 @@ async def test_live_leading_at_30_minutes():
 async def test_stoppage_time_first_half():
     """Stoppage test: clock at 45'+2' returns HTTP 200 without raising."""
     live_summary = make_live_fixture("45'+2'")
-    event_id = "401879246_stoppage_45"
+    event_id = "9401879003"
     target_url = (
         f"https://site.api.espn.com/apis/site/v2/sports/soccer/all/summary?event={event_id}"
     )
@@ -138,7 +138,7 @@ async def test_stoppage_time_first_half():
 async def test_stoppage_time_second_half():
     """Stoppage test: clock at 90'+5' returns HTTP 200 without raising."""
     live_summary = make_live_fixture("90'+5'")
-    event_id = "401879246_stoppage_90"
+    event_id = "9401879004"
     target_url = (
         f"https://site.api.espn.com/apis/site/v2/sports/soccer/all/summary?event={event_id}"
     )
@@ -193,7 +193,7 @@ def test_text_parser_araujo_and_christopher():
 @pytest.mark.asyncio
 async def test_calculation_speed_under_50ms(base_summary):
     """Speed test: the analytics response is calculated in under 50 ms on the saved fixture."""
-    event_id = "401879246_speed_test"
+    event_id = "9401879005"
     target_url = (
         f"https://site.api.espn.com/apis/site/v2/sports/soccer/all/summary?event={event_id}"
     )

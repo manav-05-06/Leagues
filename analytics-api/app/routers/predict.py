@@ -1,4 +1,5 @@
 import sqlite3
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -7,6 +8,7 @@ from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from app.models.dixon_coles import ARTIFACTS_DIR, DixonColesModel
+from app.reasoning import LEAGUE_LABELS, explain, season_teams
 
 router = APIRouter(prefix="/predict", tags=["prediction"])
 DB_PATH = Path(__file__).parent.parent.parent / "data" / "results.db"
@@ -48,6 +50,8 @@ class PrematchPredictionResponse(BaseModel):
     btts: float
     top_scores: list[TopScore] = Field(default_factory=list)
     score_grid: list[list[float]] = Field(default_factory=list)
+    # Why: a verdict and plain-sentence reasons from the ratings (app/reasoning.py).
+    reasoning: dict[str, Any] | None = None
 
 
 def load_matches_from_db(league: str) -> list[dict[str, Any]]:
@@ -146,6 +150,8 @@ async def predict_prematch(
     Generate pre-match prediction using the Dixon-Coles Poisson model.
     Accepts home_id/away_id or exact team names. Unknown teams return 404.
     """
+    if league not in LEAGUE_LABELS:
+        raise HTTPException(status_code=404, detail="No predictions for this league.")
     if not (home or home_id) or not (away or away_id):
         raise HTTPException(
             status_code=400,
@@ -160,6 +166,13 @@ async def predict_prematch(
     key = (league, h_id, a_id)
     cached = _predictions_cache.get(key)
     if cached is None:
-        cached = PrematchPredictionResponse(**model.predict_match(h_id, a_id))
+        pred = model.predict_match(h_id, a_id)
+        pred["reasoning"] = explain(
+            model,
+            pred,
+            season_teams(league, datetime.now(UTC), DB_PATH),
+            LEAGUE_LABELS.get(league, "the league"),
+        )
+        cached = PrematchPredictionResponse(**pred)
         _predictions_cache[key] = cached
     return cached

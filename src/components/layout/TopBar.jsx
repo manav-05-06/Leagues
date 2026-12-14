@@ -16,6 +16,7 @@ export default function TopBar({ liveCount = 0 }) {
   const isLiveActive = pathname === '/live';
   const isTablesActive = pathname.includes('/table');
   const isTacticsActive = pathname === '/tactics';
+  const isPredictionsActive = pathname === '/predictions';
   const isReplayActive = pathname === '/replay';
   const isPlayersActive = pathname === '/players';
   const isSavedActive = pathname === '/saved';
@@ -52,6 +53,13 @@ export default function TopBar({ liveCount = 0 }) {
           aria-current={isTablesActive ? 'page' : undefined}
         >
           Tables
+        </Link>
+        <Link
+          to={paths.predictions()}
+          className="topbar-nav-link"
+          aria-current={isPredictionsActive ? 'page' : undefined}
+        >
+          Predictions
         </Link>
         <Link
           to={paths.tactics()}

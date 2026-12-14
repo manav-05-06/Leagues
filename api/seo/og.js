@@ -4,7 +4,7 @@ import { ImageResponse } from "@vercel/og";
 import fs from "node:fs";
 import path from "node:path";
 import { matchFromSummary, playerFromEspn } from "../../src/seo/normalize.js";
-import { scorerLines, winPercents, predictionHeadline, playerStatTiles } from "../../src/seo/ogData.js";
+import { scorerLines, winPercents, predictionHeadline, playerStatTiles, surestPicks } from "../../src/seo/ogData.js";
 import { darkCrest } from "../../src/ui/crest.js";
 import { LEAGUE_SEO_DATA, fromUrlName, COVERED_LEAGUES } from "../../src/seo/leagues.js";
 import { isValidEspnId, resolveSiteUrl } from "../../src/seo/site.js";
@@ -86,6 +86,21 @@ async function loadPrediction(parsed) {
     return winPercents((await res.json())?.win_probability);
   } catch {
     return null;
+  }
+}
+
+/** The three surest picks this week: [{ pct, label: "Real Madrid to win", match: "v Osasuna, Sun" }]. */
+async function loadWeekPicks() {
+  try {
+    const res = await fetch(`${resolveSiteUrl(process.env)}/api/analytics/predict/week?days=7`, {
+      headers: { "User-Agent": USER_AGENT },
+      signal: AbortSignal.timeout(4000)
+    });
+    if (!res.ok) return [];
+    const { matches = [] } = await res.json();
+    return surestPicks(matches, 3);
+  } catch {
+    return [];
   }
 }
 
@@ -337,6 +352,41 @@ async function handler(req, res) {
         /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "flex-end" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 8 } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 24 } }, "\u26BD"), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 24, fontWeight: 800, color: "#00ff87" } }, "Matchday Arena"))),
         /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexDirection: "column" } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 32, letterSpacing: "2px", textTransform: "uppercase", color: "#00ff87", fontWeight: 700, marginBottom: 12 } }, "League hub"), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 72, fontWeight: 900, lineHeight: 1.1, marginBottom: 20 } }, leagueInfo.name), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 28, color: "#94a3b8" } }, "Live scores, fixtures, expected goals (xG) & standings")),
         /* @__PURE__ */ React.createElement("div", { style: { fontSize: 20, color: "#64748b" } }, "Covering 19 global football competitions with open match analytics.")
+      );
+    } else if (kind === "site" && cleanId === "predictions") {
+      // This week's predictions: the surest picks, if the analytics API answers in time.
+      const picks = await loadWeekPicks();
+      cacheHeader = picks.length ? "public, s-maxage=3600, stale-while-revalidate=86400" : "public, s-maxage=300";
+      jsxElement = h(
+        "div",
+        {
+          style: {
+            height: "100%",
+            width: "100%",
+            display: "flex",
+            flexDirection: "column",
+            justifyContent: "space-between",
+            padding: "48px 64px",
+            background: "linear-gradient(135deg, #0b2a3f 0%, #06090e 55%, #3a1a08 100%)",
+            fontFamily: font ? "Barlow Semi Condensed" : "sans-serif",
+            color: "#f8fafc"
+          }
+        },
+        h("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center" } },
+          h("span", { style: { fontSize: 26, letterSpacing: "2px", textTransform: "uppercase", color: "#94a3b8", fontWeight: 700 } }, "Model predictions \xB7 next 7 days"),
+          brandMark(24)),
+        h("div", { style: { display: "flex", flexDirection: "column" } },
+          h("span", { style: { fontSize: 76, fontWeight: 900, lineHeight: 1.05 } }, "This week\u2019s predictions"),
+          picks.length
+            ? h("div", { style: { display: "flex", flexDirection: "column", gap: 10, marginTop: 24 } },
+              ...picks.map((p) => h("div", { style: { display: "flex", alignItems: "center", gap: 16 } },
+                h("span", { style: { display: "flex", minWidth: 92, justifyContent: "center", padding: "4px 12px", borderRadius: 8, background: "#338ced", fontSize: 28, fontWeight: 800 } }, `${p.pct}%`),
+                h("span", { style: { fontSize: 32, fontWeight: 700 } }, p.label),
+                h("span", { style: { fontSize: 26, color: "#94a3b8" } }, p.match))))
+            : h("span", { style: { fontSize: 32, color: "#cbd5e1", marginTop: 20 } }, "Premier League, La Liga, Serie A, Bundesliga, Ligue 1 & Champions League")),
+        h("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", borderTop: "1px solid rgba(255, 255, 255, 0.12)", paddingTop: 14 } },
+          h("span", { style: { fontSize: 22, color: "#94a3b8" } }, "Win chances, the reasons why, and our accuracy"),
+          h("span", { style: { fontSize: 22, color: "#00ff87", fontWeight: 700 } }, siteHost()))
       );
     } else {
       jsxElement = /* @__PURE__ */ React.createElement(

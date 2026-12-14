@@ -65,3 +65,25 @@ export function playerStatTiles(player) {
 export function playerImageVersion(player) {
   return playerStatTiles(player).map((t) => t.value).join('-') || '0';
 }
+
+/**
+ * The week's surest picks for the predictions share image: the highest win
+ * chances (draws left out), with who they play and the day, e.g.
+ * { pct: 77, label: "Real Madrid", match: "v Osasuna · Tue" }.
+ */
+export function surestPicks(matches = [], count = 3) {
+  return matches
+    .filter((m) => (m.pick === 'home' || m.pick === 'away') && Number.isFinite(m.win_probability?.[m.pick]))
+    .sort((a, b) => b.win_probability[b.pick] - a.win_probability[a.pick])
+    .slice(0, count)
+    .map((m) => {
+      const team = m.pick === 'home' ? m.home : m.away;
+      const other = m.pick === 'home' ? m.away : m.home;
+      const day = new Date(m.kickoff).toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'UTC' });
+      return {
+        pct: Math.round(m.win_probability[m.pick] * 100),
+        label: team?.name || '',
+        match: `${m.pick === 'home' ? 'v' : 'at'} ${other?.name || ''} \u00B7 ${day}`,
+      };
+    });
+}

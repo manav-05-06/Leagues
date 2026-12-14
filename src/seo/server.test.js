@@ -145,3 +145,45 @@ test('pageHandler renders server-rendered HTML shell for static, league, table, 
   assert.match(resNotFound.getBody(), /<meta name="robots" content="noindex,follow">/);
   assert.match(resNotFound.getBody(), /<h1>Page Not Found<\/h1>/i);
 });
+
+/* ---------- Unknown ids and ESPN outages (found by poking the live site) ---------- */
+import { seoEspnDeps } from '../../api/seo/_espn.js';
+
+async function pageWithEspn(query, answer) {
+  const saved = { ...seoEspnDeps };
+  seoEspnDeps.env = () => ({});
+  seoEspnDeps.fetch = async (url) => answer(String(url));
+  try {
+    const res = createMockRes();
+    await pageHandler({ query, headers: {} }, res);
+    return res;
+  } finally {
+    Object.assign(seoEspnDeps, saved);
+  }
+}
+const espnJson = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+
+test('a match or player id ESPN has never had is a 404, not a copy of the home page', async () => {
+  // ESPN answers 400 for these, not 404.
+  const match = await pageWithEspn({ kind: 'match', id: '999999999999' }, () => espnJson({ code: 400 }, 400));
+  assert.equal(match.getStatusCode(), 404);
+  assert.match(match.getBody(), /<meta name="robots" content="noindex/);
+
+  const player = await pageWithEspn({ kind: 'player', id: '0' }, () => espnJson({ code: 400 }, 400));
+  assert.equal(player.getStatusCode(), 404);
+});
+
+test('an unknown team id (ESPN sends an empty {}) is a 404', async () => {
+  const team = await pageWithEspn({ kind: 'team', id: '99999999' }, () => espnJson({}));
+  assert.equal(team.getStatusCode(), 404);
+  assert.match(team.getBody(), /<h1>Team not found<\/h1>/);
+});
+
+test('when ESPN is down the app still loads, as a noindex 503 to retry later', async () => {
+  const down = await pageWithEspn({ kind: 'match', id: '401882769' }, () => espnJson({}, 502));
+  assert.equal(down.getStatusCode(), 503);
+  assert.equal(down.getHeaders()['retry-after'], '120');
+  assert.equal(down.getHeaders()['cache-control'], 'no-store');
+  assert.match(down.getBody(), /<meta name="robots" content="noindex/);
+  assert.match(down.getBody(), /<div id="root">/);
+});

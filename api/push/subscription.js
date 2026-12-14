@@ -2,7 +2,11 @@
 //   GET    -> { publicKey }        VAPID public key for pushManager.subscribe()
 //   POST   { subscription, teamIds, matchIds, prefs }  -> save or update
 //   DELETE { endpoint }            -> remove
-import { redis, SUBS_KEY, subId, vapidConfig, jsonBody } from './_lib.js';
+import { redis, SUBS_KEY, subId, vapidConfig, jsonBody, overDailyLimit } from './_lib.js';
+
+// New devices one network can add in a day (a home or office has a few phones;
+// updating an existing subscription, e.g. following a team, doesn't count).
+export const NEW_SUBS_PER_IP_DAILY = 20;
 import { sanitizeSubscription } from '../../src/ui/pushTick.js';
 
 export default async function handler(req, res) {
@@ -19,6 +23,10 @@ export default async function handler(req, res) {
       const clean = sanitizeSubscription(await jsonBody(req));
       if (!clean) return res.status(400).json({ error: 'Invalid subscription' });
       const id = subId(clean.subscription.endpoint);
+      const known = Number(await redis('HEXISTS', SUBS_KEY, id)) === 1;
+      if (!known && await overDailyLimit(req, 'push-sub', NEW_SUBS_PER_IP_DAILY)) {
+        return res.status(429).json({ error: 'Too many new devices from this network today' });
+      }
       await redis('HSET', SUBS_KEY, id, JSON.stringify({ ...clean, updatedAt: Date.now() }));
       return res.status(200).json({ ok: true, id });
     }
