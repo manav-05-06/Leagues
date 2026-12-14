@@ -13,6 +13,7 @@ vi.mock('../../push.js', () => ({
   disablePush: vi.fn(),
   sendTestPush: vi.fn(),
   watchPayload: vi.fn((w) => w),
+  preloadPushKey: vi.fn(),
 }));
 
 const ARSENAL = { id: '359', name: 'Arsenal', logo: '' };
@@ -74,7 +75,24 @@ describe('AlertsPanel: phone notifications', () => {
   it('asks iPhone users to install the app first', () => {
     push.pushNeedsInstall.mockReturnValue(true);
     renderWithApp(<AlertsPanel />);
-    expect(within(pushSection()).getByText(/Add to Home Screen/)).toBeInTheDocument();
+    expect(within(pushSection()).getByText(/work only from the Home Screen app/)).toBeInTheDocument();
+  });
+
+  it('shows the install steps in iPhone Safari, where the push APIs are hidden', async () => {
+    // Safari tabs on iOS have no PushManager or Notification: still guide to install, not "can't".
+    push.isPushSupported.mockReturnValue(false);
+    push.pushNeedsInstall.mockReturnValue(true);
+    renderWithApp(<AlertsPanel />);
+    expect(within(pushSection()).queryByText(/can’t receive notifications/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/can’t show notifications/)).not.toBeInTheDocument();
+
+    await userEvent.click(within(pushSection()).getByRole('button', { name: 'Show me how' }));
+    expect(screen.getByRole('heading', { name: 'Add to Home Screen' })).toBeInTheDocument();
+  });
+
+  it('loads the push key before the tap', () => {
+    renderWithApp(<AlertsPanel />);
+    expect(push.preloadPushKey).toHaveBeenCalled();
   });
 
   it('turns push on and sends what to watch', async () => {

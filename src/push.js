@@ -27,14 +27,41 @@ function keyBytes(base64url) {
   return Uint8Array.from(raw, (c) => c.charCodeAt(0));
 }
 
+/**
+ * The service worker once it is active (subscribing needs an active worker;
+ * getRegistration() can return one that is still installing). Waits briefly,
+ * since the worker registers on page load (production builds only).
+ */
 async function registration() {
-  const existing = await navigator.serviceWorker.getRegistration();
-  if (existing) return existing;
-  // The worker registers on page load (production builds only): wait briefly for it.
   return Promise.race([
     navigator.serviceWorker.ready,
-    new Promise((resolve) => setTimeout(() => resolve(null), 4000)),
+    new Promise((resolve) => setTimeout(() => resolve(null), 6000)),
   ]);
+}
+
+let keyRequest = null;
+
+/**
+ * The server's public push key: { key } or { error: 'not-configured'|'server' }.
+ * Fetched once and reused, so the tap goes straight from the permission dialog
+ * to subscribing (iOS is strict about how long ago the tap was).
+ */
+export function preloadPushKey() {
+  if (!keyRequest) {
+    keyRequest = fetch(API)
+      .then(async (res) => {
+        if (res.status === 503) return { error: 'not-configured' };
+        if (!res.ok) return { error: 'server' };
+        const { publicKey } = await res.json();
+        return publicKey ? { key: publicKey } : { error: 'server' };
+      })
+      .catch(() => ({ error: 'server' }))
+      .then((result) => {
+        if (result.error) keyRequest = null; // try again next time
+        return result;
+      });
+  }
+  return keyRequest;
 }
 
 async function currentSubscription() {
@@ -69,6 +96,8 @@ async function save(subscription, watch) {
 export async function enablePush(watch) {
   if (!isPushSupported()) return { ok: false, reason: 'unsupported' };
   if (pushNeedsInstall()) return { ok: false, reason: 'install' };
+  const keyReady = preloadPushKey(); // starts now if not already loaded; don't await before the dialog
+  // First thing after the tap: iOS only shows the permission dialog for a user action.
   const permission = await Notification.requestPermission();
   if (permission !== 'granted') return { ok: false, reason: 'denied' };
   const reg = await registration();
@@ -76,11 +105,9 @@ export async function enablePush(watch) {
   try {
     let sub = await reg.pushManager.getSubscription();
     if (!sub) {
-      const res = await fetch(API);
-      if (res.status === 503) return { ok: false, reason: 'not-configured' };
-      if (!res.ok) return { ok: false, reason: 'server' };
-      const { publicKey } = await res.json();
-      sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(publicKey) });
+      const key = await keyReady;
+      if (key.error) return { ok: false, reason: key.error };
+      sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(key.key) });
     }
     await save(sub, watch);
     return { ok: true };

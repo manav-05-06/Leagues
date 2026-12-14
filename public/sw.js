@@ -106,10 +106,13 @@ self.addEventListener('push', (event) => {
   const title = data.title || 'Matchday Arena';
   event.waitUntil((async () => {
     // App open and in front: it shows its own in-app alert, so skip the duplicate.
-    // (Safari on iPhone/iPad requires a notification for every push, so always show there.)
+    // Safari (iPhone, iPad and Mac) requires a visible notification for every push and
+    // cancels the subscription after a few silent ones, so it always shows there. An iPad
+    // reports a Mac user agent, hence the test for Safari rather than for "iPhone/iPad".
     // A test notification (Saved page button) always shows.
-    const appleMobile = /iphone|ipad|ipod/i.test(self.navigator.userAgent || '');
-    if (!appleMobile && !data.test) {
+    const ua = self.navigator.userAgent || '';
+    const safari = /AppleWebKit/.test(ua) && !/Chrome\/|Chromium|Android/.test(ua); // every iOS browser is WebKit
+    if (!safari && !data.test) {
       const tabs = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
       if (tabs.some((c) => c.focused && c.visibilityState === 'visible')) return;
     }
