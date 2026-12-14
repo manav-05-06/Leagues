@@ -441,6 +441,13 @@ export function buildHead(page, siteUrl = resolveSiteUrl()) {
       else if (page.winner) description = `${page.winner} won the ${page.year} Ballon d'Or. See everyone in the ranking, with clubs and votes.`;
       else description = `The ${page.year} Ballon d'Or was not awarded.`;
       imagePath = `${base}/og/site/default.png`;
+    } else if (page.page === 'stats') {
+      // The owner's visitor numbers: never indexed (not in isIndexable's list).
+      canonicalPath = paths.siteStats();
+      ogTitle = 'Site stats';
+      title = `${ogTitle} | ${brand}`;
+      description = 'Private visitor numbers for the site owner.';
+      imagePath = `${base}/og/site/default.png`;
     } else if (page.page === 'saved') {
       canonicalPath = paths.saved();
       ogTitle = 'Your saved matches';

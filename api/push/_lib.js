@@ -25,6 +25,27 @@ export async function redis(...command) {
   return data.result;
 }
 
+/**
+ * Runs several Redis commands in one request (Upstash's /pipeline), e.g.
+ * redisPipeline([['INCR', 'a'], ['EXPIRE', 'a', 60]]). Resolves to their results, in order.
+ */
+export async function redisPipeline(commands) {
+  if (!commands.length) return [];
+  const cfg = redisConfig();
+  if (!cfg) throw new Error('Redis is not configured (UPSTASH_REDIS_REST_URL / UPSTASH_REDIS_REST_TOKEN)');
+  const res = await fetch(`${cfg.url}/pipeline`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${cfg.token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(commands),
+  });
+  const data = await res.json().catch(() => null);
+  if (!res.ok || !Array.isArray(data)) throw new Error(`Redis pipeline failed: ${res.status}`);
+  return data.map((d, i) => {
+    if (d?.error) throw new Error(`Redis ${commands[i][0]} failed: ${d.error}`);
+    return d?.result;
+  });
+}
+
 export const SUBS_KEY = 'push:subs';
 export const STATE_KEY = 'push:state';
 

@@ -118,6 +118,12 @@ test('pageHandler renders server-rendered HTML shell for static, league, table, 
   assert.match(resSaved.getBody(), /<meta name="robots" content="noindex,follow">/);
   assert.match(resSaved.getBody(), /<h1>Saved matches<\/h1>/);
 
+  const resStats = createMockRes();
+  await pageHandler({ query: { kind: 'static', page: 'stats' } }, resStats);
+  assert.equal(resStats.getStatusCode(), 200);
+  assert.match(resStats.getBody(), /<title>Site stats \| Matchday Arena<\/title>/);
+  assert.match(resStats.getBody(), /<meta name="robots" content="noindex,follow">/);
+
   // 2. League page
   const resLeague = createMockRes();
   await pageHandler({ query: { kind: 'league', name: 'premier-league' } }, resLeague);

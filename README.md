@@ -100,7 +100,9 @@ On iPhone and iPad, notifications work only from the installed app (Add to Home 
 Two places, answering different questions:
 
 - **Vercel dashboard → Analytics**: visitors and page views per day, by page type, country, device and referrer. Vercel recognises a visitor only within one day, so over a month a regular visitor counts once per day they came.
-- **`/api/visits?key=<STATS_SECRET>`** (`api/visits.js`): how many different devices have ever opened the site (`devicesAllTime`), and per day, devices that used it (`active`) and devices visiting for the first time (`new`), for the last 30 days (`&days=` up to 400). Days are UTC. No device ID exists: each browser remembers only the last day it was counted (`src/visitCount.js`), and Redis holds only totals. A device whose site data is cleared, or a private window, counts as new; one network can add at most 30 a day.
+- **[/stats](https://leagues-fb.vercel.app/stats)** (`src/pages/StatsPage.jsx`): the same numbers as a page, with a chart and a table. It asks for `STATS_SECRET` once (kept in that browser if you tick “Remember”), isn't linked from the site and isn't indexed.
+  Below the chart, for the chosen period: **where visitors came from** (one word per device per day, from `src/ui/trafficSource.js`; share-button links carry `?via=share` so they're recognised even from apps that hide the referrer), the **most-opened matches and teams**, and **what visitors use** (shares, installs, follows, match tabs, phone-alert subscribers). The browser batches these (`src/track.js`; names in `src/ui/siteEvents.js`) and Redis keeps daily totals only.
+- **`/api/visits?key=<STATS_SECRET>`** (`api/visits.js`), the raw numbers: how many different devices have ever opened the site (`devicesAllTime`), and per day, devices that used it (`active`) and devices visiting for the first time (`new`), for the last 30 days (`&days=` up to 400). Days are UTC. No device ID exists: each browser remembers only the last day it was counted (`src/visitCount.js`), and Redis holds only totals. A device whose site data is cleared, or a private window, counts as new; one network can add at most 30 a day.
 
 ## Deployment
 

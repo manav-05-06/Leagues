@@ -68,6 +68,16 @@ export default function PrivacyPage() {
           count. To stop one network from inflating the numbers, the server keeps a scrambled (hashed) form of your IP
           address for that day only, and deletes it after 24 hours.
         </p>
+        <p>
+          With that daily count, your browser says roughly where the visit came from, as one word such as “Google”,
+          “WhatsApp” or “a shared link”, never the address of the page. Links made with our Share buttons end in
+          “?via=share” for this; the app removes it as soon as the page opens.
+        </p>
+        <p>
+          We also add up how the site is used: how many times each match and team page is opened (by its number and
+          name), and how many shares, follows, match-tab clicks and app installs there are. These are sent in small
+          batches and stored only as daily totals, with nothing that identifies you or your device.
+        </p>
       </section>
 
       <section>

@@ -9,6 +9,7 @@ export const TeamPage = lazy(() => import("../pages/TeamPage"));
 export const AboutPage = lazy(() => import("../pages/AboutPage"));
 export const PrivacyPage = lazy(() => import("../pages/PrivacyPage"));
 export const AccuracyPage = lazy(() => import("../pages/AccuracyPage"));
+export const StatsPage = lazy(() => import("../pages/StatsPage"));
 export const ComparePage = lazy(() => import("../pages/ComparePage"));
 export const BallonDorPage = lazy(() => import("../pages/BallonDorPage"));
 export const PlayerPage = lazy(() => import("../pages/PlayerPage"));

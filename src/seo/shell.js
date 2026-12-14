@@ -197,6 +197,10 @@ export const STATIC_PAGES = {
     h1: 'Compare football players',
     text: ['Put two players side by side for the season: appearances, goals, assists, goals a game, shots, shot accuracy and cards. Two goalkeepers are compared on saves and goals conceded.'],
   },
+  stats: {
+    h1: 'Site stats',
+    text: ['Private visitor numbers for the site owner.'],
+  },
   saved: {
     h1: 'Saved matches',
     text: ['Matches and teams you follow on this device, with goal alerts.'],

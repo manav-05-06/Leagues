@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useMatchSummary } from '../hooks/useMatches';
 import { useAppStore } from '../store';
@@ -9,6 +9,7 @@ import MatchHeader from './match/MatchHeader';
 import MatchOverview from './match/MatchOverview';
 import ShareButton from './ShareButton';
 import { matchShareText } from '../ui/share.js';
+import { trackFeature, trackOpen } from '../track.js';
 import { matchFromSummary } from '../seo/normalize.js';
 import { useDocumentHead } from '../hooks/useDocumentHead.js';
 import { paths, slugify } from '../routes.js';
@@ -92,6 +93,15 @@ export default function MatchDetailModal({ match, onClose, onPlayerClick }) {
   const scorers = useMemo(() => scorersBySide(moments), [moments]);
   const reds = useMemo(() => redCards(moments), [moments]);
   const recap = m.status === 'finished' ? (summary?.article?.headline || '') : '';
+
+  // Counted once per match opened, when its names are known (for the site's stats).
+  const countedOpen = useRef(null);
+  const known = Boolean(normalized?.home?.name && normalized?.away?.name);
+  useEffect(() => {
+    if (!matchId || !known || countedOpen.current === matchId) return;
+    countedOpen.current = matchId;
+    trackOpen('match', matchId, `${m.home.name} v ${m.away.name}`);
+  }, [matchId, known, m.home.name, m.away.name]);
 
   if (!matchId) return null;
 
@@ -202,6 +212,7 @@ export default function MatchDetailModal({ match, onClose, onPlayerClick }) {
           title={`${m.home.name} v ${m.away.name}`}
           text={matchShareText(m)}
           label="Share match"
+          what="match"
         />
       </div>
 
@@ -216,7 +227,7 @@ export default function MatchDetailModal({ match, onClose, onPlayerClick }) {
             aria-controls="mc-panel"
             tabIndex={activeTab === t.id ? 0 : -1}
             className={`mc-tab ${activeTab === t.id ? 'is-active' : ''}`}
-            onClick={() => setActiveTab(t.id)}
+            onClick={() => { setActiveTab(t.id); trackFeature(`tab:${t.id}`); }}
             onKeyDown={onTabKey}
           >
             {t.live && <span className="mc-live-dot" aria-hidden="true" />}

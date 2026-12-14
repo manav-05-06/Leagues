@@ -9,8 +9,8 @@ const ORIGIN = 'https://leagues-fb.vercel.app';
 const match = (over) => ({ home: { name: 'Arsenal' }, away: { name: 'Chelsea' }, score: { home: 2, away: 1 }, league: 'Premier League', ...over });
 
 test('share links are absolute addresses on this site', () => {
-  assert.equal(shareUrl('/match/1/arsenal-vs-chelsea', ORIGIN), `${ORIGIN}/match/1/arsenal-vs-chelsea`);
-  assert.equal(shareUrl('', ORIGIN), `${ORIGIN}/`);
+  assert.equal(shareUrl('/match/1/arsenal-vs-chelsea', ORIGIN), `${ORIGIN}/match/1/arsenal-vs-chelsea?via=share`);
+  assert.equal(shareUrl('', ORIGIN), `${ORIGIN}/?via=share`);
 });
 
 test('match text follows the match state', () => {
