@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BellOff, BellRing, Smartphone, X } from 'lucide-react';
 import { useShallow } from 'zustand/react/shallow';
@@ -7,7 +7,8 @@ import { notificationPermission } from '../../hooks/useMatchAlerts.jsx';
 import { ALERT_KINDS } from '../../ui/alerts.js';
 import { paths } from '../../routes.js';
 import { darkCrest } from '../../ui/crest.js';
-import { isPushSupported, pushNeedsInstall, enablePush, disablePush, watchPayload, sendTestPush } from '../../push.js';
+import { isPushSupported, pushNeedsInstall, enablePush, disablePush, watchPayload, sendTestPush, preloadPushKey } from '../../push.js';
+import InstallSteps from '../InstallSteps.jsx';
 
 const PERMISSION_TEXT = {
   granted: 'Notifications are on. Alerts also arrive when this tab is in the background.',
@@ -50,6 +51,13 @@ export default function AlertsPanel() {
   const [perm, setPerm] = useState(notificationPermission);
   const [pushBusy, setPushBusy] = useState(false);
   const [pushError, setPushError] = useState(null);
+  const [showSteps, setShowSteps] = useState(false);
+  const needsInstall = pushNeedsInstall();
+
+  // Fetch the push key ahead of the tap, so iOS sees subscribe() close to the gesture.
+  useEffect(() => {
+    if (!pushEnabled && !needsInstall && isPushSupported()) preloadPushKey();
+  }, [pushEnabled, needsInstall]);
 
   const turnPushOn = async () => {
     setPushBusy(true);
@@ -99,10 +107,15 @@ export default function AlertsPanel() {
 
       <div className={`alerts-push ${pushEnabled ? 'is-on' : ''}`}>
         <h3 className="alerts-sub"><Smartphone size={16} aria-hidden="true" /> Phone notifications</h3>
-        {!isPushSupported() ? (
+        {/* iPhone/iPad in a browser tab: iOS hides the push APIs until the app is installed, so check this first. */}
+        {needsInstall ? (
+          <>
+            <p>On iPhone and iPad, notifications work only from the Home Screen app (iOS 16.4 or later): add Matchday Arena to your Home Screen, open it from there, then turn this on.</p>
+            <button type="button" className="alerts-btn" onClick={() => setShowSteps(true)}>Show me how</button>
+            <InstallSteps isOpen={showSteps} onClose={() => setShowSteps(false)} />
+          </>
+        ) : !isPushSupported() ? (
           <p>This browser can’t receive notifications while the app is closed.</p>
-        ) : pushNeedsInstall() ? (
-          <p>On iPhone and iPad: tap <strong>Share</strong> → <strong>Add to Home Screen</strong>, open Matchday Arena from your Home Screen, then turn this on (iOS 16.4 or later).</p>
         ) : pushEnabled ? (
           <>
             <p>On for this device. Goals, kick-offs and results for your teams arrive in your notification panel, even when the app is closed.</p>
@@ -131,7 +144,7 @@ export default function AlertsPanel() {
       </div>
 
       {/* Phone notifications on: that permission is already handled above. */}
-      {!pushEnabled && (
+      {!pushEnabled && !needsInstall && (
         <div className={`alerts-perm is-${perm}`}>
           <p>{PERMISSION_TEXT[perm]}</p>
           {perm === 'default' && <button type="button" className="alerts-btn" onClick={ask}>Allow notifications</button>}
