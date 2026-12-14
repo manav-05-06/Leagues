@@ -1,3 +1,4 @@
+import { playerImageVersion } from './ogData.js';
 import { COVERED_LEAGUES, LEAGUE_SEO_DATA, toUrlName } from './leagues.js';
 import { paths } from '../routes.js';
 import { resolveSiteUrl } from './site.js';
@@ -365,7 +366,8 @@ export function buildHead(page, siteUrl = resolveSiteUrl()) {
       facts ? `${facts}.` : '',
       'Compare with any other player.',
     ].filter(Boolean).join(' ');
-    imageAlt = name;
+    imageAlt = `${name}${team?.name ? `, ${team.name}` : ''}: ${label} stats`;
+    imagePath = `${base}/og/player/${page.id}.png?v=${playerImageVersion(page)}`;
 
     const person = {
       '@context': 'https://schema.org',
