@@ -32,6 +32,15 @@ function keyBytes(base64url) {
  * getRegistration() can return one that is still installing). Waits briefly,
  * since the worker registers on page load (production builds only).
  */
+/** Whether a subscription was made with this public key (unknown: assume it was). */
+export function sameKey(sub, publicKey) {
+  const used = sub?.options?.applicationServerKey;
+  if (!used) return true;
+  const a = new Uint8Array(used);
+  const b = keyBytes(publicKey);
+  return a.length === b.length && a.every((x, i) => x === b[i]);
+}
+
 async function registration() {
   return Promise.race([
     navigator.serviceWorker.ready,
@@ -103,10 +112,16 @@ export async function enablePush(watch) {
   const reg = await registration();
   if (!reg) return { ok: false, reason: 'no-worker' };
   try {
+    const key = await keyReady;
+    if (key.error) return { ok: false, reason: key.error };
     let sub = await reg.pushManager.getSubscription();
+    // Made with an older server key (keys were changed): the push service refuses
+    // every send to it, so replace it.
+    if (sub && !sameKey(sub, key.key)) {
+      await sub.unsubscribe().catch(() => {});
+      sub = null;
+    }
     if (!sub) {
-      const key = await keyReady;
-      if (key.error) return { ok: false, reason: key.error };
       sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(key.key) });
     }
     await save(sub, watch);
@@ -140,7 +155,7 @@ export async function disablePush() {
 /**
  * Asks the server to send this device a test notification through the real
  * push path. delaySeconds (0-10) gives time to close the app first.
- * @returns {{ ok: true } | { ok: false, reason: 'not-subscribed'|'expired'|'wait'|'server' }}
+ * @returns {{ ok: true } | { ok: false, reason: 'not-subscribed'|'expired'|'wait'|'refused'|'server', detail? }}
  */
 export async function sendTestPush(delaySeconds = 0) {
   const sub = await currentSubscription();
@@ -156,6 +171,10 @@ export async function sendTestPush(delaySeconds = 0) {
     if (res.status === 404) return { ok: false, reason: 'not-subscribed' };
     if (res.status === 410) return { ok: false, reason: 'expired' };
     if (res.status === 429) return { ok: false, reason: 'wait' };
+    if (res.status === 502) {
+      const data = await res.json().catch(() => ({}));
+      return { ok: false, reason: 'refused', detail: [data.host, data.detail].filter(Boolean).join(': ') };
+    }
     return { ok: false, reason: 'server' };
   } catch {
     return { ok: false, reason: 'server' };

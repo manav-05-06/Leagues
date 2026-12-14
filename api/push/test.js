@@ -9,6 +9,17 @@ import { redis, SUBS_KEY, subId, vapidConfig, jsonBody } from './_lib.js';
 // Indirection so a test can record sends instead of contacting push services.
 export const pushDeps = { send: sendNotification, sleep: (ms) => new Promise((r) => setTimeout(r, ms)) };
 
+/** "403 BadJwtToken" from the push service's error, short and free of secrets. */
+export function pushErrorDetail(err) {
+  let reason;
+  try { reason = JSON.parse(err.body || '{}').reason || ''; } catch { reason = String(err.body || '').slice(0, 80); }
+  return [err.statusCode, reason || (err.statusCode ? '' : err.message)].filter(Boolean).join(' ').slice(0, 120);
+}
+
+function hostOf(endpoint) {
+  try { return new URL(endpoint).host; } catch { return ''; }
+}
+
 export const TEST_PAYLOAD = {
   title: 'Test notification ✅',
   body: 'Phone notifications are working. Goals, kick-offs and results for your teams will arrive like this.',
@@ -53,8 +64,10 @@ export default async function handler(req, res) {
         await redis('HDEL', SUBS_KEY, id);
         return res.status(410).json({ error: 'This device’s subscription has expired' });
       }
-      console.error('[push/test] send failed', err.statusCode || err.message);
-      return res.status(502).json({ error: 'The push service refused the notification' });
+      const detail = pushErrorDetail(err);
+      console.error('[push/test] send failed', detail);
+      // Say why (e.g. Apple's "403 BadJwtToken"): the push service's answer is the only clue.
+      return res.status(502).json({ error: 'The push service refused the notification', detail, host: hostOf(endpoint) });
     }
     return res.status(200).json({ ok: true, delaySeconds: delay });
   } catch (err) {

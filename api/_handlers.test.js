@@ -164,3 +164,29 @@ test('health: a cache that cannot be reached is a failure, not a crash', async (
   assert.equal(res.statusCode, 503);
   assert.match(res.body.checks[0].detail, /No answer/);
 });
+
+/* ---------- iOS push: VAPID settings and the push service's refusals ---------- */
+import { vapidConfig } from './push/_lib.js';
+import { pushErrorDetail } from './push/test.js';
+
+test('vapidConfig trims pasted keys and cleans the subject Apple checks', () => {
+  const saved = { ...process.env };
+  try {
+    Object.assign(process.env, { VAPID_PUBLIC_KEY: ' pub\n', VAPID_PRIVATE_KEY: 'priv \n', VAPID_SUBJECT: ' mailto: <me@example.test> ' });
+    assert.deepEqual(vapidConfig(), { publicKey: 'pub', privateKey: 'priv', subject: 'mailto:me@example.test' });
+    process.env.VAPID_SUBJECT = 'https://leagues-fb.vercel.app\n';
+    assert.equal(vapidConfig().subject, 'https://leagues-fb.vercel.app');
+    process.env.VAPID_SUBJECT = 'leagues-fb.vercel.app'; // no scheme: web-push and Apple refuse it
+    assert.equal(vapidConfig().subject, 'https://leagues-fb.vercel.app');
+  } finally {
+    for (const k of ['VAPID_PUBLIC_KEY', 'VAPID_PRIVATE_KEY', 'VAPID_SUBJECT']) {
+      if (k in saved) process.env[k] = saved[k]; else delete process.env[k];
+    }
+  }
+});
+
+test('pushErrorDetail gives the status and Apple’s reason', () => {
+  assert.equal(pushErrorDetail({ statusCode: 403, body: '{"reason":"BadJwtToken"}' }), '403 BadJwtToken');
+  assert.equal(pushErrorDetail({ statusCode: 400, body: 'not json' }), '400 not json');
+  assert.equal(pushErrorDetail({ message: 'socket hang up' }), 'socket hang up');
+});
