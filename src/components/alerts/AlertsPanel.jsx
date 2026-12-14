@@ -35,6 +35,7 @@ const TEST_TEXT = {
   expired: { text: 'This device’s subscription expired. Turn phone notifications on again.', error: true },
   'not-subscribed': { text: 'This device isn’t subscribed any more. Turn phone notifications on again.', error: true },
   server: { text: 'Couldn’t send the test right now. Please try again in a minute.', error: true },
+  refused: { text: 'The phone’s push service refused it, so this device was signed out. Tap “Turn on phone notifications” again.', error: true },
 };
 
 /** Alert settings: browser permission, which alerts, and followed teams. */
@@ -70,11 +71,18 @@ export default function AlertsPanel() {
     setPushBusy(false);
   };
   const [testState, setTestState] = useState(null); // null | 'sending' | 'sent' | 'sent-delayed' | reason
+  const [testDetail, setTestDetail] = useState('');
   const sendTest = async (delaySeconds) => {
     setTestState(delaySeconds ? 'sent-delayed' : 'sending');
     const result = await sendTestPush(delaySeconds);
+    setTestDetail(result.detail || '');
     if (result.ok) setTestState(delaySeconds ? 'arrived-delayed' : 'sent');
-    else {
+    else if (result.reason === 'refused') {
+      // A fresh subscription usually fixes it (e.g. one made with old server keys).
+      await disablePush();
+      setTestState('refused');
+      setPushEnabled(false);
+    } else {
       setTestState(result.reason);
       // The server no longer knows this device: show the "Turn on" button again.
       if (result.reason === 'expired' || result.reason === 'not-subscribed') setPushEnabled(false);
@@ -133,7 +141,12 @@ export default function AlertsPanel() {
         ) : (
           <>
             {/* A failed test turns push off (subscription gone): still say why. */}
-            {TEST_TEXT[testState]?.error && <p className="alerts-push-error" role="alert">{TEST_TEXT[testState].text}</p>}
+            {TEST_TEXT[testState]?.error && (
+              <p className="alerts-push-error" role="alert">
+                {TEST_TEXT[testState].text}
+                {testDetail && <> (<span className="alerts-push-detail">{testDetail}</span>)</>}
+              </p>
+            )}
             <p>Get alerts for your teams in your phone’s notification panel, like any other app, even when Matchday Arena is closed.</p>
             <button type="button" className="alerts-btn" onClick={turnPushOn} disabled={pushBusy}>
               {pushBusy ? 'Turning on…' : 'Turn on phone notifications'}

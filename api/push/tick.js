@@ -64,7 +64,7 @@ export default async function handler(req, res) {
       } catch (err) {
         // 404/410: the phone unsubscribed or uninstalled the app.
         if (err.statusCode === 404 || err.statusCode === 410) gone.add(subId);
-        else console.error('[push/tick] send failed', err.statusCode || err.message);
+        else console.error('[push/tick] send failed', err.statusCode, String(err.body || err.message).slice(0, 120));
       }
     });
 

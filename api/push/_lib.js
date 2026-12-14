@@ -57,9 +57,12 @@ export function subId(endpoint) {
 /* ---------- VAPID ---------- */
 
 export function vapidConfig() {
-  const publicKey = process.env.VAPID_PUBLIC_KEY;
-  const privateKey = process.env.VAPID_PRIVATE_KEY;
-  const subject = process.env.VAPID_SUBJECT || 'mailto:admin@example.com';
+  // Trimmed: a space or newline pasted into the dashboard breaks the signed token
+  // (Apple answers 403 BadJwtToken). Apple also wants a plain mailto: or https: subject.
+  const publicKey = process.env.VAPID_PUBLIC_KEY?.trim();
+  const privateKey = process.env.VAPID_PRIVATE_KEY?.trim();
+  const given = (process.env.VAPID_SUBJECT || '').trim().replace(/^mailto:\s*<?\s*([^>\s]+)\s*>?$/i, 'mailto:$1');
+  const subject = /^(mailto:\S+@\S+|https:\/\/\S+)$/.test(given) ? given : 'https://leagues-fb.vercel.app';
   return publicKey && privateKey ? { publicKey, privateKey, subject } : null;
 }
 
