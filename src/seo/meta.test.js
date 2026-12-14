@@ -185,3 +185,14 @@ test('matchFromSummary accurately normalizes ESPN summary', () => {
   assert.equal(parsed.goals[0].minute, "16'");
   assert.equal(parsed.goals[0].side, 'away');
 });
+
+test('player pages share a player card image that changes with the numbers', () => {
+  const player = {
+    kind: 'player', id: '231388', name: 'Kylian Mbappé', position: 'Forward',
+    team: { id: '86', name: 'Real Madrid' }, statsLabel: '2026-27 LALIGA',
+    stats: { apps: 16, goals: 14, assists: 3, shots: 80 },
+  };
+  const head = buildHead(player, 'https://matchdayarena.com');
+  assert.equal(head.og.image, 'https://matchdayarena.com/og/player/231388.png?v=16-14-3-80');
+  assert.match(head.og.imageAlt, /Kylian Mbappé, Real Madrid/);
+});
