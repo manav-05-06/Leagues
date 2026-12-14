@@ -176,7 +176,7 @@ export function PlayerCard({ card, year, leagueSlug, season = null, onClose, asP
           <ExternalLink size={16} aria-hidden="true" /> Player page
         </Link>
       )}
-      <ShareButton className="pc-compare pc-share" iconOnly={!asPage} label={asPage ? 'Share' : 'Share player'} path={paths.player(card)} title={card.name} text={playerShareText(card)} />
+      <ShareButton className="pc-compare pc-share" what="player" iconOnly={!asPage} label={asPage ? 'Share' : 'Share player'} path={paths.player(card)} title={card.name} text={playerShareText(card)} />
     </div>
   );
 

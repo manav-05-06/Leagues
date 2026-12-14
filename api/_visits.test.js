@@ -2,8 +2,10 @@
 // browser's once-a-day logic (src/visitCount.js).
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import visits, { visitDeps, PER_IP_DAILY_LIMIT, TOTAL_KEY } from './visits.js';
+import visits, { visitDeps, PER_IP_DAILY_LIMIT, TOTAL_KEY, NAMES_KEY } from './visits.js';
 import { countThisDevice, visitToSend, VISIT_KEY } from '../src/visitCount.js';
+import { createTracker, watchFollows } from '../src/track.js';
+import { cleanEvents, MAX_EVENTS } from '../src/ui/siteEvents.js';
 
 const REDIS = 'https://redis.example.test';
 const env = { ...process.env };
@@ -25,16 +27,39 @@ beforeEach(() => {
   Object.assign(process.env, { UPSTASH_REDIS_REST_URL: REDIS, UPSTASH_REDIS_REST_TOKEN: 't', STATS_SECRET: 's3cret' });
   visitDeps.now = () => new Date('2026-12-14T10:00:00Z');
   globalThis.fetch = async (url, opts) => {
+    const body = JSON.parse(opts.body);
+    if (url === `${REDIS}/pipeline`) {
+      return new Response(JSON.stringify(body.map((c) => ({ result: run(c) }))), { status: 200 });
+    }
     assert.equal(url, REDIS);
-    const [cmd, key, ...args] = JSON.parse(opts.body);
-    let result;
-    if (cmd === 'INCR') { store[key] = String(Number(store[key] || 0) + 1); result = Number(store[key]); }
-    else if (cmd === 'EXPIRE') result = 1;
-    else if (cmd === 'MGET') result = [key, ...args].map((k) => store[k] ?? null);
-    else throw new Error(`unexpected ${cmd}`);
-    return new Response(JSON.stringify({ result }), { status: 200 });
+    return new Response(JSON.stringify({ result: run(body) }), { status: 200 });
   };
 });
+
+/** A tiny Redis: strings, hashes and sorted sets, just the commands api/visits.js uses. */
+function run([cmd, key, ...args]) {
+  const hash = () => (store[key] ??= {});
+  if (cmd === 'INCR') { store[key] = String(Number(store[key] || 0) + 1); return Number(store[key]); }
+  if (cmd === 'EXPIRE') return 1;
+  if (cmd === 'MGET') return [key, ...args].map((k) => (typeof store[k] === 'string' ? store[k] : null));
+  if (cmd === 'HINCRBY') { const h = hash(); h[args[0]] = Number(h[args[0]] || 0) + Number(args[1]); return h[args[0]]; }
+  if (cmd === 'HSET') { hash()[args[0]] = args[1]; return 1; }
+  if (cmd === 'HGETALL') return Object.entries(store[key] || {}).flat().map(String);
+  if (cmd === 'HMGET') return args.map((f) => store[key]?.[f] ?? null);
+  if (cmd === 'HLEN') return Object.keys(store[key] || {}).length;
+  if (cmd === 'ZINCRBY') { const z = hash(); z[args[1]] = Number(z[args[1]] || 0) + Number(args[0]); return z[args[1]]; }
+  if (cmd === 'ZUNIONSTORE') {
+    const keys = args.slice(1, 1 + Number(args[0]));
+    const z = {};
+    for (const k of keys) for (const [m, v] of Object.entries(store[k] || {})) z[m] = (z[m] || 0) + v;
+    store[key] = z;
+    return Object.keys(z).length;
+  }
+  if (cmd === 'ZREVRANGE') {
+    return Object.entries(store[key] || {}).sort((a, b) => b[1] - a[1]).slice(Number(args[0]), Number(args[1]) + 1).flatMap(([m, v]) => [m, String(v)]);
+  }
+  throw new Error(`unexpected ${cmd}`);
+}
 
 afterEach(() => {
   process.env = { ...env };
@@ -116,6 +141,74 @@ test('without Redis the site carries on: counting just reports unavailable', asy
   assert.equal(res.statusCode, 503);
 });
 
+test('a visit records its source; unknown sources are ignored', async () => {
+  await visits(post({ first: true, source: 'whatsapp' }), fakeRes());
+  await visits(post({ first: false, source: 'whatsapp' }, { 'x-forwarded-for': '198.51.100.2' }), fakeRes());
+  await visits(post({ first: false, source: 'evil<script>' }, { 'x-forwarded-for': '198.51.100.3' }), fakeRes());
+  assert.deepEqual(store['visits:src:2026-12-14'], { whatsapp: 2 });
+  assert.equal(store['visits:active:2026-12-14'], '3');
+});
+
+test('a batch of events adds up features and page opens, with names', async () => {
+  const res = fakeRes();
+  await visits(post({ events: [
+    { t: 'feat', k: 'share:match' },
+    { t: 'feat', k: 'share:match' },
+    { t: 'feat', k: 'install:shown' },
+    { t: 'feat', k: 'made-up' },
+    { t: 'open', kind: 'match', id: '401', name: 'Arsenal v Chelsea' },
+    { t: 'open', kind: 'match', id: '401' },
+    { t: 'open', kind: 'team', id: '359', name: 'Arsenal' },
+    { t: 'open', kind: 'team', id: 'DROP TABLE', name: 'x' },
+    { t: 'open', kind: 'player', id: '1', name: 'not counted' },
+  ] }), res);
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.counted, 5);
+  assert.deepEqual(store['visits:feat:2026-12-14'], { 'share:match': 2, 'install:shown': 1 });
+  assert.deepEqual(store['visits:open:match:2026-12-14'], { 401: 2 });
+  assert.deepEqual(store['visits:open:team:2026-12-14'], { 359: 1 });
+  assert.deepEqual(store[NAMES_KEY], { 'match:401': 'Arsenal v Chelsea', 'team:359': 'Arsenal' });
+  // Events never count as visits.
+  assert.equal(store['visits:active:2026-12-14'], undefined);
+});
+
+test('events from other sites are refused, and an empty batch costs nothing', async () => {
+  const other = fakeRes();
+  await visits(post({ events: [{ t: 'feat', k: 'share:match' }] }, { origin: 'https://elsewhere.example' }), other);
+  assert.equal(other.statusCode, 403);
+  const empty = fakeRes();
+  await visits(post({ events: [{ t: 'feat', k: 'nope' }] }), empty);
+  assert.equal(empty.body.counted, 0);
+  assert.deepEqual(store, {});
+});
+
+test('the breakdown adds up the chosen period, with top pages and alert subscribers', async () => {
+  store['push:subs'] = { a: '{}', b: '{}' };
+  await visits(post({ first: true, source: 'google' }), fakeRes());
+  await visits(post({ events: [{ t: 'open', kind: 'match', id: '7', name: 'Older match' }] }), fakeRes());
+  visitDeps.now = () => new Date('2026-12-15T09:00:00Z');
+  await visits(post({ first: false, source: 'google' }), fakeRes());
+  await visits(post({ events: [
+    { t: 'feat', k: 'follow:team' },
+    { t: 'open', kind: 'match', id: '8', name: 'Newer match' },
+    { t: 'open', kind: 'match', id: '8' },
+  ] }), fakeRes());
+
+  const res = fakeRes();
+  await visits({ method: 'GET', query: { days: '2', range: '7' }, headers: { authorization: 'Bearer s3cret' } }, res);
+  const b = res.body.breakdown;
+  assert.equal(b.range, 7);
+  assert.deepEqual(b.sources, { google: 2 });
+  assert.deepEqual(b.features, { 'follow:team': 1 });
+  assert.deepEqual(b.top.match, [{ id: '8', name: 'Newer match', count: 2 }, { id: '7', name: 'Older match', count: 1 }]);
+  assert.deepEqual(b.top.team, []);
+  assert.equal(b.pushSubscribers, 2);
+
+  const lastDay = fakeRes();
+  await visits({ method: 'GET', query: { range: '1' }, headers: { authorization: 'Bearer s3cret' } }, lastDay);
+  assert.deepEqual(lastDay.body.breakdown.top.match, [{ id: '8', name: 'Newer match', count: 2 }]);
+});
+
 /* ---------- the browser side ---------- */
 
 function memoryStorage(initial = {}) {
@@ -161,4 +254,79 @@ test('a failed send is tried again next time; no storage means no counting', asy
 
   const garbled = memoryStorage({ [VISIT_KEY]: '{oops' });
   assert.deepEqual(await countThisDevice({ storage: garbled, send: async () => true }), { first: true });
+});
+
+test('the visit carries its source when known', () => {
+  assert.deepEqual(visitToSend(null, '2026-12-14', 'google'), { first: true, source: 'google' });
+  assert.deepEqual(visitToSend({ day: '2026-12-13' }, '2026-12-14', undefined), { first: false });
+});
+
+/* ---------- usage events, in the browser ---------- */
+
+function fakeTimers() {
+  const pending = new Map();
+  let id = 0;
+  return {
+    setTimer: (fn) => { id += 1; pending.set(id, fn); return id; },
+    clearTimer: (t) => pending.delete(t),
+    fire: () => { const fns = [...pending.values()]; pending.clear(); fns.forEach((f) => f()); },
+    count: () => pending.size,
+  };
+}
+
+test('events wait for a batch, then go together', () => {
+  const sent = [];
+  const timers = fakeTimers();
+  const t = createTracker({ send: (b) => sent.push(b), ...timers });
+  t.feature('share:match'); // not enabled yet: dropped
+  t.enable();
+  t.feature('share:match');
+  t.open('match', 401, 'Arsenal v Chelsea');
+  t.open('team', '', 'no id: dropped');
+  assert.equal(sent.length, 0);
+  assert.equal(timers.count(), 1); // one timer for the whole batch
+  timers.fire();
+  assert.deepEqual(sent, [[{ t: 'feat', k: 'share:match' }, { t: 'open', kind: 'match', id: '401', name: 'Arsenal v Chelsea' }]]);
+});
+
+test('a full batch goes at once; hiding the page sends the rest', () => {
+  const sent = [];
+  const timers = fakeTimers();
+  const t = createTracker({ send: (b) => sent.push(b), ...timers });
+  t.enable();
+  for (let i = 0; i < MAX_EVENTS + 3; i += 1) t.feature('tab:live');
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].length, MAX_EVENTS);
+  t.flush();
+  assert.equal(sent[1].length, 3);
+  assert.equal(t.pending(), 0);
+  assert.equal(timers.count(), 0);
+});
+
+test('follows are seen as the saved lists growing, not shrinking', () => {
+  let state = { followedTeams: [], followedPlayers: [], favorites: [] };
+  const listeners = [];
+  const store = { getState: () => state, subscribe: (fn) => { listeners.push(fn); return () => {}; } };
+  const seen = [];
+  watchFollows(store, (k) => seen.push(k));
+  const set = (next) => { state = { ...state, ...next }; listeners.forEach((fn) => fn(state)); };
+  set({ followedTeams: [{ id: '359' }] });
+  set({ favorites: ['401'] });
+  set({ followedTeams: [] });
+  set({ followedPlayers: [{ id: '1' }] });
+  assert.deepEqual(seen, ['follow:team', 'follow:match', 'follow:player']);
+});
+
+test('names are cleaned and capped', () => {
+  const { opens } = cleanEvents([{ t: 'open', kind: 'team', id: '1', name: '  <b>Arsenal</b>\u0000   FC  ' + 'x'.repeat(200) }]);
+  for (const bad of ['<', '>', '\u0000']) assert.ok(!opens[0].name.includes(bad));
+  assert.ok(opens[0].name.startsWith('bArsenal/b FC'));
+  assert.equal(opens[0].name.length, 80);
+});
+
+test('a batch sent by sendBeacon (a text body) is read as JSON', async () => {
+  const res = fakeRes();
+  await visits(post(JSON.stringify({ events: [{ t: 'feat', k: 'tab:analytics' }] })), res);
+  assert.equal(res.statusCode, 200);
+  assert.deepEqual(store['visits:feat:2026-12-14'], { 'tab:analytics': 1 });
 });

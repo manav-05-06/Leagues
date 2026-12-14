@@ -19,6 +19,7 @@ const ROUTE_PATTERNS = [
   '/live',
   '/players',
   '/saved',
+  '/stats',
 ];
 
 function routeFor(pathname) {

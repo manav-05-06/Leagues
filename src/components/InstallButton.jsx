@@ -3,6 +3,7 @@ import { Download } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import InstallSteps from './InstallSteps.jsx';
 import { promptInstall } from '../pwa.js';
+import { trackFeature } from '../track.js';
 import { useInstallState } from '../hooks/useInstallState.js';
 
 /**
@@ -22,6 +23,7 @@ export default function InstallButton({ variant = 'topbar', onDone }) {
       return;
     }
     const accepted = await promptInstall();
+    if (accepted) trackFeature('install:accepted');
     if (accepted) toast.success('Matchday Arena is installed. Open it from your home screen or apps.');
     onDone?.();
   };

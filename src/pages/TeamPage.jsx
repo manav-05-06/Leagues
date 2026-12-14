@@ -11,6 +11,7 @@ import FollowButton from '../components/alerts/FollowButton.jsx';
 import CalendarButton from '../components/CalendarButton.jsx';
 import ShareButton from '../components/ShareButton.jsx';
 import { teamShareText } from '../ui/share.js';
+import { trackOpen } from '../track.js';
 import { teamFromEspn } from '../seo/normalize.js';
 import { useDocumentHead } from '../hooks/useDocumentHead.js';
 import { paths, slugify } from '../routes.js';
@@ -58,6 +59,13 @@ export default function TeamPage({ onPlayerSelect }) {
   const leaders = useMemo(() => seasonLeaders(data?.squad), [data]);
   // Every squad photo in a few batched lookups (also feeds the player cards).
   const { photoFor } = usePlayerPhotos(data?.squad);
+
+  // Counted once per team opened (for the site's stats).
+  const teamId = data?.team?.id;
+  const teamName = data?.team?.displayName;
+  useEffect(() => {
+    if (teamId) trackOpen('team', teamId, teamName);
+  }, [teamId, teamName]);
 
   // League position and the teams around it, from the table (cached with the Tables page).
   // As it stands: same live table as the Tables page.
@@ -155,7 +163,7 @@ export default function TeamPage({ onPlayerSelect }) {
           <button type="button" className="tp-btn" onClick={openTactics}>
             <ClipboardList size={16} aria-hidden="true" /> Tactics
           </button>
-          <ShareButton className="tp-btn" path={paths.team(teamRef)} title={team.displayName} text={teamShareText(teamRef)} />
+          <ShareButton className="tp-btn" what="team" path={paths.team(teamRef)} title={team.displayName} text={teamShareText(teamRef)} />
         </nav>
       </header>
 

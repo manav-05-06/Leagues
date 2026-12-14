@@ -1,4 +1,5 @@
 import { useState, useEffect, useReducer, useRef, useMemo, useCallback } from 'react';
+import { trackFeature } from '../../track.js';
 import {
   boardReducer,
   createInitialState,
@@ -499,11 +500,13 @@ export default function TacticsBoard() {
   // Share board link
   const handleShareLink = () => {
     const code = encode(state);
-    const url = `${window.location.origin}${window.location.pathname}#tactics=${code}`;
+    // ?via=share: counted as a visit from a shared link (src/visitCount.js), then removed.
+    const url = `${window.location.origin}${window.location.pathname}?via=share#tactics=${code}`;
     if (navigator.share) {
-      navigator.share({ title: state.name, url }).catch(() => {});
+      navigator.share({ title: state.name, url }).then(() => trackFeature('share:tactics'), () => {});
     } else {
       navigator.clipboard.writeText(url).then(() => {
+        trackFeature('share:tactics');
         alert('Tactics board link copied to clipboard!');
       });
     }

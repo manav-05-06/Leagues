@@ -24,6 +24,7 @@ test('isIndexable accurately follows all G4 rules', () => {
   assert.equal(isIndexable({ kind: 'static', page: 'live' }), false);
   assert.equal(isIndexable({ kind: 'static', page: 'players' }), false);
   assert.equal(isIndexable({ kind: 'static', page: 'saved' }), false);
+  assert.equal(isIndexable({ kind: 'static', page: 'stats' }), false);
 
   // NotFound
   assert.equal(isIndexable({ kind: 'notfound' }), false);
@@ -115,6 +116,12 @@ test('buildHead creates correct titles, canonicals, descriptions and escapes for
   assert.equal(headSavedRoute.canonical, 'https://matchdayarena.com/saved');
   assert.equal(headSavedRoute.robots, 'noindex,follow');
   assert.match(headSavedRoute.description, /Matches you have saved on this device/);
+
+  // The owner's stats page: never indexed.
+  const headStats = buildHead({ kind: 'static', page: 'stats' }, 'https://matchdayarena.com');
+  assert.equal(headStats.title, 'Site stats | Matchday Arena');
+  assert.equal(headStats.canonical, 'https://matchdayarena.com/stats');
+  assert.equal(headStats.robots, 'noindex,follow');
 
   // Security: team name containing <script> is escaped
   const xssMatch = {

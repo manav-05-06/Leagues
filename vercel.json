@@ -131,6 +131,10 @@
       "destination": "/api/seo/page?kind=static&page=ballon-dor&year=:year"
     },
     {
+      "source": "/stats",
+      "destination": "/api/seo/page?kind=static&page=stats"
+    },
+    {
       "source": "/saved",
       "destination": "/api/seo/page?kind=static&page=saved"
     },

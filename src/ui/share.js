@@ -4,9 +4,17 @@
  * show a preview card. These are the words that go with it.
  */
 
-/** Absolute address for a path on this site, e.g. /match/1/a-vs-b → https://…/match/1/a-vs-b. */
+/**
+ * Absolute address for a path on this site, tagged ?via=share, e.g.
+ * /match/1/a-vs-b → https://…/match/1/a-vs-b?via=share. The tag lets the
+ * stats count visits from shared links even when the app they were opened
+ * in (WhatsApp, Instagram…) hides where they came from. The app removes it
+ * on arrival (src/visitCount.js readArrival).
+ */
 export function shareUrl(path, origin) {
-  return new URL(path || '/', origin).href;
+  const url = new URL(path || '/', origin);
+  url.searchParams.set('via', 'share');
+  return url.href;
 }
 
 const SITE = 'Matchday Arena';

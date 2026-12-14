@@ -7,6 +7,7 @@ import { promptInstall } from '../pwa.js';
 import { useInstallState } from '../hooks/useInstallState.js';
 import { countVisit, dismissNudge, nudgeReason, readNudge, writeNudge } from '../ui/installNudge.js';
 import InstallSteps from './InstallSteps.jsx';
+import { trackFeature } from '../track.js';
 
 // A returning visitor sees the page first; after a follow, the follow's own
 // message comes first.
@@ -45,6 +46,7 @@ export default function InstallNudge() {
     const timer = setTimeout(() => {
       setVisible(true);
       setShownThisVisit(true);
+      trackFeature('install:shown');
     }, reason === 'follow' ? FOLLOW_DELAY_MS : RETURN_DELAY_MS);
     return () => clearTimeout(timer);
   }, [reason]);
@@ -53,6 +55,7 @@ export default function InstallNudge() {
   const open = visible && Boolean(installState);
 
   const notNow = () => {
+    trackFeature('install:dismissed');
     const next = dismissNudge(readNudge(globalThis.localStorage), Date.now());
     writeNudge(globalThis.localStorage, next);
     setRecord(next);
@@ -67,6 +70,7 @@ export default function InstallNudge() {
     }
     const accepted = await promptInstall();
     if (accepted) {
+      trackFeature('install:accepted');
       setVisible(false);
       toast.success('Matchday Arena is installed. Open it from your home screen or apps.');
     } else {

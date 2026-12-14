@@ -10,7 +10,9 @@ import App from './App.jsx';
 import VisitorStats from './components/VisitorStats.jsx';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
 import { registerServiceWorker } from './pwa.js';
-import { startVisitCount } from './visitCount.js';
+import { readArrival, startVisitCount } from './visitCount.js';
+import { startTracking } from './track.js';
+import { useAppStore } from './store.js';
 import { lightCrest } from './ui/crest.js';
 import { reloadForNewVersion } from './ui/errorRecovery.js';
 
@@ -30,6 +32,9 @@ window.addEventListener('error', (e) => {
 }, true);
 
 // Create a client
+// Before the router reads the address: where this visit came from (and drop ?via=share).
+const arrival = readArrival();
+
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
@@ -52,4 +57,5 @@ createRoot(document.getElementById('root')).render(
 );
 
 registerServiceWorker();
-startVisitCount();
+startVisitCount(arrival.source);
+startTracking({ store: useAppStore, viaShare: arrival.viaShare });

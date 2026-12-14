@@ -28,7 +28,7 @@ describe('ShareButton', () => {
     expect(navigator.share).toHaveBeenCalledWith({
       title: 'Arsenal v Chelsea',
       text: 'Arsenal 2–1 Chelsea',
-      url: `${window.location.origin}/match/700001/arsenal-vs-chelsea`,
+      url: `${window.location.origin}/match/700001/arsenal-vs-chelsea?via=share`,
     });
     expect(toast.success).not.toHaveBeenCalled();
   });
@@ -47,7 +47,7 @@ describe('ShareButton', () => {
     renderWithApp(<ShareButton path="/player/280555/bukayo-saka" iconOnly label="Share player" />);
     fireEvent.click(screen.getByRole('button', { name: 'Share player' }));
     await flush();
-    expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/player/280555/bukayo-saka`);
+    expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/player/280555/bukayo-saka?via=share`);
     expect(toast.success).toHaveBeenCalledWith(expect.stringContaining('Link copied'), expect.anything());
   });
 });

@@ -64,6 +64,7 @@ export default function PredictionCard({
           <ShareButton
             iconOnly
             label="Share this prediction"
+            what="prediction"
             path={paths.match(match)}
             title={`${home.name || 'Home'} v ${away.name || 'Away'}: prediction`}
             text={predictionShareText({ home: home.name, away: away.name, pH, pD, pA })}
