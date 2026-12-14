@@ -13,6 +13,9 @@ vi.mock('../pwa.js', () => ({ promptInstall: pwa.promptInstall }));
 const toast = vi.hoisted(() => Object.assign(vi.fn(), { success: vi.fn() }));
 vi.mock('react-hot-toast', () => ({ toast }));
 
+const track = vi.hoisted(() => ({ trackFeature: vi.fn(), trackOpen: vi.fn() }));
+vi.mock('../track.js', () => track);
+
 const flush = () => act(async () => {});
 
 describe('ShareButton', () => {
@@ -40,6 +43,14 @@ describe('ShareButton', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Share' }));
     await flush();
     expect(writeText).not.toHaveBeenCalled();
+  });
+
+  it('counts the tap even when the browser says the share was cancelled', async () => {
+    navigator.share = vi.fn(async () => { throw Object.assign(new Error('closed'), { name: 'AbortError' }); });
+    renderWithApp(<ShareButton path="/match/1" what="match" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Share' }));
+    await flush();
+    expect(track.trackFeature).toHaveBeenCalledWith('share:match');
   });
 
   it('copies the link where there is no share sheet', async () => {

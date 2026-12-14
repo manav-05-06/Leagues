@@ -124,7 +124,7 @@ function Breakdown({ breakdown, days }) {
           <h2 id="st-use-h" className="st-h2">What visitors use</h2>
         </div>
         <div className="st-tiles st-tiles-inner">
-          <Tile label="Shares" value={formatCount(f.sharesTotal)} note="links shared or copied" />
+          <Tile label="Share taps" value={formatCount(f.sharesTotal)} note="times a Share button was tapped" />
           <Tile label="Visits from shared links" value={formatCount(f.arrivedFromShares)} note="pages opened from a share" />
           <Tile
             label="Installs from the suggestion"
@@ -135,7 +135,7 @@ function Breakdown({ breakdown, days }) {
         </div>
         <div className="st-three">
           <div>
-            <h3 className="st-h3">Shares, by button</h3>
+            <h3 className="st-h3">Share taps, by button</h3>
             <BarList items={f.shares} empty="No shares yet." />
           </div>
           <div>
@@ -244,7 +244,7 @@ function Stats({ data, days, setDays, updatedAt, refreshing, onRefresh, onForget
           <li>Active devices can’t be added across days into “unique” visitors (a device that came on 3 days counts 3 times), so a period shows its average and busiest day. New devices do add up.</li>
           <li>Clearing site data, a private window or another browser counts as a new device. Your own visits count too.</li>
           <li><strong>Where visitors came from</strong> is read from the page that linked here, once a day per device. Links made with the share buttons are marked, so they count as “Shared link” even from apps that hide where a click came from. Many apps do hide it, so “Direct or unknown” includes some of those.</li>
-          <li><strong>What visitors use</strong> counts each share, follow, tab and page opened, not people: one person sharing 3 times counts 3.</li>
+          <li><strong>What visitors use</strong> counts each share tap, follow, tab and page opened, not people: one person tapping Share 3 times counts 3. Browsers don’t reliably say whether a share went through, so “Visits from shared links” is the number that shows shares working.</li>
           <li>For countries, devices and every page, see Analytics in the Vercel dashboard.</li>
         </ul>
       </section>
