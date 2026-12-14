@@ -86,7 +86,8 @@ function localEspnCachePlugin() {
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
-  const env = { ...process.env, ...loadEnv(mode, process.cwd(), '') }
+  // A value set on the command line wins over .env (e.g. VITE_API_URL=http://localhost:8000 npm run dev).
+  const env = { ...loadEnv(mode, process.cwd(), ''), ...process.env }
   const siteUrl = resolveSiteUrl(env)
   const espnCache = env.DEV_ESPN_CACHE || LIVE_SITE
   const localCache = espnCache === 'local'

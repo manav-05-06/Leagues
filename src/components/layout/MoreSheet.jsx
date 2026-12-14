@@ -1,5 +1,5 @@
 import { Link, useLocation } from 'react-router-dom';
-import { PlayCircle, Users, Star, Info } from 'lucide-react';
+import { PlayCircle, Users, Star, Info, Percent } from 'lucide-react';
 import Modal from '../Modal.jsx';
 import { paths } from '../../routes.js';
 import InstallButton from '../InstallButton.jsx';
@@ -16,6 +16,16 @@ export default function MoreSheet({ isOpen, onClose }) {
     >
       <h2 className="more-sheet-title">More</h2>
       <div className="more-sheet-list">
+        <Link
+          to={paths.predictions()}
+          onClick={onClose}
+          className="more-sheet-link"
+          aria-current={pathname === '/predictions' ? 'page' : undefined}
+        >
+          <Percent size={20} color="var(--accent-primary, #00ff87)" />
+          <span>This week’s predictions</span>
+        </Link>
+
         <Link
           to={paths.replay()}
           onClick={onClose}

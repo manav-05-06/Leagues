@@ -137,6 +137,17 @@ export default function PredictionCard({
         </div>
       )}
 
+      {/* Why: the model's own reasons (from its team ratings), when the API sends them */}
+      {prediction.reasoning?.points?.length > 0 && (
+        <div className="prediction-why">
+          <p className="prediction-why-verdict">{prediction.reasoning.verdict}</p>
+          <ul>
+            {prediction.reasoning.points.map((point) => <li key={point}>{point}</li>)}
+          </ul>
+          <p className="prediction-why-note">Based on results only: the model doesn’t know about injuries or suspensions.</p>
+        </div>
+      )}
+
       {/* Link to accuracy */}
       {onOpenAccuracy && (
         <div style={{ marginTop: '4px' }}>

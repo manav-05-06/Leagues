@@ -40,6 +40,9 @@ export default function SiteFooter() {
               <Link to={paths.replay()} style={{ color: '#f8fafc', textDecoration: 'none' }}>
                 Match Replay
               </Link>
+              <Link to={paths.predictions()} style={{ color: '#f8fafc', textDecoration: 'none' }}>
+                This Week’s Predictions
+              </Link>
               <Link to={paths.accuracy()} style={{ color: '#f8fafc', textDecoration: 'none' }}>
                 Accuracy
               </Link>

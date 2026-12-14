@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { scorerLines, winPercents, predictionHeadline, playerStatTiles, playerImageVersion } from './ogData.js';
+import { scorerLines, winPercents, predictionHeadline, playerStatTiles, playerImageVersion, surestPicks } from './ogData.js';
 
 const GOALS = [
   { player: 'Kylian Mbappé', minute: "23'", side: 'home' },
@@ -54,4 +54,18 @@ test('playerStatTiles picks outfield or keeper numbers and skips missing ones', 
 test('playerImageVersion changes with the numbers', () => {
   assert.equal(playerImageVersion({ stats: { apps: 17, goals: 14, assists: 3, shots: 50 } }), '17-14-3-50');
   assert.equal(playerImageVersion({}), '0');
+});
+
+test('surestPicks takes the highest win chances and leaves out draws', () => {
+  const m = (pick, wp, home, away, kickoff = '2026-12-15T20:00Z') => ({ pick, win_probability: wp, home: { name: home }, away: { name: away }, kickoff });
+  const picks = surestPicks([
+    m('home', { home: 0.77, draw: 0.15, away: 0.08 }, 'Real Madrid', 'Osasuna'),
+    m('draw', { home: 0.3, draw: 0.9, away: 0.3 }, 'A', 'B'),
+    m('away', { home: 0.1, draw: 0.1, away: 0.8 }, 'Burnley', 'Arsenal', '2026-12-19T15:00Z'),
+    m('home', { home: 0.5, draw: 0.3, away: 0.2 }, 'C', 'D'),
+  ], 2);
+  assert.deepEqual(picks, [
+    { pct: 80, label: 'Arsenal', match: 'at Burnley \u00B7 Sat' },
+    { pct: 77, label: 'Real Madrid', match: 'v Osasuna \u00B7 Tue' },
+  ]);
 });

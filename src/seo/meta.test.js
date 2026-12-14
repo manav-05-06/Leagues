@@ -196,3 +196,10 @@ test('player pages share a player card image that changes with the numbers', () 
   assert.equal(head.og.image, 'https://matchdayarena.com/og/player/231388.png?v=16-14-3-80');
   assert.match(head.og.imageAlt, /Kylian Mbappé, Real Madrid/);
 });
+
+test('the weekly predictions page is indexable with its own share image', () => {
+  assert.equal(isIndexable({ kind: 'static', page: 'predictions' }), true);
+  const head = buildHead({ kind: 'static', page: 'predictions' }, 'https://matchdayarena.com');
+  assert.equal(head.canonical, 'https://matchdayarena.com/predictions');
+  assert.equal(head.og.image, 'https://matchdayarena.com/og/site/predictions.png');
+});

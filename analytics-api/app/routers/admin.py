@@ -17,8 +17,10 @@ def _sync_refresh() -> None:
     """Run results backfill, rating refit, and backtest synchronously in a worker thread."""
     logger.info("Starting background results backfill and rating refit...")
     try:
+        from app.reasoning import _season_teams
         from app.routers.analytics import _analytics_finished_cache, _analytics_live_cache
         from app.routers.predict import _models_cache, _predictions_cache
+        from app.routers.week import _week_cache
         from training import backfill_results, backtest, fit_ratings
 
         logger.info("Running backfill_results.run()...")
@@ -31,6 +33,8 @@ def _sync_refresh() -> None:
         # Clear cached models and analytics responses
         _models_cache.clear()
         _predictions_cache.clear()
+        _week_cache.clear()
+        _season_teams.clear()
         _analytics_live_cache.clear()
         _analytics_finished_cache.clear()
         logger.info("Background model and results refresh completed successfully.")

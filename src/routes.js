@@ -80,6 +80,7 @@ export const paths = {
   about: () => '/about',
   privacy: () => '/privacy',
   accuracy: () => '/accuracy',
+  predictions: () => '/predictions',
   siteStats: () => '/stats',
   live: () => '/live',
   players: () => '/players',
