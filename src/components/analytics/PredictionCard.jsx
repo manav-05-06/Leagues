@@ -4,6 +4,9 @@ import Legend from './Legend';
 import { normalizePercentages } from './teamColors';
 import { usePrematchPrediction } from '../../hooks/usePrematchPrediction';
 import SlowServiceNote from '../SlowServiceNote';
+import ShareButton from '../ShareButton';
+import { paths } from '../../routes.js';
+import { predictionShareText } from '../../ui/share.js';
 
 const INFO_TEXT =
   "Our estimate of each result, based on the score, the time left, red cards and how good each team's chances have been. Before kickoff it uses each team's recent results.";
@@ -57,7 +60,16 @@ export default function PredictionCard({
     <div className="analytics-card">
       <div className="analytics-card-header">
         <h3 className="analytics-card-title">Prediction</h3>
-        <InfoButton text={INFO_TEXT} />
+        <div className="analytics-card-tools">
+          <ShareButton
+            iconOnly
+            label="Share this prediction"
+            path={paths.match(match)}
+            title={`${home.name || 'Home'} v ${away.name || 'Away'}: prediction`}
+            text={predictionShareText({ home: home.name, away: away.name, pH, pD, pA })}
+          />
+          <InfoButton text={INFO_TEXT} />
+        </div>
       </div>
 
       <Legend

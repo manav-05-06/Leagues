@@ -1,9 +1,10 @@
 from typing import Any
 
 from cachetools import TTLCache
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Response
 from pydantic import BaseModel, Field
 
+from app.cache_headers import analytics_cache_control
 from app.config import settings
 from app.espn.client import get_summary
 from app.espn.parser import Event, ScoreEvent, Shot, parse_summary
@@ -166,16 +167,16 @@ def build_xg_timeline(
 
 
 @router.get("/{event_id}/analytics", response_model=MatchAnalyticsResponse)
-async def get_match_analytics(event_id: str):
+async def get_match_analytics(event_id: str, response: Response):
     """
     Get match analytics including shots with calculated xG, xG timeline,
     live win probability history, score events, match story, and rolling momentum wave.
     """
     # 1. Check response cache (24h for finished, 20s for live)
-    if event_id in _analytics_finished_cache:
-        return _analytics_finished_cache[event_id]
-    if event_id in _analytics_live_cache:
-        return _analytics_live_cache[event_id]
+    cached = _analytics_finished_cache.get(event_id) or _analytics_live_cache.get(event_id)
+    if cached is not None:
+        response.headers["Cache-Control"] = analytics_cache_control(cached.match.get("status", ""))
+        return cached
 
     try:
         summary = await get_summary(event_id)
@@ -278,7 +279,7 @@ async def get_match_analytics(event_id: str):
         "away": parsed.away_team,
     }
 
-    response = MatchAnalyticsResponse(
+    result = MatchAnalyticsResponse(
         match=match_meta,
         score_events=parsed.score_events,
         story=story,
@@ -292,8 +293,9 @@ async def get_match_analytics(event_id: str):
     )
 
     if parsed.status == "post":
-        _analytics_finished_cache[event_id] = response
+        _analytics_finished_cache[event_id] = result
     else:
-        _analytics_live_cache[event_id] = response
+        _analytics_live_cache[event_id] = result
 
-    return response
+    response.headers["Cache-Control"] = analytics_cache_control(parsed.status)
+    return result

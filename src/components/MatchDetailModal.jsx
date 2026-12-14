@@ -7,6 +7,8 @@ import AnalyticsTab from './analytics/AnalyticsTab';
 import LiveMatchView from './live/LiveMatchView';
 import MatchHeader from './match/MatchHeader';
 import MatchOverview from './match/MatchOverview';
+import ShareButton from './ShareButton';
+import { matchShareText } from '../ui/share.js';
 import { matchFromSummary } from '../seo/normalize.js';
 import { useDocumentHead } from '../hooks/useDocumentHead.js';
 import { paths, slugify } from '../routes.js';
@@ -193,6 +195,15 @@ export default function MatchDetailModal({ match, onClose, onPlayerClick }) {
         reds={reds}
         recap={recap}
       />
+
+      <div className="mc-share-row">
+        <ShareButton
+          path={paths.match(m)}
+          title={`${m.home.name} v ${m.away.name}`}
+          text={matchShareText(m)}
+          label="Share match"
+        />
+      </div>
 
       <div className="mc-tabs" role="tablist" aria-label="Match sections">
         {tabs.map((t) => (

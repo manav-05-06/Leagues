@@ -9,6 +9,8 @@ import { useLiveWindowMatches } from '../hooks/useMatches.js';
 import { useLiveStandings } from '../hooks/useLiveStandings.js';
 import FollowButton from '../components/alerts/FollowButton.jsx';
 import CalendarButton from '../components/CalendarButton.jsx';
+import ShareButton from '../components/ShareButton.jsx';
+import { teamShareText } from '../ui/share.js';
 import { teamFromEspn } from '../seo/normalize.js';
 import { useDocumentHead } from '../hooks/useDocumentHead.js';
 import { paths, slugify } from '../routes.js';
@@ -153,6 +155,7 @@ export default function TeamPage({ onPlayerSelect }) {
           <button type="button" className="tp-btn" onClick={openTactics}>
             <ClipboardList size={16} aria-hidden="true" /> Tactics
           </button>
+          <ShareButton className="tp-btn" path={paths.team(teamRef)} title={team.displayName} text={teamShareText(teamRef)} />
         </nav>
       </header>
 

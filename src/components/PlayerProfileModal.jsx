@@ -12,6 +12,8 @@ import { useAppStore } from '../store.js';
 import Modal from './Modal';
 import PlayerStats from './PlayerStats';
 import FollowPlayerButton from './player/FollowPlayerButton.jsx';
+import ShareButton from './ShareButton.jsx';
+import { playerShareText } from '../ui/share.js';
 import './PlayerProfileModal.css';
 
 /**
@@ -174,6 +176,7 @@ export function PlayerCard({ card, year, leagueSlug, season = null, onClose, asP
           <ExternalLink size={16} aria-hidden="true" /> Player page
         </Link>
       )}
+      <ShareButton className="pc-compare pc-share" iconOnly={!asPage} label={asPage ? 'Share' : 'Share player'} path={paths.player(card)} title={card.name} text={playerShareText(card)} />
     </div>
   );
 

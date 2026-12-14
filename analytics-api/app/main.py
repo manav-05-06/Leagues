@@ -3,6 +3,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.cache_headers import CacheHeadersMiddleware
 from app.config import settings
 from app.espn.client import close_http_client
 from app.routers import accuracy, admin, analytics, predict, replay
@@ -20,6 +21,9 @@ app = FastAPI(
     version="0.1.0",
     lifespan=lifespan,
 )
+
+# Added first so it runs inside CORS: it sees each route's own answer.
+app.add_middleware(CacheHeadersMiddleware)
 
 app.add_middleware(
     CORSMiddleware,

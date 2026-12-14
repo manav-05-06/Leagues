@@ -1,5 +1,9 @@
-// Dev goes through the Vite /api proxy (vite.config.js), which avoids CORS on localhost.
-const BASE = import.meta.env.DEV ? '/api' : (import.meta.env.VITE_API_URL ?? '/api');
+// The analytics API, always on the site's own address. In production a Vercel
+// rewrite (vercel.json) forwards /api/analytics/* to the API on Render, and
+// Vercel's CDN shares each answer among all visitors (the API says for how
+// long: analytics-api/app/cache_headers.py). In dev the Vite proxy forwards it
+// (vite.config.js). Either way there's no CORS to set up.
+const BASE = '/api/analytics';
 
 export async function fetchMatchAnalytics(eventId) {
   if (!eventId) throw new Error('Match event ID is required');

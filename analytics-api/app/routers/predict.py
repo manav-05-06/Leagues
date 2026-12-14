@@ -2,6 +2,7 @@ import sqlite3
 from pathlib import Path
 from typing import Any
 
+from cachetools import LRUCache
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, Field
 
@@ -11,6 +12,10 @@ router = APIRouter(prefix="/predict", tags=["prediction"])
 DB_PATH = Path(__file__).parent.parent.parent / "data" / "results.db"
 
 _models_cache: dict[str, DixonColesModel] = {}
+# Finished predictions by (league, home id, away id). They only change when the
+# models do, and the weekly refresh (or POST /admin/refresh) clears this with
+# _models_cache. About 2 KB each, so 5,000 is ~10 MB at most.
+_predictions_cache: LRUCache = LRUCache(maxsize=5000)
 
 
 class ExpectedGoals(BaseModel):
@@ -152,5 +157,9 @@ async def predict_prematch(
     h_id = resolve_team_id(model, home_id, home)
     a_id = resolve_team_id(model, away_id, away)
 
-    pred = model.predict_match(h_id, a_id)
-    return PrematchPredictionResponse(**pred)
+    key = (league, h_id, a_id)
+    cached = _predictions_cache.get(key)
+    if cached is None:
+        cached = PrematchPredictionResponse(**model.predict_match(h_id, a_id))
+        _predictions_cache[key] = cached
+    return cached
