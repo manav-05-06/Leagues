@@ -65,10 +65,30 @@ export function pushPayload(alert) {
  * Cleans a subscription request from a phone. Returns null when it isn't valid.
  * Limits keep one record small (Redis free tier, and no abuse via huge lists).
  */
+/**
+ * Is this a browser push service's address? Only those are accepted, so the
+ * server never sends requests to an address someone made up.
+ * Chrome, Edge (Chromium), Samsung, Opera, Brave: fcm.googleapis.com;
+ * Safari: *.push.apple.com; Firefox: *.push.services.mozilla.com;
+ * older Edge/Windows: *.notify.windows.com.
+ */
+export function isPushServiceEndpoint(endpoint) {
+  let url;
+  try { url = new URL(endpoint); } catch { return false; }
+  if (url.protocol !== 'https:' || url.username || url.password || url.port) return false;
+  const host = url.hostname.toLowerCase();
+  return host === 'fcm.googleapis.com'
+    || host === 'android.googleapis.com'
+    || host.endsWith('.push.apple.com')
+    || host === 'push.services.mozilla.com'
+    || host.endsWith('.push.services.mozilla.com')
+    || host.endsWith('.notify.windows.com');
+}
+
 export function sanitizeSubscription(body) {
   const sub = body?.subscription;
   const endpoint = sub?.endpoint;
-  if (typeof endpoint !== 'string' || endpoint.length > 1000 || !/^https:\/\//.test(endpoint)) return null;
+  if (typeof endpoint !== 'string' || endpoint.length > 1000 || !isPushServiceEndpoint(endpoint)) return null;
   const p256dh = sub?.keys?.p256dh;
   const auth = sub?.keys?.auth;
   const b64url = /^[A-Za-z0-9_-]+={0,2}$/;

@@ -4,6 +4,7 @@ import sqlite3
 from fastapi import APIRouter, HTTPException, Query
 
 from app.models.dixon_coles import ARTIFACTS_DIR
+from app.reasoning import LEAGUE_LABELS
 from app.routers.predict import DB_PATH
 from app.track_record import build_track_record
 
@@ -15,6 +16,8 @@ async def get_model_accuracy(league: str = Query("all", description="League slug
     """
     Returns empirical backtest evaluation metrics (RPS, Brier score, calibration).
     """
+    if league != "all" and league not in LEAGUE_LABELS:
+        raise HTTPException(status_code=404, detail="No accuracy report for this league.")
     if league == "all":
         file_path = ARTIFACTS_DIR / "accuracy_all.json"
     else:

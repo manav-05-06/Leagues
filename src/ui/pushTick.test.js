@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
-import { planPushTick, pushPayload, sanitizeSubscription, FIRED_LIMIT } from './pushTick.js';
+import { planPushTick, pushPayload, sanitizeSubscription, isPushServiceEndpoint, FIRED_LIMIT } from './pushTick.js';
 import { verifyQstashSignature, subId } from '../../api/push/_lib.js';
 
 const NOW = Date.parse('2026-12-06T16:00:00Z');
@@ -170,4 +170,25 @@ test('cacheOrigin: where a push check finds the shared scores cache', async () =
   assert.equal(cacheOrigin({}, { host: 'localhost:3000' }), 'http://localhost:3000');
   assert.equal(cacheOrigin({}, { host: 'evil.example/path?' }), null);
   assert.equal(cacheOrigin({}, {}), null);
+});
+
+test('isPushServiceEndpoint: only real browser push services', () => {
+  for (const ok of [
+    'https://fcm.googleapis.com/fcm/send/abc',
+    'https://web.push.apple.com/QK1abc',
+    'https://updates.push.services.mozilla.com/wpush/v2/abc',
+    'https://wns2-par02p.notify.windows.com/w/?token=abc',
+  ]) assert.equal(isPushServiceEndpoint(ok), true, ok);
+  for (const bad of [
+    'https://evil.example.com/hook',
+    'https://fcm.googleapis.com.evil.com/x',
+    'https://evilpush.apple.com.attacker.net/x',
+    'https://user:pw@fcm.googleapis.com/x',
+    'https://fcm.googleapis.com:8443/x',
+    'http://fcm.googleapis.com/x',
+    'https://169.254.169.254/latest',
+    'not a url',
+  ]) assert.equal(isPushServiceEndpoint(bad), false, bad);
+  const keys = { p256dh: 'test_p256dh_key', auth: 'test_auth_key' };
+  assert.equal(sanitizeSubscription({ subscription: { endpoint: 'https://evil.example.com/hook', keys } }), null);
 });

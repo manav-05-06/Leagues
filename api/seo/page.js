@@ -35,7 +35,8 @@ async function fetchEspn(url, req) {
   const cached = getCached(url);
   if (cached) return cached;
   const res = await espnGet(url, { req });
-  if (res.status === 404) return { status: 404, notFound: true };
+  // ESPN answers 400 (not 404) for a match or player id it has never had.
+  if (res.status === 404 || res.status === 400) return { status: res.status, notFound: true };
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   setCache(url, res.data, 60000);
   return res.data;
@@ -186,7 +187,9 @@ export default async function handler(req, res) {
       const teamUrl = `https://site.api.espn.com/apis/site/v2/sports/soccer/all/teams/${id}`;
       const teamJson = await fetchEspn(teamUrl, req);
 
-      if (!teamJson || teamJson.notFound) {
+      const teamFound = teamJson && !teamJson.notFound && (teamJson.team || teamJson)?.id;
+      // An unknown team id gets 200 with an empty body ({}) from ESPN.
+      if (!teamFound) {
         statusCode = 404;
         cacheControl = 'public, s-maxage=300';
         pageData = { kind: 'notfound' };
@@ -479,10 +482,13 @@ export default async function handler(req, res) {
 </main>`;
     }
   } catch {
-    // If anything fails unexpectedly, return the app page with home defaults
-    statusCode = 200;
+    // ESPN down or slow: still serve the app (it loads its own data), but as
+    // "try again later" and noindex, so search engines don't file this URL as a
+    // copy of the home page.
+    statusCode = 503;
     cacheControl = 'no-store';
-    pageData = { kind: 'home' };
+    res.setHeader('Retry-After', '120');
+    pageData = { kind: 'unavailable' };
     bodyHtml = '';
   }
 

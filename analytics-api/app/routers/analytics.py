@@ -1,5 +1,6 @@
 from typing import Any
 
+import httpx
 from cachetools import TTLCache
 from fastapi import APIRouter, HTTPException, Response
 from pydantic import BaseModel, Field
@@ -172,6 +173,10 @@ async def get_match_analytics(event_id: str, response: Response):
     Get match analytics including shots with calculated xG, xG timeline,
     live win probability history, score events, match story, and rolling momentum wave.
     """
+    # ESPN event ids are numbers: anything else can't be a match (and isn't sent to ESPN).
+    if not event_id.isdigit() or len(event_id) > 12:
+        raise HTTPException(status_code=404, detail="Match event not found")
+
     # 1. Check response cache (24h for finished, 20s for live)
     cached = _analytics_finished_cache.get(event_id) or _analytics_live_cache.get(event_id)
     if cached is not None:
@@ -180,10 +185,16 @@ async def get_match_analytics(event_id: str, response: Response):
 
     try:
         summary = await get_summary(event_id)
+    except httpx.HTTPStatusError as exc:
+        # ESPN answers 400 or 404 for an id it has never had.
+        if exc.response.status_code in (400, 404):
+            raise HTTPException(status_code=404, detail="Match event not found") from exc
+        raise HTTPException(
+            status_code=502, detail="Match data is not available right now."
+        ) from exc
     except Exception as exc:
         raise HTTPException(
-            status_code=502,
-            detail=f"Unable to fetch match data from upstream provider: {exc}",
+            status_code=502, detail="Match data is not available right now."
         ) from exc
 
     if not summary:
