@@ -11,6 +11,7 @@ import { useMatches, useLiveWindowMatches, useFavoriteMatches, scoresDelayed, sc
 import { useAppStore } from "./store";
 import { useShallow } from "zustand/react/shallow";
 import OfflineBar from "./components/OfflineBar.jsx";
+import InstallNudge from "./components/InstallNudge.jsx";
 import { PlayerProfileModal, TeamPage, AboutPage, ComparePage, BallonDorPage, PlayerPage, PageLoading, PrivacyPage, AccuracyPage } from "./app/lazyPages.jsx";
 import { HomeRoute, LeagueMatchesRoute, LeagueTableRoute, MatchModalRoute } from "./app/matchRoutes.jsx";
 import { TacticsRoute, ReplayRoute, LiveRoute, PlayersRoute, SavedRoute } from "./app/otherRoutes.jsx";
@@ -180,6 +181,7 @@ function App() {
 
       <SiteFooter />
       <BottomTabs liveCount={liveMatchesCount} />
+      <InstallNudge />
 
       {selectedPlayer && (
         <ErrorBoundary variant="overlay" label="this player" onClose={() => setSelectedPlayer(null)}>

@@ -7,7 +7,7 @@ import './PrivacyPage.css';
 // Until it is set, the "Contact" section is left out. Set it before relying on this page.
 export const PRIVACY_CONTACT = 'manavkhandelwal72@gmail.com';
 
-const LAST_UPDATED = '12 December 2026';
+const LAST_UPDATED = '14 December 2026';
 
 export default function PrivacyPage() {
   useDocumentHead({ kind: 'static', page: 'privacy' });
@@ -33,6 +33,8 @@ export default function PrivacyPage() {
           <li>Tactics boards you save, which competition groups you collapsed, and which analytics section you last opened.</li>
           <li>Which alerts were already shown in this tab, so you don’t get the same one twice.</li>
           <li>A copy of the app’s files, fonts and team crests, so the site opens faster and works offline.</li>
+          <li>How many times you’ve visited and whether you said “Not now” to installing the app, so we only suggest it at sensible moments.</li>
+          <li>The last day this device was counted as a visitor (see “Counting visits” below). It is a date, not an ID.</li>
         </ul>
       </section>
 
@@ -58,6 +60,13 @@ export default function PrivacyPage() {
           We count page views with Vercel Web Analytics, which uses no cookies and does not identify you across sites.
           Before a page view is sent, the app removes everything after the page address (such as the date you picked or a
           shared tactics board), and only the type of page is grouped, for example “a match page”.
+        </p>
+        <p>
+          We also count how many devices use the site. Once a day, the first time you open it, your browser tells our
+          server “a device visited today”, and on your very first visit, “this device is new”. The server only adds 1 to
+          those totals, kept with Upstash. No ID is created for your device, and no IP address or page is stored with the
+          count. To stop one network from inflating the numbers, the server keeps a scrambled (hashed) form of your IP
+          address for that day only, and deletes it after 24 hours.
         </p>
       </section>
 

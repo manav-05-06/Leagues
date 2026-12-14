@@ -18,7 +18,7 @@ def _sync_refresh() -> None:
     logger.info("Starting background results backfill and rating refit...")
     try:
         from app.routers.analytics import _analytics_finished_cache, _analytics_live_cache
-        from app.routers.predict import _models_cache
+        from app.routers.predict import _models_cache, _predictions_cache
         from training import backfill_results, backtest, fit_ratings
 
         logger.info("Running backfill_results.run()...")
@@ -30,6 +30,7 @@ def _sync_refresh() -> None:
 
         # Clear cached models and analytics responses
         _models_cache.clear()
+        _predictions_cache.clear()
         _analytics_live_cache.clear()
         _analytics_finished_cache.clear()
         logger.info("Background model and results refresh completed successfully.")

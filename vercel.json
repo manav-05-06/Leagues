@@ -26,11 +26,18 @@
     "api/espn.js": {
       "maxDuration": 15
     },
+    "api/visits.js": {
+      "maxDuration": 10
+    },
     "api/health.js": {
       "maxDuration": 20
     }
   },
   "rewrites": [
+    {
+      "source": "/api/analytics/:path*",
+      "destination": "https://leagues-analytics-api.onrender.com/:path*"
+    },
     {
       "source": "/robots.txt",
       "destination": "/api/seo/robots"

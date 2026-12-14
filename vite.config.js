@@ -122,14 +122,13 @@ export default defineConfig(({ mode }) => {
         ...(localCache ? {} : {
           '^/api/(espn|scores/day)(\\?|$)': { target: espnCache, changeOrigin: true, secure: true },
         }),
-        // In dev the app always calls /api (see src/analyticsApi.js) and this
-        // forwards it server-side, so the API's CORS list doesn't need localhost.
+        // The analytics API: the app calls /api/analytics/* (src/analyticsApi.js),
+        // as in production, where a Vercel rewrite does this same forwarding.
         // Target: VITE_API_URL when set (e.g. the Render API), else a local backend.
-        // /api/push/* are this site's own functions (vercel dev), not the analytics API.
-        '^/api/(?!push/|espn(\\?|$)|scores/day)': {
+        '^/api/analytics/': {
           target: env.VITE_API_URL || 'http://localhost:8000',
           changeOrigin: true,
-          rewrite: (path) => path.replace(/^\/api/, ''),
+          rewrite: (path) => path.replace(/^\/api\/analytics/, ''),
         },
       },
     },

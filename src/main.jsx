@@ -10,6 +10,7 @@ import App from './App.jsx';
 import VisitorStats from './components/VisitorStats.jsx';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
 import { registerServiceWorker } from './pwa.js';
+import { startVisitCount } from './visitCount.js';
 import { lightCrest } from './ui/crest.js';
 import { reloadForNewVersion } from './ui/errorRecovery.js';
 
@@ -51,3 +52,4 @@ createRoot(document.getElementById('root')).render(
 );
 
 registerServiceWorker();
+startVisitCount();

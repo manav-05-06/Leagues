@@ -997,3 +997,82 @@
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
 }
+
+/* ---------- Share buttons (src/components/ShareButton.jsx) ---------- */
+.share-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 14px;
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.share-btn:hover { border-color: var(--text-3); }
+.share-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* Round, icon only: card headers and the player card's row of buttons. */
+.share-btn.share-btn-icon { flex: none; width: 40px; min-height: 40px; padding: 0; border-radius: 50%; }
+.pc-actions .share-btn.share-btn-icon { width: 48px; min-height: 48px; border-radius: var(--radius-m); }
+/* The player card hides icons when three buttons share a narrow row: not this one, it has no words. */
+.pc-actions .share-btn-icon svg { display: block !important; }
+
+/* Match page: under the header, before the tabs. */
+.mc-share-row { display: flex; justify-content: flex-end; padding: 8px 16px 0; }
+.mc-share-row .share-btn { min-height: 36px; padding: 0 12px; font-size: 0.88rem; }
+
+/* Analytics card header: share and info side by side. */
+.analytics-card-tools { display: flex; align-items: center; gap: 6px; }
+.analytics-card-tools .share-btn-icon { width: 32px; min-height: 32px; background: transparent; border-color: transparent; color: var(--text-2); }
+.analytics-card-tools .share-btn-icon:hover { color: var(--text); background: var(--surface-2); }
+
+/* ---------- Install suggestion (src/components/InstallNudge.jsx) ---------- */
+/* Above the phone tab bar, below pop-ups (z-index 1000), so it never covers a match. */
+.install-nudge {
+  position: fixed;
+  z-index: 35;
+  right: 16px;
+  bottom: 16px;
+  width: min(380px, calc(100vw - 32px));
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: start;
+  padding: 14px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  animation: install-nudge-in 220ms ease-out;
+}
+@media (max-width: 767px) {
+  .install-nudge { left: 12px; right: 12px; width: auto; bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px) + 12px); }
+}
+@keyframes install-nudge-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .install-nudge { animation: none; } }
+.install-nudge-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: var(--accent); color: var(--accent-ink); }
+.install-nudge-title { margin: 0; font-weight: 700; font-size: 0.95rem; line-height: 1.3; }
+.install-nudge-lead { margin: 4px 0 0; font-size: 0.85rem; line-height: 1.45; color: var(--text-2); }
+.install-nudge-actions { display: flex; gap: 8px; margin-top: 12px; }
+.install-nudge-go,
+.install-nudge-later {
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: var(--radius-m);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.install-nudge-go { background: var(--accent); color: var(--accent-ink); border: 1px solid var(--accent); }
+.install-nudge-go:hover { filter: brightness(1.08); }
+.install-nudge-later { background: transparent; color: var(--text); border: 1px solid var(--line); }
+.install-nudge-later:hover { border-color: var(--text-3); }
+.install-nudge-close { display: grid; place-items: center; width: 32px; height: 32px; margin: -6px -6px 0 0; background: none; border: 0; border-radius: 50%; color: var(--text-2); cursor: pointer; }
+.install-nudge-close:hover { color: var(--text); background: var(--surface-2); }
+.install-nudge :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

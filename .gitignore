@@ -28,6 +28,9 @@ analytics-api/.venv
 analytics-api/data/raw/
 analytics-api/.pytest_cache
 analytics-api/.ruff_cache
+
+# Vitest's local results cache
+.vitest
 __pycache__
 *.pyc
 

@@ -72,7 +72,9 @@ export default function MatchOverview({ summary, match, home, away, moments, kit
     };
   }, [isFinished, moments, summary, home, away, match.score, ratings]);
   const h2h = useMemo(() => headToHead(summary?.seasonseries, home.id, away.id), [summary, home.id, away.id]);
-  const leaders = summary?.leaders || [];
+  // Memoised so `faces` below keeps the same list (and the photo lookup isn't
+  // repeated) while the summary is unchanged.
+  const leaders = useMemo(() => summary?.leaders || [], [summary?.leaders]);
 
   // Photos for everyone the page names, looked up in one batch (full names:
   // the ratings show short ones like "A. Kinsky").

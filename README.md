@@ -52,7 +52,7 @@ cp .env.example .env   # then fill in what you need (see below)
 npm run dev            # http://localhost:5173
 ```
 
-In development the app calls `/api/...` and Vite forwards it to the analytics API set in `VITE_API_URL`. Remove that line to use a local backend on `localhost:8000` instead (see the analytics API's README for running it).
+The app calls the analytics API at `/api/analytics/...` on its own address. In development Vite forwards that to the API set in `VITE_API_URL`; in production a Vercel rewrite forwards it to Render. Remove that line to use a local backend on `localhost:8000` instead (see the analytics API's README for running it).
 
 ### Scripts
 
@@ -75,11 +75,13 @@ All variables are documented in [.env.example](.env.example). In production, set
 | Variable | Needed for |
 |---|---|
 | `VITE_SITE_URL`, `SITE_URL` | Canonical links and sitemaps. Optional: defaults to Vercel's production domain. |
-| `VITE_API_URL`, `ANALYTICS_API_URL` | The analytics API (xG, predictions), for the browser and the server functions. |
+| `VITE_API_URL` | Development only: where `npm run dev` forwards `/api/analytics/...`. Production uses the rewrite in `vercel.json`. |
+| `ANALYTICS_API_URL` | The analytics API (xG, predictions) for the server functions. |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Phone notifications: keys from `npx web-push generate-vapid-keys`. |
 | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Phone notifications: stores each device's subscription and followed teams. |
 | `QSTASH_CURRENT_SIGNING_KEY`, `QSTASH_NEXT_SIGNING_KEY` | Phone notifications: verifies the 2-minute check comes from QStash. |
 | `CRON_SECRET` | Optional: lets another scheduler (or you) trigger the check. |
+| `STATS_SECRET` | Device counts: the password for `/api/visits?key=…` (any long random string). Counting also needs the Upstash Redis variables above. |
 
 Without the notification variables the site still works; only "Turn on phone notifications" reports that it isn't set up.
 
@@ -93,10 +95,17 @@ Without the notification variables the site still works; only "Turn on phone not
 
 On iPhone and iPad, notifications work only from the installed app (Add to Home Screen, iOS 16.4+).
 
+## Visitor numbers
+
+Two places, answering different questions:
+
+- **Vercel dashboard → Analytics**: visitors and page views per day, by page type, country, device and referrer. Vercel recognises a visitor only within one day, so over a month a regular visitor counts once per day they came.
+- **`/api/visits?key=<STATS_SECRET>`** (`api/visits.js`): how many different devices have ever opened the site (`devicesAllTime`), and per day, devices that used it (`active`) and devices visiting for the first time (`new`), for the last 30 days (`&days=` up to 400). Days are UTC. No device ID exists: each browser remembers only the last day it was counted (`src/visitCount.js`), and Redis holds only totals. A device whose site data is cleared, or a private window, counts as new; one network can add at most 30 a day.
+
 ## Deployment
 
 - **Site and functions:** Vercel. `vercel.json` routes page URLs through `api/seo/page` (server-rendered text for search engines) and configures each function.
-- **Analytics API:** Render, via the blueprint in [render.yaml](render.yaml). Set `ALLOWED_ORIGINS` to the site's address.
+- **Analytics API:** Render, via the blueprint in [render.yaml](render.yaml). Visitors reach it through the site: `vercel.json` rewrites `/api/analytics/*` to the Render address (change it there if the API moves), and Vercel's CDN shares each answer among everyone for as long as the API's `Cache-Control` allows ([analytics-api/app/cache_headers.py](analytics-api/app/cache_headers.py)). So a match watched by thousands costs the API a few requests a minute. Render's free plan sleeps after 15 idle minutes; the *Site health* workflow ([.github/workflows/health.yml](.github/workflows/health.yml)) calls it every 10 minutes to keep it awake.
 
 ## Data sources and credits
 
