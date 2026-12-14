@@ -502,11 +502,11 @@ export default function TacticsBoard() {
     const code = encode(state);
     // ?via=share: counted as a visit from a shared link (src/visitCount.js), then removed.
     const url = `${window.location.origin}${window.location.pathname}?via=share#tactics=${code}`;
+    trackFeature('share:tactics');
     if (navigator.share) {
-      navigator.share({ title: state.name, url }).then(() => trackFeature('share:tactics'), () => {});
+      navigator.share({ title: state.name, url }).catch(() => {});
     } else {
       navigator.clipboard.writeText(url).then(() => {
-        trackFeature('share:tactics');
         alert('Tactics board link copied to clipboard!');
       });
     }

@@ -61,7 +61,7 @@ describe('Site stats page', () => {
     expect(within(opened).getByText('None opened yet.')).toBeInTheDocument();
     // What visitors use.
     const use = screen.getByRole('region', { name: 'What visitors use' });
-    expect(within(use).getByText('Shares').nextSibling).toHaveTextContent('5');
+    expect(within(use).getByText('Share taps').nextSibling).toHaveTextContent('5');
     expect(within(use).getByText('Installs from the suggestion').nextSibling).toHaveTextContent('20%');
     expect(within(use).getByText('Phone alerts on').nextSibling).toHaveTextContent('5');
 
