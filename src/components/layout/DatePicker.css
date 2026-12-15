@@ -1,0 +1,103 @@
+/* Small calendar under the date strip's button (DatePicker.jsx). */
+.date-strip-wrap { position: relative; }
+.date-strip-picker-btn.is-open { border-color: var(--accent); color: var(--accent); }
+
+.date-picker {
+  position: absolute;
+  top: calc(100% - 4px);
+  right: 0;
+  z-index: 60;
+  width: 256px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-top: 2px solid var(--accent);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  box-shadow: 0 16px 40px -8px rgba(0, 0, 0, 0.85);
+  animation: dp-open 0.14s ease-out;
+}
+
+.dp-nav { display: flex; align-items: center; gap: 2px; margin-bottom: 4px; }
+.dp-month { flex: 1.5 1 0; }
+.dp-year { flex: 1 1 0; }
+/* Quiet month and year menus: the outline only shows when used. */
+.date-picker .dp-nav .ui-select select { min-height: 30px; padding: 0 22px 0 8px; border-color: transparent; background: none; font-size: 0.9rem; }
+.date-picker .dp-nav .ui-select select:hover { background: var(--surface-2); }
+.date-picker .dp-nav .ui-select select:focus-visible { border-color: var(--accent); }
+.dp-nav .ui-select .ui-select-arrow { right: 5px; width: 13px; }
+.dp-arrow {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-s);
+  background: none;
+  color: var(--text-2);
+  cursor: pointer;
+}
+.dp-arrow:hover:not(:disabled) { background: var(--surface-2); color: var(--text); }
+.dp-arrow:disabled { opacity: 0.35; cursor: default; }
+
+@supports (appearance: base-select) {
+  .date-picker .ui-select select::picker(select) { max-height: 216px; }
+  .date-picker .ui-select option { min-height: 30px; padding: 3px 8px; font-size: 0.85rem; }
+}
+
+.dp-grid { width: 100%; border-collapse: separate; border-spacing: 2px; table-layout: fixed; touch-action: pan-y; user-select: none; }
+.dp-grid th { padding: 2px 0 4px; color: var(--text-3); font-size: 0.65rem; font-weight: 700; letter-spacing: 0.03em; text-align: center; text-transform: uppercase; }
+.dp-grid td { padding: 0; }
+
+.dp-day {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 30px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-s);
+  background: none;
+  color: var(--text);
+  font: 400 0.88rem/1 var(--font-display);
+  cursor: pointer;
+}
+/* Weekends are when most matches are played. */
+.dp-day.is-weekend { background: var(--surface-2); }
+.dp-day.is-other { color: var(--text-3); opacity: 0.6; }
+.dp-day:hover:not(:disabled) { border-color: var(--text-3); }
+.dp-day:disabled { opacity: 0.3; cursor: default; }
+.dp-day.is-today { border-color: var(--accent); color: var(--accent); opacity: 1; }
+.dp-day.is-picked { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); opacity: 1; }
+.dp-day:focus-visible { outline: 2px solid var(--text); outline-offset: 0; }
+
+.dp-quick { display: flex; gap: 4px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+.dp-quick button {
+  flex: 1 1 auto;
+  min-height: 28px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--radius-s);
+  background: none;
+  color: var(--text-2);
+  font: 600 0.78rem var(--font-text);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.dp-quick button:hover { background: var(--surface-2); color: var(--text); }
+.dp-quick button[aria-pressed='true'] { color: var(--accent); }
+
+/* Fingers need a little more room. */
+@media (pointer: coarse) {
+  .date-picker { width: 284px; }
+  .dp-day { height: 36px; }
+  .dp-arrow { width: 36px; height: 36px; }
+  .date-picker .dp-nav .ui-select select { min-height: 36px; }
+  .dp-quick button { min-height: 36px; }
+}
+
+@keyframes dp-open { from { opacity: 0; transform: translateY(-6px); } }
+@media (prefers-reduced-motion: reduce) {
+  .date-picker { animation: none; }
+}
