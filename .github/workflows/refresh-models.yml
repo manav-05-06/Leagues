@@ -67,7 +67,7 @@ jobs:
           {
             echo "Weekly refresh of the prediction models, made by the **Refresh prediction models** workflow."
             echo
-            echo "- \`data/results.db\`: latest results from ESPN, and predictions saved for the next 8 days' matches"
+            echo "- \`data/results.db\`: latest results and shots from ESPN, and predictions saved for the next 8 days' matches"
             echo "- \`artifacts/ratings_*.json\`: team ratings refitted"
             echo "- \`artifacts/accuracy_*.json\`: accuracy backtest re-run"
             echo

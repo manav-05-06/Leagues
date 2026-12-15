@@ -9,7 +9,7 @@ A high-performance Python FastAPI service providing expected goals (xG) inferenc
 - **StatsBomb xG Inference Model (`app/models/xg.py`)**:
   Trained on 10,000+ open-data shots using distance, visible goal angle, headers, free kicks, and fast breaks. Computes live xG probabilities for all ESPN in-match shots.
 - **Dixon–Coles Team Ratings & Predictions (`app/models/dixon_coles.py`)**:
-  Bivariate Poisson model with exponential time-decay weighting ($\xi \approx 0.0019$), low-score correction $\rho$, and home advantage $\gamma$ fitted over 7,400+ historical league matches.
+  Bivariate Poisson model with exponential time-decay weighting ($\xi \approx 0.0019$), low-score correction $\rho$, and home advantage $\gamma$ fitted over 7,600+ historical matches. A quarter of each rating comes from shots and shots on target (`SHOT_SHARE`), the rest from goals.
 - **In-Play Live Win Probability & Momentum (`app/models/inplay.py`, `app/models/momentum.py`)**:
   Calculates dynamic win probabilities blending pre-match ratings with live xG rate and red-card adjustments. Computes a rolling 5-minute attacking momentum wave.
 - **Player & Goalkeeper Impact (`app/models/players.py`)**:
@@ -51,7 +51,7 @@ uv run python -m training.refresh_all
 # GET /models/track-record). Never replaces a saved prediction.
 uv run python -m training.record_predictions
 
-# Backfill historical match results into SQLite
+# Backfill historical match results and shots into SQLite
 python training/backfill_results.py
 
 # Fit Dixon-Coles ratings for all top leagues
@@ -60,7 +60,7 @@ python training/fit_ratings.py
 # Train StatsBomb xG model
 python training/train_xg.py
 
-# Run walk-forward out-of-sample backtest
+# Accuracy test on past matches, refitting every Tuesday like the live model (about 4 minutes)
 python training/backtest.py
 
 # Ingest SkillCorner tracking replay match

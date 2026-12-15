@@ -1,29 +1,31 @@
 {
   "eng.1": {
     "league": "eng.1",
-    "test_matches": 1085,
+    "method": "weekly_refit",
+    "shot_share": 0.25,
+    "test_matches": 1122,
     "test_period": {
       "from": "2023-12-16",
-      "to": "2026-11-22"
+      "to": "2026-12-14"
     },
-    "shrink_k": 0.26,
+    "shrink_k": 0.0,
     "base_rates": {
-      "home": 0.441,
-      "draw": 0.2451,
-      "away": 0.314
+      "home": 0.4396,
+      "draw": 0.2483,
+      "away": 0.3121
     },
-    "hit_rate": 0.4968,
-    "always_home_hit_rate": 0.4258,
+    "hit_rate": 0.5098,
+    "always_home_hit_rate": 0.4234,
     "dixon_coles": {
-      "rps": 0.2124,
-      "brier": 0.2056,
-      "log_loss": 1.03
+      "rps": 0.2017,
+      "brier": 0.198,
+      "log_loss": 0.9959
     },
     "baselines": {
       "league_base_rate": {
-        "rps": 0.2327,
-        "brier": 0.219,
-        "log_loss": 1.0842,
+        "rps": 0.2322,
+        "brier": 0.2196,
+        "log_loss": 1.087,
         "rates": {
           "home": 0.484,
           "draw": 0.216,
@@ -31,7 +33,7 @@
         }
       },
       "uniform": {
-        "rps": 0.2352
+        "rps": 0.2344
       }
     },
     "rps_beats_base_rate": true,
@@ -39,66 +41,68 @@
     "calibration": [
       {
         "bin": "0-20%",
-        "count": 7,
-        "predicted": 0.181,
-        "observed": 0.0,
-        "error": -0.181
+        "count": 99,
+        "predicted": 0.152,
+        "observed": 0.091,
+        "error": -0.061
       },
       {
         "bin": "20-40%",
-        "count": 360,
-        "predicted": 0.324,
-        "observed": 0.272,
-        "error": -0.052
+        "count": 397,
+        "predicted": 0.315,
+        "observed": 0.322,
+        "error": 0.008
       },
       {
         "bin": "40-60%",
-        "count": 502,
-        "predicted": 0.495,
-        "observed": 0.452,
-        "error": -0.043
+        "count": 412,
+        "predicted": 0.484,
+        "observed": 0.456,
+        "error": -0.028
       },
       {
         "bin": "60-80%",
-        "count": 214,
-        "predicted": 0.666,
-        "observed": 0.631,
-        "error": -0.035
+        "count": 193,
+        "predicted": 0.672,
+        "observed": 0.674,
+        "error": 0.001
       },
       {
         "bin": "80-100%",
-        "count": 2,
-        "predicted": 0.814,
-        "observed": 1.0,
-        "error": 0.186
+        "count": 21,
+        "predicted": 0.86,
+        "observed": 0.952,
+        "error": 0.092
       }
     ]
   },
   "esp.1": {
     "league": "esp.1",
-    "test_matches": 1113,
+    "method": "weekly_refit",
+    "shot_share": 0.25,
+    "test_matches": 1140,
     "test_period": {
       "from": "2023-12-10",
-      "to": "2026-11-22"
+      "to": "2026-12-14"
     },
-    "shrink_k": 0.05,
+    "shrink_k": 0.0,
     "base_rates": {
-      "home": 0.4648,
-      "draw": 0.2545,
-      "away": 0.2806
+      "home": 0.4604,
+      "draw": 0.2561,
+      "away": 0.2836
     },
-    "hit_rate": 0.504,
-    "always_home_hit_rate": 0.4582,
+    "hit_rate": 0.5272,
+    "always_home_hit_rate": 0.4526,
     "dixon_coles": {
-      "rps": 0.2033,
-      "brier": 0.1977,
-      "log_loss": 0.996
+      "rps": 0.1973,
+      "brier": 0.1932,
+      "log_loss": 0.9756
     },
     "baselines": {
       "league_base_rate": {
-        "rps": 0.2275,
-        "brier": 0.2148,
-        "log_loss": 1.0665,
+        "rps": 0.2288,
+        "brier": 0.2156,
+        "log_loss": 1.0701,
         "rates": {
           "home": 0.484,
           "draw": 0.258,
@@ -114,66 +118,68 @@
     "calibration": [
       {
         "bin": "0-20%",
-        "count": 66,
-        "predicted": 0.172,
-        "observed": 0.182,
-        "error": 0.009
+        "count": 77,
+        "predicted": 0.16,
+        "observed": 0.156,
+        "error": -0.004
       },
       {
         "bin": "20-40%",
-        "count": 353,
-        "predicted": 0.317,
-        "observed": 0.326,
-        "error": 0.009
+        "count": 362,
+        "predicted": 0.316,
+        "observed": 0.293,
+        "error": -0.023
       },
       {
         "bin": "40-60%",
-        "count": 459,
-        "predicted": 0.484,
-        "observed": 0.464,
-        "error": -0.02
+        "count": 486,
+        "predicted": 0.483,
+        "observed": 0.481,
+        "error": -0.001
       },
       {
         "bin": "60-80%",
-        "count": 223,
-        "predicted": 0.685,
-        "observed": 0.717,
-        "error": 0.033
+        "count": 194,
+        "predicted": 0.688,
+        "observed": 0.747,
+        "error": 0.059
       },
       {
         "bin": "80-100%",
-        "count": 12,
-        "predicted": 0.828,
-        "observed": 0.833,
-        "error": 0.005
+        "count": 21,
+        "predicted": 0.835,
+        "observed": 0.905,
+        "error": 0.07
       }
     ]
   },
   "ger.1": {
     "league": "ger.1",
-    "test_matches": 799,
+    "method": "weekly_refit",
+    "shot_share": 0.25,
+    "test_matches": 821,
     "test_period": {
       "from": "2024-03-02",
-      "to": "2026-11-22"
+      "to": "2026-12-13"
     },
-    "shrink_k": 0.07,
+    "shrink_k": 0.08,
     "base_rates": {
-      "home": 0.4351,
-      "draw": 0.2511,
-      "away": 0.3138
+      "home": 0.4353,
+      "draw": 0.2504,
+      "away": 0.3143
     },
-    "hit_rate": 0.5019,
-    "always_home_hit_rate": 0.423,
+    "hit_rate": 0.5213,
+    "always_home_hit_rate": 0.4239,
     "dixon_coles": {
-      "rps": 0.2101,
-      "brier": 0.2002,
-      "log_loss": 1.0069
+      "rps": 0.2039,
+      "brier": 0.1973,
+      "log_loss": 0.9952
     },
     "baselines": {
       "league_base_rate": {
-        "rps": 0.236,
-        "brier": 0.2188,
-        "log_loss": 1.0836,
+        "rps": 0.2362,
+        "brier": 0.2187,
+        "log_loss": 1.0831,
         "rates": {
           "home": 0.461,
           "draw": 0.268,
@@ -181,7 +187,7 @@
         }
       },
       "uniform": {
-        "rps": 0.2373
+        "rps": 0.2376
       }
     },
     "rps_beats_base_rate": true,
@@ -189,66 +195,68 @@
     "calibration": [
       {
         "bin": "0-20%",
-        "count": 37,
-        "predicted": 0.173,
-        "observed": 0.135,
-        "error": -0.038
+        "count": 67,
+        "predicted": 0.139,
+        "observed": 0.164,
+        "error": 0.025
       },
       {
         "bin": "20-40%",
-        "count": 232,
-        "predicted": 0.312,
+        "count": 281,
+        "predicted": 0.305,
         "observed": 0.267,
-        "error": -0.045
+        "error": -0.038
       },
       {
         "bin": "40-60%",
-        "count": 378,
-        "predicted": 0.493,
-        "observed": 0.426,
-        "error": -0.067
+        "count": 316,
+        "predicted": 0.484,
+        "observed": 0.468,
+        "error": -0.015
       },
       {
         "bin": "60-80%",
-        "count": 149,
-        "predicted": 0.696,
-        "observed": 0.718,
-        "error": 0.022
+        "count": 138,
+        "predicted": 0.677,
+        "observed": 0.725,
+        "error": 0.048
       },
       {
         "bin": "80-100%",
-        "count": 3,
-        "predicted": 0.819,
-        "observed": 1.0,
-        "error": 0.181
+        "count": 19,
+        "predicted": 0.846,
+        "observed": 0.737,
+        "error": -0.109
       }
     ]
   },
   "ita.1": {
     "league": "ita.1",
-    "test_matches": 1110,
+    "method": "weekly_refit",
+    "shot_share": 0.25,
+    "test_matches": 1137,
     "test_period": {
       "from": "2023-12-11",
-      "to": "2026-11-22"
+      "to": "2026-12-14"
     },
     "shrink_k": 0.0,
     "base_rates": {
-      "home": 0.4081,
-      "draw": 0.2711,
-      "away": 0.3208
+      "home": 0.4103,
+      "draw": 0.2709,
+      "away": 0.3189
     },
-    "hit_rate": 0.5126,
-    "always_home_hit_rate": 0.4045,
+    "hit_rate": 0.5321,
+    "always_home_hit_rate": 0.4072,
     "dixon_coles": {
-      "rps": 0.2016,
-      "brier": 0.1992,
-      "log_loss": 0.9989
+      "rps": 0.1956,
+      "brier": 0.1952,
+      "log_loss": 0.9813
     },
     "baselines": {
       "league_base_rate": {
-        "rps": 0.2309,
-        "brier": 0.2194,
-        "log_loss": 1.0861,
+        "rps": 0.2308,
+        "brier": 0.2192,
+        "log_loss": 1.0851,
         "rates": {
           "home": 0.418,
           "draw": 0.279,
@@ -256,7 +264,7 @@
         }
       },
       "uniform": {
-        "rps": 0.233
+        "rps": 0.2332
       }
     },
     "rps_beats_base_rate": true,
@@ -264,66 +272,68 @@
     "calibration": [
       {
         "bin": "0-20%",
-        "count": 120,
-        "predicted": 0.161,
-        "observed": 0.117,
-        "error": -0.045
+        "count": 133,
+        "predicted": 0.159,
+        "observed": 0.12,
+        "error": -0.038
       },
       {
         "bin": "20-40%",
-        "count": 390,
-        "predicted": 0.301,
-        "observed": 0.287,
-        "error": -0.014
+        "count": 434,
+        "predicted": 0.3,
+        "observed": 0.281,
+        "error": -0.019
       },
       {
         "bin": "40-60%",
-        "count": 401,
-        "predicted": 0.484,
-        "observed": 0.476,
-        "error": -0.008
+        "count": 382,
+        "predicted": 0.49,
+        "observed": 0.503,
+        "error": 0.013
       },
       {
         "bin": "60-80%",
-        "count": 185,
-        "predicted": 0.668,
-        "observed": 0.654,
-        "error": -0.013
+        "count": 179,
+        "predicted": 0.669,
+        "observed": 0.709,
+        "error": 0.041
       },
       {
         "bin": "80-100%",
-        "count": 14,
-        "predicted": 0.836,
-        "observed": 0.786,
-        "error": -0.05
+        "count": 9,
+        "predicted": 0.827,
+        "observed": 0.667,
+        "error": -0.16
       }
     ]
   },
   "fra.1": {
     "league": "fra.1",
-    "test_matches": 857,
+    "method": "weekly_refit",
+    "shot_share": 0.25,
+    "test_matches": 881,
     "test_period": {
       "from": "2024-01-14",
-      "to": "2026-11-22"
+      "to": "2026-12-13"
     },
-    "shrink_k": 0.3,
+    "shrink_k": 0.09,
     "base_rates": {
-      "home": 0.439,
-      "draw": 0.2352,
-      "away": 0.3258
+      "home": 0.4399,
+      "draw": 0.2326,
+      "away": 0.3275
     },
-    "hit_rate": 0.5123,
-    "always_home_hit_rate": 0.4434,
+    "hit_rate": 0.5233,
+    "always_home_hit_rate": 0.4438,
     "dixon_coles": {
-      "rps": 0.2183,
-      "brier": 0.2043,
-      "log_loss": 1.0225
+      "rps": 0.213,
+      "brier": 0.1999,
+      "log_loss": 1.0044
     },
     "baselines": {
       "league_base_rate": {
-        "rps": 0.2342,
-        "brier": 0.2148,
-        "log_loss": 1.065,
+        "rps": 0.2349,
+        "brier": 0.2146,
+        "log_loss": 1.0641,
         "rates": {
           "home": 0.429,
           "draw": 0.255,
@@ -331,7 +341,7 @@
         }
       },
       "uniform": {
-        "rps": 0.24
+        "rps": 0.2407
       }
     },
     "rps_beats_base_rate": true,
@@ -339,59 +349,68 @@
     "calibration": [
       {
         "bin": "0-20%",
-        "count": 11,
-        "predicted": 0.191,
-        "observed": 0.0,
-        "error": -0.191
+        "count": 33,
+        "predicted": 0.165,
+        "observed": 0.152,
+        "error": -0.014
       },
       {
         "bin": "20-40%",
-        "count": 370,
-        "predicted": 0.324,
-        "observed": 0.324,
-        "error": 0.001
+        "count": 369,
+        "predicted": 0.312,
+        "observed": 0.322,
+        "error": 0.01
       },
       {
         "bin": "40-60%",
-        "count": 398,
-        "predicted": 0.49,
-        "observed": 0.533,
-        "error": 0.042
+        "count": 368,
+        "predicted": 0.495,
+        "observed": 0.511,
+        "error": 0.016
       },
       {
         "bin": "60-80%",
-        "count": 78,
-        "predicted": 0.647,
-        "observed": 0.615,
-        "error": -0.032
+        "count": 107,
+        "predicted": 0.655,
+        "observed": 0.701,
+        "error": 0.046
+      },
+      {
+        "bin": "80-100%",
+        "count": 4,
+        "predicted": 0.815,
+        "observed": 1.0,
+        "error": 0.185
       }
     ]
   },
   "uefa.champions": {
     "league": "uefa.champions",
-    "test_matches": 224,
+    "method": "weekly_refit",
+    "shot_share": 0.25,
+    "test_matches": 254,
     "test_period": {
       "from": "2025-10-21",
-      "to": "2026-11-04"
+      "to": "2026-12-09"
     },
-    "shrink_k": 0.42,
+    "shrink_k": 0.24,
     "base_rates": {
-      "home": 0.5066,
-      "draw": 0.1672,
-      "away": 0.3262
+      "home": 0.5,
+      "draw": 0.175,
+      "away": 0.325
     },
-    "hit_rate": 0.5938,
-    "always_home_hit_rate": 0.5089,
+    "hit_rate": 0.6063,
+    "always_home_hit_rate": 0.4882,
     "dixon_coles": {
-      "rps": 0.2116,
-      "brier": 0.1833,
-      "log_loss": 0.9298
+      "rps": 0.2038,
+      "brier": 0.1828,
+      "log_loss": 0.9368
     },
     "baselines": {
       "league_base_rate": {
-        "rps": 0.2382,
-        "brier": 0.201,
-        "log_loss": 0.9972,
+        "rps": 0.238,
+        "brier": 0.2056,
+        "log_loss": 1.0194,
         "rates": {
           "home": 0.505,
           "draw": 0.179,
@@ -399,32 +418,46 @@
         }
       },
       "uniform": {
-        "rps": 0.2532
+        "rps": 0.2496
       }
     },
     "rps_beats_base_rate": true,
     "rps_beats_uniform": true,
     "calibration": [
       {
+        "bin": "0-20%",
+        "count": 31,
+        "predicted": 0.137,
+        "observed": 0.258,
+        "error": 0.121
+      },
+      {
         "bin": "20-40%",
-        "count": 70,
-        "predicted": 0.304,
-        "observed": 0.257,
-        "error": -0.047
+        "count": 66,
+        "predicted": 0.311,
+        "observed": 0.242,
+        "error": -0.068
       },
       {
         "bin": "40-60%",
-        "count": 85,
-        "predicted": 0.497,
-        "observed": 0.518,
-        "error": 0.021
+        "count": 73,
+        "predicted": 0.494,
+        "observed": 0.521,
+        "error": 0.026
       },
       {
         "bin": "60-80%",
-        "count": 69,
+        "count": 61,
         "predicted": 0.688,
-        "observed": 0.754,
-        "error": 0.066
+        "observed": 0.738,
+        "error": 0.05
+      },
+      {
+        "bin": "80-100%",
+        "count": 23,
+        "predicted": 0.872,
+        "observed": 0.739,
+        "error": -0.133
       }
     ]
   }

@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from app.models.dixon_coles import DixonColesModel
+from app.models.dixon_coles import SHOT_FIELDS, DixonColesModel, blend_shots
 
 
 @pytest.fixture
@@ -156,3 +156,61 @@ def test_backfill_years_roll_forward():
 
     assert recent_years(datetime(2026, 12, 9, tzinfo=UTC)) == ["2023", "2024", "2025", "2026"]
     assert recent_years(datetime(2027, 1, 2, tzinfo=UTC)) == ["2024", "2025", "2026", "2027"]
+
+
+def shot_season(n: int = 60, with_shots: bool = True) -> list[dict]:
+    """Two teams drawing 1-1 every week, while team 1 has far more shots."""
+    out = []
+    for i in range(n):
+        home, away = ("1", "2") if i % 2 else ("2", "1")
+        m = {
+            "home_id": home,
+            "away_id": away,
+            "home_goals": i // 2 % 2,
+            "away_goals": i // 2 % 2,
+            "date": f"2026-{1 + i // 28:02d}-{1 + i % 28:02d}T15:00:00Z",
+        }
+        if with_shots:
+            many, few = (20, 8), (5, 1)
+            h, a = (many, few) if home == "1" else (few, many)
+            m |= {
+                "home_shots": h[0],
+                "home_on_target": h[1],
+                "away_shots": a[0],
+                "away_on_target": a[1],
+            }
+        out.append(m)
+    return out
+
+
+def test_shots_lift_the_team_that_creates_more():
+    goals_only = DixonColesModel(league="test.1").fit(shot_season())
+    with_shots = DixonColesModel(league="eng.1").fit(shot_season())
+    assert goals_only.shot_share == 0 and with_shots.shot_share == 0.25
+    assert np.isclose(goals_only.attack[0], goals_only.attack[1], atol=1e-2)
+    assert with_shots.attack[0] > with_shots.attack[1] + 0.05
+
+
+def test_blend_shots_keeps_total_goals_and_matches_without_shots():
+    matches = shot_season()
+    for f in SHOT_FIELDS:
+        matches[2][f] = None  # ESPN didn't record this one (a 1-1)
+    home = np.array([m["home_goals"] for m in matches])
+    away = np.array([m["away_goals"] for m in matches])
+    weights = np.ones(len(matches))
+    h, a = blend_shots(matches, home, away, weights, 0.25)
+    assert np.isclose(h.sum(), home.sum()) and np.isclose(a.sum(), away.sum())
+    assert (h[2], a[2]) == (home[2], away[2])
+    assert not np.allclose(h, home)
+
+
+def test_blend_shots_needs_enough_matches():
+    few = shot_season(20)
+    home = np.array([m["home_goals"] for m in few])
+    h, _ = blend_shots(few, home, home, np.ones(20), 0.25)
+    assert np.array_equal(h, home)
+
+
+def test_shot_share_survives_saving(tmp_path):
+    model = DixonColesModel(league="eng.1").fit(shot_season())
+    assert DixonColesModel.load(model.save(tmp_path / "r.json")).shot_share == 0.25

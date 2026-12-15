@@ -6,24 +6,10 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from app.models.dixon_coles import ARTIFACTS_DIR, DixonColesModel
+from app.results import load_matches
 
 DB_PATH = Path(__file__).parent.parent / "data" / "results.db"
 LEAGUES = ["eng.1", "esp.1", "ger.1", "ita.1", "fra.1", "uefa.champions"]
-
-
-def load_league_matches(conn: sqlite3.Connection, league: str) -> list[dict]:
-    conn.row_factory = sqlite3.Row
-    cur = conn.cursor()
-    cur.execute(
-        """
-        SELECT id, league, date, season, home_id, away_id, home_name, away_name, home_goals, away_goals
-        FROM matches
-        WHERE league = ?
-        ORDER BY date ASC;
-        """,
-        (league,),
-    )
-    return [dict(r) for r in cur.fetchall()]
 
 
 def run():
@@ -39,7 +25,7 @@ def main():
 
     print("Fitting Dixon-Coles team ratings across target leagues...")
     for league in LEAGUES:
-        matches = load_league_matches(conn, league)
+        matches = load_matches(conn, league)
         if not matches:
             print(f"  -> Skipping {league}: no matches found.")
             continue

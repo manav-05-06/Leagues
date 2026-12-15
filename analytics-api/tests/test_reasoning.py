@@ -91,3 +91,12 @@ def test_whole_percents_match_the_site_bar():
         }
 
     assert verdict(p(0.385, 0.29, 0.325)) == "Too close to call: no result above 39%, with the draw at 29%."
+
+
+def test_whole_percents_share_out_the_leftover_like_the_site():
+    # Same numbers as the site's PredictionCard test: the two must not drift apart.
+    assert whole_percents({"home": 0.0647, "draw": 0.112, "away": 0.8233}) == {
+        "home": 7,
+        "draw": 11,
+        "away": 82,
+    }

@@ -9,6 +9,8 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 
 import httpx
 
+from app.results import init_shots
+
 DATA_DIR = Path(__file__).parent.parent / "data"
 DB_PATH = DATA_DIR / "results.db"
 
@@ -57,7 +59,28 @@ def init_db(db_path: Path = DB_PATH) -> sqlite3.Connection:
         )
         conn.execute("CREATE INDEX IF NOT EXISTS idx_matches_league ON matches(league);")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_matches_date ON matches(date);")
+    init_shots(conn)
     return conn
+
+
+def extract_shots(event: dict[str, Any], home_id: str) -> dict[str, Any] | None:
+    """Each side's shots and shots on target, or None if the feed doesn't have them."""
+    competitors = (event.get("competitions") or [{}])[0].get("competitors") or []
+    found: dict[str, int] = {}
+    for c in competitors[:2]:
+        side = "home" if str(c.get("team", {}).get("id", "")) == home_id else "away"
+        stats = {s.get("name"): s.get("displayValue") for s in c.get("statistics") or []}
+        try:
+            shots, on_target = int(stats["totalShots"]), int(stats["shotsOnTarget"])
+        except (KeyError, TypeError, ValueError):
+            return None
+        if not 0 <= on_target <= shots:
+            return None
+        found[f"{side}_shots"], found[f"{side}_on_target"] = shots, on_target
+    # A match without a single shot means the numbers weren't recorded.
+    if len(found) != 4 or found["home_shots"] + found["away_shots"] == 0:
+        return None
+    return {"match_id": str(event.get("id", "")), **found}
 
 
 def extract_match(event: dict[str, Any], league_slug: str) -> dict[str, Any] | None:
@@ -163,6 +186,19 @@ def backfill_league(
                             """,
                             match_data,
                         )
+                        shots = extract_shots(ev, match_data["home_id"])
+                        if shots:
+                            conn.execute(
+                                """
+                                INSERT OR REPLACE INTO shots (
+                                    match_id, home_shots, home_on_target, away_shots, away_on_target
+                                ) VALUES (
+                                    :match_id, :home_shots, :home_on_target,
+                                    :away_shots, :away_on_target
+                                )
+                                """,
+                                shots,
+                            )
                         inserted_or_updated += 1
         except Exception as e:  # noqa: BLE001
             print(f"  -> Failed to fetch {league_slug} {year}: {e}")
