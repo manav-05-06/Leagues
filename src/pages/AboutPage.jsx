@@ -19,14 +19,14 @@ export default function AboutPage() {
 
       {/* 1. What is Expected Goals (xG)? */}
       <section style={{ marginBottom: '40px' }}>
-        <h2 style={{ fontSize: '20px', fontWeight: 800, marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '10px', color: 'var(--accent-primary, #00ff87)' }}>
+        <h2 style={{ fontSize: '20px', fontWeight: 800, marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '10px', color: 'var(--accent-primary, #f5d90a)' }}>
           <Target size={22} />
           <span>How Expected Goals (xG) Works</span>
         </h2>
         <p style={{ lineHeight: 1.7, color: '#cbd5e1', marginBottom: '14px' }}>
           Expected Goals (xG) measures the probability of a shot resulting in a goal based on historical outcomes from thousands of similar attempts. Each shot is assigned an xG value between <strong>0.00</strong> (impossible goal) and <strong>1.00</strong> (certain goal).
         </p>
-        <div style={{ background: 'rgba(15, 23, 42, 0.7)', border: '1px solid rgba(255, 255, 255, 0.1)', borderRadius: '12px', padding: '18px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px' }}>
+        <div style={{ background: 'var(--surface-2)', border: '1px solid rgba(255, 255, 255, 0.1)', borderRadius: '12px', padding: '18px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px' }}>
           <div>
             <strong style={{ color: '#f8fafc', display: 'block', marginBottom: '4px' }}>Distance & Angle</strong>
             <span style={{ fontSize: '13px', color: '#94a3b8' }}>Distance to goal center and the visible target angle between the posts.</span>
@@ -44,15 +44,15 @@ export default function AboutPage() {
 
       {/* 2. Win Chances & Predictions */}
       <section style={{ marginBottom: '40px' }}>
-        <h2 style={{ fontSize: '20px', fontWeight: 800, marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '10px', color: 'var(--accent-secondary, #00f2fe)' }}>
+        <h2 style={{ fontSize: '20px', fontWeight: 800, marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '10px', color: 'var(--accent-secondary, #f5d90a)' }}>
           <Activity size={22} />
           <span>Win Probability & Live Match Analytics</span>
         </h2>
         <p style={{ lineHeight: 1.7, color: '#cbd5e1', marginBottom: '14px' }}>
-          Before kickoff, our pre-match model evaluates offensive ratings, defensive efficiencies, home advantage, and form over the last 15 fixtures to project win, draw, and loss chances. During live matches, the probability chart updates dynamically after every shot, goal, and card to reflect real-time game state.
+          Before kickoff, our model rates each team’s attack and defence from its past matches (goals and shots), with recent matches counting for more. It adds home advantage to work out the win, draw and loss chances. During live matches, the probability chart updates dynamically after every shot, goal, and card to reflect real-time game state.
         </p>
         <p style={{ lineHeight: 1.7, color: '#cbd5e1', margin: 0 }}>
-          <Link to={paths.accuracy()} style={{ color: 'var(--accent-primary, #00ff87)', fontWeight: 600 }}>
+          <Link to={paths.accuracy()} style={{ color: 'var(--accent-primary, #f5d90a)', fontWeight: 600 }}>
             See how accurate our predictions have been, league by league
           </Link>
         </p>
@@ -78,9 +78,9 @@ export default function AboutPage() {
       </section>
 
       {/* 4. Commitment to Accuracy */}
-      <section style={{ background: 'rgba(0, 255, 135, 0.05)', border: '1px solid rgba(0, 255, 135, 0.2)', borderRadius: '12px', padding: '24px' }}>
+      <section style={{ background: 'rgba(245, 217, 10, 0.05)', border: '1px solid rgba(245, 217, 10, 0.2)', borderRadius: '12px', padding: '24px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '10px' }}>
-          <ShieldCheck size={24} color="var(--accent-primary, #00ff87)" />
+          <ShieldCheck size={24} color="var(--accent-primary, #f5d90a)" />
           <h3 style={{ fontSize: '18px', fontWeight: 800, margin: 0, color: '#f8fafc' }}>
             Open & Honest Analytics
           </h3>

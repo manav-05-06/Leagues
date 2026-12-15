@@ -1,0 +1,269 @@
+/* ==========================================================================
+   Shared controls, Terrace style: scrollbars, popups, dropdowns, search boxes.
+   Every page uses these. Don't restyle them per page: a page may set their
+   width or place, nothing else.
+   ========================================================================== */
+
+:root {
+  /* Native parts (date picker, phone and Safari option lists) in dark too. */
+  color-scheme: dark;
+  --scroll-thumb: #3a3a3f;
+  --scroll-thumb-hover: #5c5c63;
+}
+
+/* Browsers give form controls their own font; use the page's. */
+button, input, select, textarea { font-family: inherit; }
+
+/* A link nothing else styles: the accent, not the browser's blue or purple. */
+:where(a) { color: var(--accent); }
+
+/* ---------- Scrollbars ---------- */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-scrollbar-thumb {
+  /* The clear border makes a slim bar with a wider area to grab. */
+  border: 3px solid transparent;
+  border-radius: 5px;
+  background: var(--scroll-thumb) content-box;
+}
+::-webkit-scrollbar-thumb:hover { background-color: var(--scroll-thumb-hover); }
+
+/* Firefox. (In Chrome these would switch the rules above off.) */
+@supports not selector(::-webkit-scrollbar) {
+  :root { scrollbar-color: var(--scroll-thumb) transparent; }
+  * { scrollbar-width: thin; }
+}
+
+/* ---------- Popups (components/Modal.jsx) ---------- */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 24px;
+  overflow-y: auto;
+  background: rgba(5, 5, 6, 0.78);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  animation: modal-fade 0.18s ease-out;
+}
+
+.modal-content {
+  position: relative;
+  width: 100%;
+  max-height: calc(100dvh - 48px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.modal-content:focus { outline: none; }
+
+.modal-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 10;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--text);
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.modal-close:hover { background: var(--line); border-color: var(--text-3); }
+.modal-close:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* With a heading: title bar and tools stay put, the body scrolls. */
+.modal-content.is-panel {
+  display: flex;
+  flex-direction: column;
+  max-width: 560px;
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.9);
+  color: var(--text);
+  font-family: var(--font-text);
+  animation: modal-rise 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.modal-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 14px 14px 20px;
+  border-bottom: 1px solid var(--line);
+}
+.modal-head .modal-close { position: static; }
+.modal-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.4rem;
+  font-weight: 400;
+  line-height: 1.15;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.modal-tools { flex: none; display: flex; flex-direction: column; gap: 10px; padding: 14px 20px 0; }
+.modal-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 16px 20px 20px; }
+
+/* Phones: panels come up from the bottom edge, in reach of the thumb. */
+@media (max-width: 600px) {
+  .modal-overlay { padding: 8px; align-items: flex-start; }
+  .modal-content { max-height: calc(100dvh - 16px); }
+  .modal-overlay.has-panel { padding: 0; align-items: flex-end; overflow: hidden; }
+  .modal-content.is-panel {
+    max-width: none;
+    max-height: 88dvh;
+    border-width: 1px 0 0;
+    border-radius: 10px 10px 0 0;
+  }
+  .modal-head { padding: 12px 12px 12px 16px; }
+  .modal-tools { padding: 12px 16px 0; }
+  .modal-body { padding: 14px 16px calc(20px + env(safe-area-inset-bottom, 0px)); }
+}
+
+@keyframes modal-fade { from { opacity: 0; } }
+@keyframes modal-rise { from { opacity: 0; transform: translateY(16px); } }
+@media (prefers-reduced-motion: reduce) {
+  .modal-overlay,
+  .modal-content.is-panel { animation: none; }
+}
+
+/* ---------- Dropdowns (components/form/Select.jsx) ---------- */
+.ui-select { position: relative; display: inline-flex; min-width: 0; max-width: 100%; }
+.ui-select select {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 38px 0 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  color: var(--text);
+  font: 600 0.95rem/1.2 var(--font-text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.ui-select select:hover { border-color: var(--text-3); background: var(--surface-2); }
+.ui-select select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
+.ui-select select:disabled { opacity: 0.5; cursor: default; }
+.ui-select-arrow { position: absolute; right: 12px; top: 50%; translate: 0 -50%; color: var(--text-2); pointer-events: none; transition: rotate 0.15s ease; }
+.ui-select.is-sm select { min-height: 36px; padding: 0 32px 0 10px; font-size: 0.88rem; }
+.ui-select.is-sm .ui-select-arrow { right: 9px; }
+.ui-select option, .ui-select optgroup { background: var(--surface); color: var(--text); }
+
+/* The open list, where the browser lets a page style it (Chrome, Edge, Brave). */
+@supports (appearance: base-select) {
+  .ui-select select,
+  .ui-select select::picker(select) { appearance: base-select; }
+  .ui-select select { align-items: center; }
+  .ui-select select::picker-icon { display: none; }
+  .ui-select select:open { border-color: var(--accent); }
+  .ui-select:has(select:open) .ui-select-arrow { rotate: 180deg; color: var(--accent); }
+  .ui-select select::picker(select) {
+    max-height: min(380px, 60dvh);
+    margin: 4px 0;
+    padding: 4px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-m);
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: 0 16px 40px -8px rgba(0, 0, 0, 0.85);
+    overscroll-behavior: contain;
+  }
+  .ui-select option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 38px;
+    padding: 6px 10px;
+    border-radius: var(--radius-s);
+    background: none;
+    font-size: 0.92rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .ui-select option:hover,
+  .ui-select option:focus-visible { background: var(--surface-2); outline: none; }
+  .ui-select option:focus-visible { box-shadow: inset 3px 0 0 var(--accent); }
+  .ui-select option:checked { color: var(--accent); }
+  .ui-select option::checkmark { order: 1; color: var(--accent); }
+  .ui-select option:disabled { color: var(--text-3); cursor: default; }
+  .ui-select optgroup {
+    padding: 8px 0 4px;
+    background: none;
+    color: var(--text-3);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .ui-select optgroup option { color: var(--text); letter-spacing: 0; text-transform: none; }
+  .ui-select optgroup option:checked { color: var(--accent); }
+}
+
+/* ---------- Search boxes (components/form/SearchField.jsx) ---------- */
+.ui-search { position: relative; display: flex; align-items: center; flex: 1 1 auto; min-width: 0; }
+.ui-search-icon { position: absolute; left: 14px; color: var(--text-3); pointer-events: none; }
+.ui-search input,
+.ui-input {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--bg);
+  color: var(--text);
+  /* 16px or more: below that, iPhones zoom the page in on focus */
+  font: 500 1rem/1.2 var(--font-text);
+  transition: border-color 0.15s ease;
+}
+.ui-search input { padding: 0 46px 0 40px; }
+.ui-search input::placeholder,
+.ui-input::placeholder { color: var(--text-3); opacity: 1; }
+.ui-search input::-webkit-search-cancel-button { display: none; }
+.ui-search input:hover,
+.ui-input:hover { border-color: var(--text-3); }
+.ui-search input:focus,
+.ui-input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.ui-search:focus-within .ui-search-icon { color: var(--accent); }
+.ui-search-clear {
+  position: absolute;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: var(--radius-s);
+  background: none;
+  color: var(--text-2);
+  cursor: pointer;
+}
+.ui-search-clear:hover { background: var(--surface-2); color: var(--text); }
+.ui-search-clear:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.ui-search.is-lg input { min-height: 56px; padding: 0 56px 0 48px; font-size: 1.1rem; font-weight: 600; }
+.ui-search.is-lg .ui-search-icon { left: 16px; }
+.ui-search.is-lg .ui-search-clear { right: 8px; width: 40px; height: 40px; }

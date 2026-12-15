@@ -122,7 +122,7 @@ export default function OnTopCard({
               top: '4px',
               left: '50%',
               transform: 'translateX(-50%)',
-              background: '#0f172a',
+              background: 'var(--surface-2)',
               border: '1px solid rgba(255, 255, 255, 0.2)',
               borderRadius: '6px',
               padding: '4px 8px',

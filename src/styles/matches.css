@@ -47,7 +47,7 @@
 }
 
 .status-filter-btn:focus-visible {
-  outline: 2px solid var(--accent-primary, #00ff87);
+  outline: 2px solid var(--accent-primary, #f5d90a);
   outline-offset: 1px;
 }
 
@@ -88,7 +88,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 0 14px;
-  background: rgba(14, 28, 20, 0.95);
+  background: var(--surface-2);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   border: 1px solid var(--glass-border-subtle, rgba(255, 255, 255, 0.08));
@@ -104,11 +104,11 @@
 }
 
 .match-group-header:hover {
-  background: rgba(20, 38, 28, 0.98);
+  background: var(--surface-2);
 }
 
 .match-group-header:focus-visible {
-  outline: 2px solid var(--accent-primary, #00ff87);
+  outline: 2px solid var(--accent-primary, #f5d90a);
   outline-offset: 2px;
 }
 
@@ -171,7 +171,7 @@
   list-style: none;
   margin: 0;
   padding: 0;
-  background: var(--pitch-card, rgba(10, 28, 19, 0.72));
+  background: var(--pitch-card);
   border: 1px solid var(--glass-border-subtle, rgba(255, 255, 255, 0.08));
   border-radius: var(--radius-m);
   overflow: hidden;
@@ -215,7 +215,7 @@
 }
 
 .match-row-overlay:focus-visible {
-  outline: 2px solid var(--accent-primary, #00ff87);
+  outline: 2px solid var(--accent-primary, #f5d90a);
   outline-offset: -2px;
 }
 
@@ -301,7 +301,7 @@
 }
 
 .team-crest-link:focus-visible {
-  outline: 2px solid var(--accent-primary, #00ff87);
+  outline: 2px solid var(--accent-primary, #f5d90a);
   outline-offset: 2px;
 }
 
@@ -353,7 +353,7 @@
 }
 
 .match-save-btn:focus-visible {
-  outline: 2px solid var(--accent-primary, #00ff87);
+  outline: 2px solid var(--accent-primary, #f5d90a);
   outline-offset: -2px;
 }
 
@@ -388,7 +388,7 @@
   text-align: center;
   border-radius: var(--radius-m);
   border: 1px solid var(--glass-border-subtle, rgba(255, 255, 255, 0.08));
-  background: var(--pitch-card, #0a1c13);
+  background: var(--pitch-card);
 }
 
 .empty-state-title {
@@ -428,7 +428,7 @@
 }
 
 .empty-state-btn:focus-visible {
-  outline: 2px solid var(--accent-primary, #00ff87);
+  outline: 2px solid var(--accent-primary, #f5d90a);
   outline-offset: 2px;
 }
 
@@ -479,82 +479,20 @@
   gap: 8px;
 }
 
-.team-filter-search {
-  position: relative;
-  flex: 1 1 220px;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-}
 
-.team-filter-search-icon {
-  position: absolute;
-  left: 12px;
-  color: var(--text-3, #8e8e93);
-  pointer-events: none;
-}
 
-.team-filter-input,
-.team-filter-select {
-  height: 40px;
-  border-radius: var(--radius-s, 2px);
-  background: var(--surface, #161618);
-  border: 1px solid var(--line, #2a2a2e);
-  color: var(--text, #fff);
-  font-family: var(--font-text, system-ui, sans-serif);
-  font-size: 0.92rem;
-}
 
-.team-filter-input {
-  width: 100%;
-  padding: 0 36px 0 36px;
-  -webkit-appearance: none;
-  appearance: none;
-}
 
-.team-filter-input::placeholder {
-  color: var(--text-3, #8e8e93);
-}
 
 /* The browser's own clear (x) for type="search": we draw our own. */
-.team-filter-input::-webkit-search-cancel-button {
-  -webkit-appearance: none;
-}
 
-.team-filter-select {
-  flex: 0 1 240px;
-  min-width: 0;
-  padding: 0 10px;
-  font-weight: 600;
-  cursor: pointer;
-}
 
-.team-filter-input:focus-visible,
-.team-filter-select:focus-visible {
-  outline: 2px solid var(--accent, #f5d90a);
-  outline-offset: 1px;
-  border-color: var(--accent, #f5d90a);
-}
 
-.team-filter-input-clear {
-  position: absolute;
-  right: 4px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border: none;
-  border-radius: var(--radius-s, 2px);
-  background: none;
-  color: var(--text-2, #b8b8bc);
-  cursor: pointer;
-}
 
-.team-filter-input-clear:hover {
-  color: var(--text, #fff);
-  background: var(--surface-2, #1f1f22);
-}
+
+.team-filter-search { flex: 1 1 220px; }
+.team-filter-select { flex: 0 1 240px; }
+@media (max-width: 480px) { .team-filter-select { flex: 1 1 100%; } }
 
 .team-filter-active {
   display: flex;
@@ -601,8 +539,7 @@
 }
 
 .team-filter-chip-link:focus-visible,
-.team-filter-chip-clear:focus-visible,
-.team-filter-input-clear:focus-visible {
+.team-filter-chip-clear:focus-visible {
   outline: 2px solid var(--text, #fff);
   outline-offset: 1px;
 }
@@ -613,7 +550,4 @@
 }
 
 @media (max-width: 520px) {
-  .team-filter-select {
-    flex: 1 1 100%;
-  }
 }

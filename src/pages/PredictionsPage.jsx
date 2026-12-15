@@ -270,14 +270,15 @@ export default function PredictionsPage() {
       <section className="wp-how" aria-labelledby="wp-how-h">
         <h2 id="wp-how-h">How these predictions work</h2>
         <p>
-          The model rates every team’s attack and defence from its results, giving recent matches more weight, and adds
-          each league’s home advantage. From those it works out how many goals each side should score, then the chance
-          of every possible scoreline, which adds up to the chances of a home win, a draw and an away win. The reasons
-          on each match come straight from those ratings.
+          The model rates every team’s attack and defence from its goals and shots. Recent
+          matches count for more. It then adds each league’s home advantage. From those it works out how many goals each
+          side should score, then the chance of every possible scoreline, which adds up to the chances of a home win, a
+          draw and an away win. The reasons on each match come straight from those ratings.
         </p>
         <p>
-          It only knows results. It doesn’t know about injuries, suspensions, rotation or a new manager, so treat it as
-          a well-informed starting point, not a certainty. The ratings are refitted every Tuesday.
+          It only knows what happened in past matches. It doesn’t know about injuries, suspensions, rotation or a new manager,
+          so treat it as a well-informed starting point, not a certainty. Once the line-ups are out, about an hour before kick-off, the
+          Analytics tab on the match’s page lists key players who aren’t starting. The ratings are refitted every Tuesday.
         </p>
       </section>
     </main>

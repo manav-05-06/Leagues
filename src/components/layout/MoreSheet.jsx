@@ -11,10 +11,9 @@ export default function MoreSheet({ isOpen, onClose }) {
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      className="more-sheet-modal"
-      ariaLabel="More navigation options"
+      overlayClassName="is-bottom"
+      heading="More"
     >
-      <h2 className="more-sheet-title">More</h2>
       <div className="more-sheet-list">
         <Link
           to={paths.predictions()}
@@ -22,7 +21,7 @@ export default function MoreSheet({ isOpen, onClose }) {
           className="more-sheet-link"
           aria-current={pathname === '/predictions' ? 'page' : undefined}
         >
-          <Percent size={20} color="var(--accent-primary, #00ff87)" />
+          <Percent size={20} className="more-sheet-icon" />
           <span>This week’s predictions</span>
         </Link>
 
@@ -32,7 +31,7 @@ export default function MoreSheet({ isOpen, onClose }) {
           className="more-sheet-link"
           aria-current={pathname === '/replay' ? 'page' : undefined}
         >
-          <PlayCircle size={20} color="var(--accent-primary, #00ff87)" />
+          <PlayCircle size={20} className="more-sheet-icon" />
           <span>Replay</span>
         </Link>
 
@@ -42,7 +41,7 @@ export default function MoreSheet({ isOpen, onClose }) {
           className="more-sheet-link"
           aria-current={pathname === '/players' ? 'page' : undefined}
         >
-          <Users size={20} color="var(--accent-secondary, #00f2fe)" />
+          <Users size={20} className="more-sheet-icon" />
           <span>Players</span>
         </Link>
 
@@ -52,7 +51,7 @@ export default function MoreSheet({ isOpen, onClose }) {
           className="more-sheet-link"
           aria-current={pathname === '/saved' ? 'page' : undefined}
         >
-          <Star size={20} color="#ffd700" fill="#ffd700" />
+          <Star size={20} className="more-sheet-icon" />
           <span>Saved</span>
         </Link>
 
@@ -62,7 +61,7 @@ export default function MoreSheet({ isOpen, onClose }) {
           className="more-sheet-link"
           aria-current={pathname === '/about' ? 'page' : undefined}
         >
-          <Info size={20} color="var(--text-muted, #94a89d)" />
+          <Info size={20} className="more-sheet-icon" />
           <span>About</span>
         </Link>
 

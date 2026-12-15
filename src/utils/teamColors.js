@@ -122,19 +122,3 @@ export function resolveTeamColors(homeTeam = {}, awayTeam = {}, altAwayColor = n
 }
 
 export const getTeamColors = resolveTeamColors;
-
-/**
- * Normalizes probabilities (0-1) to whole percentage numbers summing to exactly 100.
- */
-export function normalizePercentages(h = 0, d = 0, a = 0) {
-  let ph = Math.round(h * 100);
-  let pd = Math.round(d * 100);
-  let pa = Math.round(a * 100);
-  const diff = 100 - (ph + pd + pa);
-  if (diff !== 0) {
-    if (ph >= pd && ph >= pa) ph += diff;
-    else if (pa >= pd && pa >= ph) pa += diff;
-    else pd += diff;
-  }
-  return [ph, pd, pa];
-}

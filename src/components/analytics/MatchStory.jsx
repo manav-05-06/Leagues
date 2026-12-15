@@ -10,7 +10,7 @@ export default function MatchStory({ story = [] }) {
     <div className="analytics-card match-story-card">
       <div className="analytics-card-header">
         <h3 className="analytics-card-title">
-          <Sparkles size={14} color="var(--accent-primary, #00ff87)" />
+          <Sparkles size={14} color="var(--accent-primary, #f5d90a)" />
           Match story
         </h3>
       </div>

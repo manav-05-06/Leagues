@@ -1,4 +1,4 @@
-import { playerImageVersion } from './ogData.js';
+import { playerImageVersion, winPercents } from './ogData.js';
 import { COVERED_LEAGUES, LEAGUE_SEO_DATA, toUrlName } from './leagues.js';
 import { paths } from '../routes.js';
 import { resolveSiteUrl } from './site.js';
@@ -178,8 +178,9 @@ export function buildHead(page, siteUrl = resolveSiteUrl()) {
       if (isCovered) {
         ogTitle = `${home.name} vs ${away.name}: prediction, kick-off and line-ups`;
         description = `${league.name}, ${weekdayDate}${venueText}. Our model's win chances`;
-        if (prediction) {
-          description += `: ${home.name} ${Math.round(prediction.home * 100)}%, draw ${Math.round(prediction.draw * 100)}%, ${away.name} ${Math.round(prediction.away * 100)}%`;
+        const chances = winPercents(prediction);
+        if (chances) {
+          description += `: ${home.name} ${chances.home}%, draw ${chances.draw}%, ${away.name} ${chances.away}%`;
         }
         description += ', the most likely scores, and both teams\' recent form.';
       } else {

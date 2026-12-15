@@ -1,4 +1,5 @@
 import { useId, useState } from 'react';
+import Select from './form/Select.jsx';
 import { usePlayerStats, useTeamInfos } from '../hooks/usePlayerStats.js';
 import { statTiles, sumNumbers, nationalRows } from '../ui/playerCareer.js';
 import { fullDay } from '../ui/wikiCareer.js';
@@ -37,9 +38,9 @@ export default function PlayerStats({ card, view, onView, season, onSeason, pref
       {view === 'season' && stats.seasons.length > 1 && (
         <label className="pc-season">
           <span>Season</span>
-          <select value={stats.season || ''} onChange={(e) => onSeason(e.target.value)}>
+          <Select size="sm" value={stats.season || ''} onChange={(e) => onSeason(e.target.value)}>
             {stats.seasons.map((s) => <option key={s.year} value={s.year}>{s.label}</option>)}
-          </select>
+          </Select>
         </label>
       )}
 

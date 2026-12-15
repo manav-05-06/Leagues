@@ -16,7 +16,7 @@
 
 /* Toolbar */
 .tactics-toolbar {
-  background: var(--pitch-card, #0a1c13);
+  background: var(--surface);
   border: 1px solid var(--glass-border-subtle, rgba(255, 255, 255, 0.08));
   border-radius: var(--radius-m);
   padding: 12px 16px;
@@ -74,21 +74,7 @@
   text-transform: uppercase;
 }
 
-.tactics-formation-select {
-  background: var(--surface);
-  border: 1px solid var(--glass-border-subtle, rgba(255, 255, 255, 0.12));
-  border-radius: var(--radius-m);
-  color: var(--accent-primary, var(--accent));
-  padding: 6px 8px;
-  min-height: 44px;
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-}
 
-.tactics-formation-select:focus {
-  outline: 2px solid var(--accent-primary, var(--accent));
-}
 
 .tactics-toolbar-actions {
   display: flex;
@@ -230,7 +216,7 @@
 }
 
 .tactics-squad-panel {
-  background: var(--pitch-card, #0a1c13);
+  background: var(--surface);
   border: 1px solid var(--glass-border-subtle, rgba(255, 255, 255, 0.08));
   border-radius: var(--radius-m);
   padding: 14px;
@@ -324,7 +310,7 @@
 
 /* Mobile Squad Drawer Tabs */
 .mobile-squad-drawer {
-  background: var(--pitch-card, #0a1c13);
+  background: var(--surface);
   border: 1px solid var(--glass-border-subtle, rgba(255, 255, 255, 0.08));
   border-radius: var(--radius-m);
   padding: 12px;
@@ -356,43 +342,9 @@
 }
 
 /* Modals & Sheets */
-.tactics-modal-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(3, 10, 6, 0.85);
-  backdrop-filter: blur(8px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
-  padding: 16px;
-}
 
-.tactics-modal-content {
-  background: var(--surface);
-  border: 1px solid var(--glass-border-subtle, rgba(255, 255, 255, 0.15));
-  border-radius: var(--radius-m);
-  width: 100%;
-  max-width: 520px;
-  max-height: 85vh;
-  display: flex;
-  flex-direction: column;
-  padding: 20px;
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.8);
-  gap: 14px;
-}
 
-.tactics-modal-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
 
-.tactics-modal-title {
-  font-size: 16px;
-  font-weight: 700;
-  margin: 0;
-}
 
 .tactics-team-grid {
   display: grid;
@@ -436,35 +388,14 @@
   line-height: 1.2;
 }
 
-.tactics-search-input {
-  width: 100%;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid var(--glass-border-subtle, rgba(255, 255, 255, 0.12));
-  border-radius: var(--radius-m);
-  padding: 10px 12px;
-  color: #ffffff;
-  font-size: 14px;
-  box-sizing: border-box;
-}
 
-.tactics-formation-select optgroup {
-  background: var(--surface);
-  color: var(--accent-primary, var(--accent));
-  font-weight: 700;
-}
 
-.tactics-formation-select option {
-  background: var(--surface);
-  color: var(--text);
-  padding: 6px 8px;
-}
 
 .tactics-quick-leagues {
   display: flex;
   gap: 6px;
   overflow-x: auto;
   padding-bottom: 4px;
-  scrollbar-width: thin;
 }
 
 .tactics-league-pill {
@@ -499,9 +430,6 @@
   box-shadow: none;
 }
 
-.tactics-search-input:focus {
-  outline: 2px solid var(--accent-primary, var(--accent));
-}
 
 /* Saved boards list */
 .saved-boards-list {
@@ -591,3 +519,6 @@
   .tactics-draw-tools button { padding: 0 9px; }
   .tactics-draw-tools button span:not(.tactics-draw-swatch) { font-size: 0.78rem; }
 }
+
+/* Renaming a saved board */
+.saved-board-rename { width: 160px; min-height: 34px; padding: 0 10px; }

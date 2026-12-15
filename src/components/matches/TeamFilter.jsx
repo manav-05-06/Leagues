@@ -1,8 +1,10 @@
 // Team filter on the matches page: type to search teams, or pick one from the
 // list. A picked team shows as a chip with a link to its team page.
 import { Link } from 'react-router-dom';
-import { Search, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { paths } from '../../routes.js';
+import Select from '../form/Select.jsx';
+import SearchField from '../form/SearchField.jsx';
 
 export default function TeamFilter({
   teams = [],
@@ -24,30 +26,15 @@ export default function TeamFilter({
   return (
     <div className="team-filter" role="search" aria-label="Team filter">
       <div className="team-filter-row">
-        <label className="team-filter-search">
-          <Search size={16} aria-hidden="true" className="team-filter-search-icon" />
-          <span className="sr-only">Search for a team</span>
-          <input
-            type="search"
-            className="team-filter-input"
-            placeholder="Search for a team…"
-            value={teamQuery}
-            onChange={(e) => onQueryChange(e.target.value)}
-            autoComplete="off"
-            enterKeyHint="search"
-          />
-          {teamQuery && (
-            <button
-              type="button"
-              className="team-filter-input-clear"
-              onClick={() => onQueryChange('')}
-              aria-label="Clear team search"
-            >
-              <X size={14} aria-hidden="true" />
-            </button>
-          )}
-        </label>
-        <select
+        <SearchField
+          className="team-filter-search"
+          label="Search for a team"
+          placeholder="Search for a team…"
+          value={teamQuery}
+          onChange={onQueryChange}
+          clearLabel="Clear team search"
+        />
+        <Select
           className="team-filter-select"
           value={teamFilter?.id || ''}
           onChange={(e) => pick(e.target.value)}
@@ -57,7 +44,7 @@ export default function TeamFilter({
           {options.map((t) => (
             <option key={t.id} value={t.id}>{t.name}</option>
           ))}
-        </select>
+        </Select>
       </div>
 
       {filtering && (

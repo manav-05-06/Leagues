@@ -40,10 +40,9 @@ export default function InstallSteps({ isOpen, onClose }) {
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      className="install-steps-modal"
+      heading="Add to Home Screen"
       ariaLabel="Add Matchday Arena to your Home Screen"
     >
-      <h2 className="install-steps-title">Add to Home Screen</h2>
       {browser === 'inapp' ? (
         <>
           <p className="install-steps-lead">

@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import LineChart, { ChartTip } from './LineChart';
 import InfoButton from './InfoButton';
 import Legend from './Legend';
-import { normalizePercentages } from './teamColors';
+import { percents } from '../../ui/percents.js';
 
 const WIN_DOMAIN = [0, 100];
 
@@ -27,15 +27,16 @@ export default function WinChanceCard({
       : 'Prediction';
 
   const [pH, pD, pA] = useMemo(() => {
-    return normalizePercentages(winProb.home, winProb.draw, winProb.away);
+    const p = percents({ home: winProb.home, draw: winProb.draw, away: winProb.away });
+    return [p.home, p.draw, p.away];
   }, [winProb.home, winProb.draw, winProb.away]);
 
   // Next goal probabilities for live match
   const nextGoal = winProb.next_goal;
   const nextGoalParts = useMemo(() => {
     if (!nextGoal) return null;
-    const [ngH, , ngA] = normalizePercentages(nextGoal.home, 0, nextGoal.away);
-    const ngNone = Math.max(0, 100 - (ngH + ngA));
+    // The middle share is "no more goals".
+    const { home: ngH, draw: ngNone, away: ngA } = percents({ home: nextGoal.home, draw: nextGoal.none, away: nextGoal.away });
     const hShort = homeName.slice(0, 3).toUpperCase();
     const aShort = awayName.slice(0, 3).toUpperCase();
     return `Next goal: ${hShort} ${ngH}% · ${aShort} ${ngA}% · No more goals ${ngNone}%`;
@@ -46,7 +47,7 @@ export default function WinChanceCard({
   const chartData = useMemo(() => {
     if (!history || history.length < 2) return [];
     return history.map((pt) => {
-      const [h, d, a] = normalizePercentages(pt.home, pt.draw, pt.away);
+      const { home: h, draw: d, away: a } = percents(pt);
       return {
         minute: pt.minute,
         label: pt.label || `${pt.minute}'`,

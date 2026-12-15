@@ -1,7 +1,8 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronDown, Maximize, Minimize } from 'lucide-react';
+import { Maximize, Minimize } from 'lucide-react';
+import Select from '../form/Select.jsx';
 import { fetchReplayMatches, fetchReplayMeta, fetchReplayFrames } from '../../analyticsApi';
 import { ReplayEngine } from '../../ui/replayEngine.js';
 import { keyMoments, scoreAt, matchClock, lineHeight, speedAt, teamInk } from '../../ui/replay.js';
@@ -45,14 +46,13 @@ export default function ReplayPage({ initialMatchId = null }) {
         {matches.length > 0 && (
           <label className="rp-pick">
             <span className="sr-only">Match</span>
-            <select value={matchId ?? ''} onChange={(e) => setPicked(Number(e.target.value))}>
+            <Select value={matchId ?? ''} onChange={(e) => setPicked(Number(e.target.value))}>
               {matches.map((m) => (
                 <option key={m.id} value={m.id}>
                   {short(m.home_team)} v {short(m.away_team)}, {new Date(m.date_time).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
                 </option>
               ))}
-            </select>
-            <ChevronDown size={16} aria-hidden="true" />
+            </Select>
           </label>
         )}
       </header>

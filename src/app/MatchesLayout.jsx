@@ -7,6 +7,7 @@ import { teamsInMatches, filterByTeam } from "../ui/teamFilter.js";
 import { seasonOptions } from "../ui/seasons.js";
 import FeaturedMatch from "../components/matches/FeaturedMatch.jsx";
 import MyTeams from "../components/home/MyTeams.jsx";
+import Select from '../components/form/Select.jsx';
 import EmptyDay from "../components/matches/EmptyDay.jsx";
 import ScoresDelayedNote from "../components/matches/ScoresDelayedNote.jsx";
 import { pickFeatured, topMatches } from "../ui/matchFormat.js";
@@ -182,7 +183,7 @@ export default function MatchesLayout({
             style={{
               padding: '0.65rem 1.8rem',
               borderRadius: '24px',
-              background: 'var(--accent-primary, #00ff87)',
+              background: 'var(--accent-primary, #f5d90a)',
               color: '#000',
               fontWeight: 700,
               border: 'none',
@@ -275,18 +276,17 @@ export default function MatchesLayout({
             <h1 className="league-page-header-title">{currentLeague.name}</h1>
           </div>
           <div className="league-page-header-actions">
-            <select
+            <Select
               value={selectedSeason}
               onChange={(e) =>
                 onSeasonChange ? onSeasonChange(e.target.value) : setSelectedSeason(e.target.value)
               }
-              className="season-select-styled"
               aria-label="Select season"
             >
               {seasonOptions(selectedLeague, { selected: selectedSeason }).map((s) => (
                 <option key={s.value} value={s.value}>{s.label} Season</option>
               ))}
-            </select>
+            </Select>
           </div>
         </div>
       )}
