@@ -52,7 +52,9 @@ export default function MatchesLayout({
 
   const handlePointerDown = (e) => {
     if (selectedLeague !== 'all' || !onDateChange) return;
-    if (e.target.closest('.league-chips-container, .date-strip-container, .team-panel, input, button, select, a, textarea')) {
+    // React passes on swipes inside popups opened from here: those aren't for the list.
+    if (!e.currentTarget.contains(e.target)) return;
+    if (e.target.closest('.league-chips-container, .date-strip-wrap, .team-panel, input, button, select, a, textarea')) {
       return;
     }
     touchStartRef.current = { x: e.clientX, y: e.clientY };

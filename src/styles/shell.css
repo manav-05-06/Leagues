@@ -625,14 +625,8 @@
   margin-top: 2px;
 }
 
-.date-strip-picker-wrapper {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  flex-shrink: 0;
-}
-
 .date-strip-picker-btn {
+  flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -655,17 +649,6 @@
 .date-strip-picker-btn:focus-visible {
   outline: 2px solid var(--accent-primary, #f5d90a);
   outline-offset: 2px;
-}
-
-.date-strip-hidden-input {
-  position: absolute;
-  opacity: 0;
-  pointer-events: none;
-  width: 0;
-  height: 0;
-  border: 0;
-  padding: 0;
-  margin: 0;
 }
 
 /* Thin 2px indeterminate progress bar */

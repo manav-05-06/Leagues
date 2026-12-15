@@ -101,3 +101,36 @@ export function dayParts(dateKey, todayKey) {
     aria: relative ? `${relative}, ${full}` : full,
   };
 }
+
+const pad = (n) => String(n).padStart(2, '0');
+
+/** The same day `n` months on, or that month's last day if it's shorter (31 Jan + 1 → 28 Feb). */
+export function shiftMonth(isoKey, n) {
+  const d = parseDate(isoKey);
+  const first = new Date(d.getFullYear(), d.getMonth() + n, 1);
+  const lastDay = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
+  return `${first.getFullYear()}-${pad(first.getMonth() + 1)}-${pad(Math.min(d.getDate(), lastDay))}`;
+}
+
+/**
+ * The calendar page a day is on: six weeks, Monday first, always 42 days so the
+ * page keeps its height from month to month.
+ * @returns {{ key: string, day: number, inMonth: boolean, weekend: boolean }[][]}
+ */
+export function monthWeeks(isoKey) {
+  const month = parseDate(isoKey).getMonth();
+  const first = `${toIsoDateKey(isoKey).slice(0, 8)}01`;
+  const start = shiftDate(first, -((parseDate(first).getDay() + 6) % 7));
+  return Array.from({ length: 6 }, (_, w) => Array.from({ length: 7 }, (__, i) => {
+    const key = shiftDate(start, w * 7 + i);
+    const d = parseDate(key);
+    return { key, day: d.getDate(), inMonth: d.getMonth() === month, weekend: i > 4 };
+  }));
+}
+
+/** Shortcuts under the calendar: today, tomorrow and the first Saturday after that. */
+export function quickDays(todayKey) {
+  const tomorrow = shiftDate(todayKey, 1);
+  const saturday = shiftDate(tomorrow, ((6 - parseDate(tomorrow).getDay() + 7) % 7) || 7);
+  return [todayKey, tomorrow, saturday].map((key) => ({ key, label: dayLabel(key, todayKey, { includeMonth: true }) }));
+}
