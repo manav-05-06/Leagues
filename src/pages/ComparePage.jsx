@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Search, X, Plus, ArrowLeftRight } from 'lucide-react';
+import { X, Plus, ArrowLeftRight } from 'lucide-react';
 import { useAppStore } from '../store.js';
 import { usePlayerProfile, usePlayerSearch } from '../hooks/useMatches';
 import { usePlayerStats } from '../hooks/usePlayerStats.js';
@@ -9,6 +9,8 @@ import { playerCard, birthYear } from '../ui/playerCard.js';
 import { playerNumbers, compareRows, shareOf, playerParam, parsePlayerParam } from '../ui/playerCompare.js';
 import { paths } from '../routes.js';
 import PlayerPhoto from '../components/PlayerPhoto';
+import Select from '../components/form/Select.jsx';
+import SearchField from '../components/form/SearchField.jsx';
 import './ComparePage.css';
 
 // Who to look up: null while the profile loads, nobody when it failed.
@@ -268,9 +270,9 @@ function Slot({ side, card, year, loading, failed, active, onPick, onRemove, onO
       {stats?.seasons.length > 0 && (
         <label className="cmp-season">
           <span className="sr-only">{card.name}&apos;s season</span>
-          <select value={stats.season || ''} onChange={(e) => onSeason(e.target.value)}>
+          <Select size="sm" value={stats.season || ''} onChange={(e) => onSeason(e.target.value)}>
             {stats.seasons.map((s) => <option key={s.year} value={s.year}>{s.label}</option>)}
-          </select>
+          </Select>
         </label>
       )}
       <button type="button" className={`cmp-change ${active ? 'is-active' : ''}`} onClick={onPick}>Change</button>
@@ -295,17 +297,12 @@ function Picker({ label, exclude, onChoose, onCancel }) {
   return (
     <section className="cmp-pick" aria-label={`Choose the ${label} player`}>
       <div className="cmp-search" role="search">
-        <Search size={18} className="cmp-search-icon" aria-hidden="true" />
-        <input
-          ref={inputRef}
-          type="search"
-          className="cmp-input"
+        <SearchField
+          label={`Search for the ${label} player`}
           placeholder={`Search for the ${label} player`}
-          aria-label={`Search for the ${label} player`}
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          autoComplete="off"
-          spellCheck="false"
+          onChange={setQuery}
+          ref={inputRef}
         />
         {onCancel && <button type="button" className="cmp-cancel" onClick={onCancel}>Cancel</button>}
       </div>

@@ -60,7 +60,7 @@ export default function LineupPitch({
             gap: '4px',
             padding: '3px',
             borderRadius: '10px',
-            background: 'rgba(15, 23, 42, 0.6)',
+            background: 'var(--surface-2)',
             border: '1px solid var(--glass-border-subtle, rgba(255, 255, 255, 0.08))',
           }}
         >
@@ -190,7 +190,7 @@ export default function LineupPitch({
                     cy={player.y}
                     r={6.8}
                     fill="none"
-                    stroke="var(--accent-primary, #00ff87)"
+                    stroke="var(--accent-primary, #f5d90a)"
                     strokeWidth={1.2}
                   />
                 )}
@@ -200,7 +200,7 @@ export default function LineupPitch({
                   cx={player.x}
                   cy={player.y}
                   r={4.8}
-                  fill={isSelected ? 'var(--accent-primary, #00ff87)' : '#0f172a'}
+                  fill={isSelected ? 'var(--accent-primary, #f5d90a)' : '#1f1f22'}
                   stroke={isSelected ? '#ffffff' : teamColor}
                   strokeWidth={1.2}
                 />
@@ -225,7 +225,7 @@ export default function LineupPitch({
                   textAnchor="middle"
                   fontSize="2.8"
                   fontWeight="600"
-                  fill={isSelected ? 'var(--accent-primary, #00ff87)' : '#e2e8f0'}
+                  fill={isSelected ? 'var(--accent-primary, #f5d90a)' : '#e2e8f0'}
                   stroke="#000000"
                   strokeWidth="0.3"
                   paintOrder="stroke"
@@ -279,7 +279,7 @@ export default function LineupPitch({
               right: '12px',
               borderRadius: '10px',
               border: '1px solid var(--glass-border-subtle, rgba(255, 255, 255, 0.12))',
-              background: 'rgba(15, 23, 42, 0.95)',
+              background: 'var(--surface-2)',
               padding: '12px',
               fontSize: '12px',
               boxShadow: '0 10px 25px rgba(0, 0, 0, 0.5)',
@@ -331,12 +331,12 @@ export default function LineupPitch({
                   }
                   style={{
                     borderRadius: '6px',
-                    background: 'rgba(0, 255, 135, 0.12)',
-                    border: '1px solid rgba(0, 255, 135, 0.3)',
+                    background: 'rgba(245, 217, 10, 0.12)',
+                    border: '1px solid rgba(245, 217, 10, 0.3)',
                     padding: '6px 10px',
                     fontSize: '11px',
                     fontWeight: 600,
-                    color: 'var(--accent-primary, #00ff87)',
+                    color: 'var(--accent-primary, #f5d90a)',
                     cursor: 'pointer',
                   }}
                 >
@@ -366,7 +366,7 @@ export default function LineupPitch({
                 <span style={{ display: 'block', fontSize: '10px', color: 'var(--text-muted)', textTransform: 'uppercase' }}>
                   xG
                 </span>
-                <span style={{ fontWeight: 700, color: 'var(--accent-primary, #00ff87)', fontFamily: 'monospace' }}>
+                <span style={{ fontWeight: 700, color: 'var(--accent-primary, #f5d90a)', fontFamily: 'monospace' }}>
                   {selectedPlayer.xg?.toFixed(2) || '0.00'}
                 </span>
               </div>
@@ -446,7 +446,7 @@ export default function LineupPitch({
                   gap: '6px',
                   padding: '4px 8px',
                   borderRadius: '6px',
-                  background: 'rgba(15, 23, 42, 0.5)',
+                  background: 'var(--surface-2)',
                   border: '1px solid var(--glass-border-subtle, rgba(255, 255, 255, 0.06))',
                   fontSize: '12px',
                   color: 'var(--text-main)',
@@ -461,7 +461,7 @@ export default function LineupPitch({
                 </span>
                 <span>{b.name}</span>
                 {b.subbed_in && (
-                  <span style={{ color: 'var(--accent-primary, #00ff87)', fontSize: '10px' }}>↑ In</span>
+                  <span style={{ color: 'var(--accent-primary, #f5d90a)', fontSize: '10px' }}>↑ In</span>
                 )}
                 {b.yellow_cards > 0 && <span style={{ fontSize: '10px' }}>🟨</span>}
                 {b.red_cards > 0 && <span style={{ fontSize: '10px' }}>🟥</span>}

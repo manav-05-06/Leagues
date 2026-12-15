@@ -26,6 +26,15 @@ describe('PredictionCard', () => {
     expect(screen.getByText(/doesn’t know about injuries/)).toBeInTheDocument();
   });
 
+  it('rounds the bar as the API rounds its sentences', () => {
+    hook.value = { data: { ...PREDICTION, win_probability: { home: 0.0647, draw: 0.112, away: 0.8233 } }, isLoading: false, isError: false };
+    renderWithApp(<PredictionCard match={MATCH} />);
+    // The API's verdict for these chances says 82%.
+    expect(screen.getByText('Osasuna 82%')).toBeInTheDocument();
+    expect(screen.getByText('Draw 11%')).toBeInTheDocument();
+    expect(screen.getByText('Real Madrid 7%')).toBeInTheDocument();
+  });
+
   it('still works without reasons (older API)', () => {
     hook.value = { data: PREDICTION, isLoading: false, isError: false };
     renderWithApp(<PredictionCard match={MATCH} />);

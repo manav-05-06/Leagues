@@ -13,7 +13,7 @@ export default function SiteFooter() {
       style={{
         marginTop: '60px',
         borderTop: '1px solid rgba(255, 255, 255, 0.08)',
-        background: 'rgba(5, 12, 8, 0.95)',
+        background: 'var(--bg)',
         padding: '40px 20px 60px',
         color: 'var(--text-muted, #94a3b8)',
         fontSize: '13px',
@@ -31,7 +31,7 @@ export default function SiteFooter() {
               Real-time football scores, expected goals (xG), shot maps, interactive tactics boards and 2D and 3D tracking replays across 19 global competitions.
             </p>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 14px' }}>
-              <Link to={paths.about()} style={{ color: 'var(--accent-primary, #00ff87)', textDecoration: 'none', fontWeight: 600 }}>
+              <Link to={paths.about()} style={{ color: 'var(--accent-primary, #f5d90a)', textDecoration: 'none', fontWeight: 600 }}>
                 About & Data
               </Link>
               <Link to={paths.tactics()} style={{ color: '#f8fafc', textDecoration: 'none' }}>
@@ -64,7 +64,7 @@ export default function SiteFooter() {
                     {l.name}
                   </Link>
                   <span style={{ color: 'rgba(255, 255, 255, 0.2)' }}>·</span>
-                  <Link to={paths.table(l.id)} style={{ color: 'var(--accent-primary, #00ff87)', textDecoration: 'none', fontSize: '12px' }}>
+                  <Link to={paths.table(l.id)} style={{ color: 'var(--accent-primary, #f5d90a)', textDecoration: 'none', fontSize: '12px' }}>
                     Table
                   </Link>
                 </li>
@@ -84,7 +84,7 @@ export default function SiteFooter() {
                     {l.name}
                   </Link>
                   <span style={{ color: 'rgba(255, 255, 255, 0.2)' }}>·</span>
-                  <Link to={paths.table(l.id)} style={{ color: 'var(--accent-primary, #00ff87)', textDecoration: 'none', fontSize: '12px' }}>
+                  <Link to={paths.table(l.id)} style={{ color: 'var(--accent-primary, #f5d90a)', textDecoration: 'none', fontSize: '12px' }}>
                     Table
                   </Link>
                 </li>
@@ -104,7 +104,7 @@ export default function SiteFooter() {
                     {l.name}
                   </Link>
                   <span style={{ color: 'rgba(255, 255, 255, 0.2)' }}>·</span>
-                  <Link to={paths.table(l.id)} style={{ color: 'var(--accent-primary, #00ff87)', textDecoration: 'none', fontSize: '12px' }}>
+                  <Link to={paths.table(l.id)} style={{ color: 'var(--accent-primary, #f5d90a)', textDecoration: 'none', fontSize: '12px' }}>
                     Table
                   </Link>
                 </li>

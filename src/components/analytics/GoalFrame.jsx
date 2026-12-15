@@ -3,23 +3,12 @@ import GoalMouth from './pitch/GoalMouth';
 import { getGoalMouthCoords } from './pitch/pitchUtils';
 import InfoButton from './InfoButton';
 import Legend from './Legend';
+import { LazyShots3D, ShotViewSwitch } from './ShotView.jsx';
+import { useShotView } from '../../hooks/useShotView.js';
+import { formatOutcome, isOnTarget } from '../../ui/shotPath.js';
 
 const INFO_TEXT =
   'Where on-target shots were heading in the goal, and whether the keeper stopped them.';
-
-function formatOutcome(outcome) {
-  if (!outcome) return 'Shot';
-  switch (outcome.toLowerCase()) {
-    case 'goal':
-      return 'Goal';
-    case 'saved':
-      return 'Saved';
-    case 'woodwork':
-      return 'Hit woodwork';
-    default:
-      return outcome;
-  }
-}
 
 export default function GoalFrame({
   shots = [],
@@ -29,16 +18,10 @@ export default function GoalFrame({
   const home = match?.home || {};
   const away = match?.away || {};
 
-  // Filter to only shots on target (goals and saves) or woodwork
-  const onTargetShots = useMemo(() => {
-    return shots.filter((s) => {
-      const outcome = (s.outcome || '').toLowerCase();
-      if (outcome === 'goal' || outcome === 'saved') return true;
-      const { onTarget } = getGoalMouthCoords(s);
-      return onTarget;
-    });
-  }, [shots]);
+  // Goals and saves, as in the official count
+  const onTargetShots = useMemo(() => shots.filter(isOnTarget), [shots]);
 
+  const [view, setView] = useShotView('analytics_goal_view');
   const [selectedTeam, setSelectedTeam] = useState('all');
 
   const homeOnTargetCount = useMemo(
@@ -72,12 +55,17 @@ export default function GoalFrame({
     <div className="analytics-card">
       <div className="analytics-card-header">
         <h3 className="analytics-card-title">Shots on Target</h3>
-        <InfoButton text={INFO_TEXT} />
+        <div className="shot-card-tools">
+          <ShotViewSwitch view={view} onChange={setView} label="Shots on target view" />
+          <InfoButton text={INFO_TEXT} />
+        </div>
       </div>
 
       <Legend
-        teamA={{ name: home.name || 'Home', color: colors.home }}
-        teamB={{ name: away.name || 'Away', color: colors.away }}
+        homeName={home.name || 'Home'}
+        homeColor={colors.home}
+        awayName={away.name || 'Away'}
+        awayColor={colors.away}
       />
 
       {/* Filter Chips */}
@@ -115,69 +103,80 @@ export default function GoalFrame({
       </div>
 
       {/* Goal Mouth SVG */}
-      <div className="goal-frame-stage">
-        <GoalMouth>
-          {filteredShots.map((shot) => {
-            const { x, y } = getGoalMouthCoords(shot);
-            const isHomeShot = String(shot.team_id) === String(home.id);
-            const teamColor = isHomeShot ? colors.home : colors.away;
-            const radius = Math.max(2.2, Math.min(5.5, 2.2 + (shot.xg || 0) * 4.0));
-            const isSelected = activeShot?.id === shot.id;
-            const outcome = (shot.outcome || '').toLowerCase();
+      {view === '3d' ? (
+        <LazyShots3D
+          mode="goal"
+          shots={filteredShots}
+          activeId={activeShot?.id}
+          onSelect={setTappedShot}
+          homeId={home.id}
+          colors={colors}
+        />
+      ) : (
+        <div className="goal-frame-stage">
+          <GoalMouth>
+            {filteredShots.map((shot) => {
+              const { x, y } = getGoalMouthCoords(shot);
+              const isHomeShot = String(shot.team_id) === String(home.id);
+              const teamColor = isHomeShot ? colors.home : colors.away;
+              const radius = Math.max(2.2, Math.min(5.5, 2.2 + (shot.xg || 0) * 4.0));
+              const isSelected = activeShot?.id === shot.id;
+              const outcome = (shot.outcome || '').toLowerCase();
 
-            return (
-              <g
-                key={`gm-${shot.id}`}
-                className="shot-symbol"
-                tabIndex={0}
-                role="button"
-                aria-label={`${shot.player_name || 'Player'}, minute ${shot.minute}, ${outcome}, ${Math.round((shot.xg || 0) * 100)}% chance`}
-                onClick={() => setTappedShot(shot)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    setTappedShot(shot);
-                  }
-                }}
-              >
-                {/* Active Selection Glow / Ring */}
-                {isSelected && (
-                  <circle
-                    cx={x}
-                    cy={y}
-                    r={radius + 2.0}
-                    fill="none"
-                    stroke="#ffffff"
-                    strokeWidth={1.2}
-                    opacity={0.9}
-                  />
-                )}
+              return (
+                <g
+                  key={`gm-${shot.id}`}
+                  className="shot-symbol"
+                  tabIndex={0}
+                  role="button"
+                  aria-label={`${shot.player_name || 'Player'}, minute ${shot.minute}, ${formatOutcome(shot.outcome)}, ${Math.round((shot.xg || 0) * 100)}% chance`}
+                  onClick={() => setTappedShot(shot)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setTappedShot(shot);
+                    }
+                  }}
+                >
+                  {/* Active Selection Glow / Ring */}
+                  {isSelected && (
+                    <circle
+                      cx={x}
+                      cy={y}
+                      r={radius + 2.0}
+                      fill="none"
+                      stroke="#ffffff"
+                      strokeWidth={1.2}
+                      opacity={0.9}
+                    />
+                  )}
 
-                {/* Outcome shape: filled for goal, open for saved/other */}
-                {outcome === 'goal' ? (
-                  <circle
-                    cx={x}
-                    cy={y}
-                    r={radius}
-                    fill={teamColor}
-                    stroke="#ffffff"
-                    strokeWidth={0.8}
-                  />
-                ) : (
-                  <circle
-                    cx={x}
-                    cy={y}
-                    r={radius}
-                    fill="transparent"
-                    stroke={teamColor}
-                    strokeWidth={1.6}
-                  />
-                )}
-              </g>
-            );
-          })}
-        </GoalMouth>
-      </div>
+                  {/* Outcome shape: filled for goal, open for saved/other */}
+                  {outcome === 'goal' ? (
+                    <circle
+                      cx={x}
+                      cy={y}
+                      r={radius}
+                      fill={teamColor}
+                      stroke="#ffffff"
+                      strokeWidth={0.8}
+                    />
+                  ) : (
+                    <circle
+                      cx={x}
+                      cy={y}
+                      r={radius}
+                      fill="transparent"
+                      stroke={teamColor}
+                      strokeWidth={1.6}
+                    />
+                  )}
+                </g>
+              );
+            })}
+          </GoalMouth>
+        </div>
+      )}
 
       {/* Legend */}
       <div className="shot-map-legend">
@@ -186,7 +185,7 @@ export default function GoalFrame({
             <span style={{ fontSize: '13px' }}>●</span> Goal
           </span>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-            <span style={{ fontSize: '13px' }}>○</span> Saved / On frame
+            <span style={{ fontSize: '13px' }}>○</span> Saved
           </span>
         </div>
         <div>Bigger circle = better chance</div>

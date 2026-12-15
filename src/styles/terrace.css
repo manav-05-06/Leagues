@@ -228,13 +228,6 @@ body {
   text-transform: uppercase;
 }
 
-.season-select-styled {
-  border-radius: var(--radius-s);
-  background: var(--surface);
-  border: 1px solid var(--line);
-  color: var(--text);
-  box-shadow: none;
-}
 
 /* ---------- Match groups: scarf stripe + condensed header ---------- */
 .match-group-section {
@@ -583,13 +576,6 @@ body {
 .bottom-tab-badge {
   background: var(--live);
   color: #ffffff;
-}
-
-.more-sheet-modal,
-.league-picker-modal {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-m);
 }
 
 .league-picker-item,

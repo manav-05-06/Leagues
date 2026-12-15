@@ -218,11 +218,21 @@ export default function AccuracyPage() {
             <h2 id="accuracy-method">How we test it</h2>
             <ul>
               <li>
-                The model learns from the earlier matches in each league, then predicts every later match without
-                seeing its result. That is the same position it is in before a real kick-off.
+                We replay past seasons week by week. Every Tuesday the model’s team ratings are worked out again
+                from the results so far, then used to predict that week’s matches. That is exactly how the
+                predictions on this site are made, so the model never sees a result before predicting it.
+              </li>
+              <li>
+                A quarter of each team’s rating comes from its shots and shots on target, and the rest from goals.
+                Goals involve a lot of luck, and shots help show how well a team really played. On past matches this
+                made our percentages closer to what happened, though overall it didn’t pick more winners.
               </li>
               <li>
                 The test runs again every week with the latest results, so these numbers stay current.
+              </li>
+              <li>
+                The first matches in our records are only used to get the ratings started, and a match is left out
+                if one of the teams has no rating yet, such as a newly promoted side’s first game.
               </li>
               {cupSample && (
                 <li>

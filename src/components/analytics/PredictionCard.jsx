@@ -1,8 +1,8 @@
 import { useMemo } from 'react';
 import InfoButton from './InfoButton';
-import Legend from './Legend';
-import { normalizePercentages } from './teamColors';
+import { percents } from '../../ui/percents.js';
 import { usePrematchPrediction } from '../../hooks/usePrematchPrediction';
+import MissingPlayers from './MissingPlayers';
 import SlowServiceNote from '../SlowServiceNote';
 import ShareButton from '../ShareButton';
 import { paths } from '../../routes.js';
@@ -13,6 +13,7 @@ const INFO_TEXT =
 
 export default function PredictionCard({
   match,
+  rosters,
   colors = { home: '#00ff87', away: '#00f2fe', draw: '#64748b' },
   onOpenAccuracy,
 }) {
@@ -25,7 +26,8 @@ export default function PredictionCard({
 
   const [pH, pD, pA] = useMemo(() => {
     if (!winProb) return [33, 34, 33];
-    return normalizePercentages(winProb.home, winProb.draw, winProb.away);
+    const p = percents(winProb);
+    return [p.home, p.draw, p.away];
   }, [winProb]);
 
   const topScores = useMemo(() => {
@@ -72,12 +74,6 @@ export default function PredictionCard({
           <InfoButton text={INFO_TEXT} />
         </div>
       </div>
-
-      <Legend
-        teamA={{ name: home.name || 'Home', color: colors.home }}
-        teamB={{ name: away.name || 'Away', color: colors.away }}
-        draw={{ name: 'Draw', color: colors.draw }}
-      />
 
       {/* 3-Part Bar */}
       <div className="win-prob-bar-container">
@@ -137,6 +133,9 @@ export default function PredictionCard({
         </div>
       )}
 
+      {/* Once the line-ups are out: who's missing. The model doesn't know, so it's said separately. */}
+      <MissingPlayers rosters={rosters} leagueSlug={match?.leagueSlug} home={home} away={away} />
+
       {/* Why: the model's own reasons (from its team ratings), when the API sends them */}
       {prediction.reasoning?.points?.length > 0 && (
         <div className="prediction-why">
@@ -144,7 +143,7 @@ export default function PredictionCard({
           <ul>
             {prediction.reasoning.points.map((point) => <li key={point}>{point}</li>)}
           </ul>
-          <p className="prediction-why-note">Based on results only: the model doesn’t know about injuries or suspensions.</p>
+          <p className="prediction-why-note">Based on past matches only: the model doesn’t know about injuries or suspensions.</p>
         </div>
       )}
 

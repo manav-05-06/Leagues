@@ -160,21 +160,6 @@ button.cmp-name:hover, button.cmp-name:focus-visible { text-decoration-color: va
 /* Picker */
 .cmp-pick { display: flex; flex-direction: column; gap: 8px; padding: 12px; background: var(--surface); border-radius: var(--radius-m); }
 .cmp-search { position: relative; display: flex; align-items: center; gap: 8px; }
-.cmp-search-icon { position: absolute; left: 14px; color: var(--text-3); pointer-events: none; }
-.cmp-input {
-  flex: 1;
-  min-width: 0;
-  min-height: 48px;
-  padding: 0 14px 0 42px;
-  background: var(--bg);
-  color: var(--text);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-m);
-  font: 600 1rem var(--font-text);
-}
-.cmp-input::placeholder { color: var(--text-3); font-weight: 500; }
-.cmp-input::-webkit-search-cancel-button { display: none; }
-.cmp-input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 .cmp-cancel { min-height: 48px; padding: 0 12px; border: 0; background: none; color: var(--text-2); font: 600 0.9rem var(--font-text); cursor: pointer; }
 .cmp-cancel:hover, .cmp-cancel:focus-visible { color: var(--text); }
 .cmp-hint { margin: 4px 2px; font-size: 0.85rem; color: var(--text-3); }
@@ -200,20 +185,6 @@ button.cmp-name:hover, button.cmp-name:focus-visible { text-decoration-color: va
 
 /* A slot's season */
 .cmp-season { max-width: 100%; }
-.cmp-season select {
-  max-width: 100%;
-  min-height: 36px;
-  padding: 0 8px;
-  background: var(--surface-2);
-  color: var(--text);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-s);
-  font: inherit;
-  font-size: 0.85rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-.cmp-season select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
 
 /* Stats */
 .cmp-table { display: flex; flex-direction: column; gap: 10px; }

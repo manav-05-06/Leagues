@@ -77,7 +77,7 @@
   top: 0;
   z-index: 30;
   height: var(--topbar-h);
-  background: rgba(10, 28, 19, 0.85);
+  background: var(--bg);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--glass-border-subtle, rgba(255, 255, 255, 0.08));
@@ -105,7 +105,7 @@
 }
 
 .topbar-brand-name {
-  font-family: 'Chakra Petch', sans-serif;
+  font-family: var(--font-display);
   letter-spacing: -0.02em;
 }
 
@@ -147,12 +147,12 @@
   }
 
   .topbar-nav-link[aria-current="page"] {
-    color: var(--accent-primary, #00ff87);
-    background: rgba(0, 255, 135, 0.12);
+    color: var(--accent-primary, #f5d90a);
+    background: rgba(245, 217, 10, 0.12);
   }
 
   .topbar-nav-link:focus-visible {
-    outline: 2px solid var(--accent-primary, #00ff87);
+    outline: 2px solid var(--accent-primary, #f5d90a);
     outline-offset: 2px;
   }
 }
@@ -255,13 +255,13 @@
 
 .league-chip[aria-current="page"],
 .league-chip.active {
-  background: rgba(0, 255, 135, 0.15);
-  border: 1px solid var(--accent-primary, #00ff87);
+  background: rgba(245, 217, 10, 0.15);
+  border: 1px solid var(--accent-primary, #f5d90a);
   color: var(--text-main, #f8fafc);
 }
 
 .league-chip:focus-visible {
-  outline: 2px solid var(--accent-primary, #00ff87);
+  outline: 2px solid var(--accent-primary, #f5d90a);
   outline-offset: 2px;
 }
 
@@ -285,97 +285,6 @@
 /* ==========================================================================
    League Picker Sheet Component (G5.3)
    ========================================================================== */
-.league-picker-modal {
-  max-width: 560px !important;
-  width: 92% !important;
-  max-height: 85vh !important;
-  display: flex !important;
-  flex-direction: column !important;
-  padding: 24px 20px !important;
-  background: rgba(14, 26, 19, 0.98) !important;
-  backdrop-filter: blur(20px) !important;
-  -webkit-backdrop-filter: blur(20px) !important;
-  border: 1px solid var(--glass-border-subtle, rgba(255, 255, 255, 0.1)) !important;
-  border-radius: var(--radius-m) !important;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7) !important;
-}
-
-@media (max-width: 767px) {
-  .league-picker-modal {
-    position: fixed !important;
-    bottom: 0 !important;
-    left: 0 !important;
-    right: 0 !important;
-    top: auto !important;
-    width: 100% !important;
-    max-width: 100% !important;
-    border-bottom-left-radius: 0 !important;
-    border-bottom-right-radius: 0 !important;
-    border-bottom: none !important;
-    padding: 20px 16px calc(24px + env(safe-area-inset-bottom, 0px)) !important;
-  }
-}
-
-.league-picker-header {
-  margin-bottom: 14px;
-}
-
-.league-picker-title {
-  font-family: 'Chakra Petch', sans-serif;
-  font-size: 1.25rem;
-  font-weight: 700;
-  color: var(--text-main, #f8fafc);
-  margin: 0;
-}
-
-.league-picker-search-wrapper {
-  position: relative;
-  display: flex;
-  align-items: center;
-  margin-bottom: 16px;
-  width: 100%;
-}
-
-.league-picker-search-icon {
-  position: absolute;
-  left: 12px;
-  top: 50%;
-  transform: translateY(-50%);
-  color: var(--text-muted, #94a89d);
-  pointer-events: none;
-  z-index: 1;
-}
-
-.league-picker-search-input {
-  width: 100%;
-  height: 42px;
-  padding: 0 14px 0 38px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: var(--radius-s);
-  color: var(--text-main, #f8fafc);
-  font-size: 0.95rem;
-  outline: none;
-  box-sizing: border-box;
-  transition: border-color 0.15s ease, background 0.15s ease;
-}
-
-.league-picker-search-input::placeholder {
-  color: var(--text-muted, #94a89d);
-  opacity: 1;
-}
-
-.league-picker-search-input:focus {
-  border-color: var(--accent-primary, #00ff87);
-  background: rgba(255, 255, 255, 0.08);
-}
-
-.league-picker-body {
-  overflow-y: auto;
-  flex: 1;
-  padding-right: 4px;
-}
-
 .league-picker-empty {
   text-align: center;
   padding: 32px 16px;
@@ -400,7 +309,7 @@
 }
 
 .league-picker-category-icon {
-  color: var(--accent-primary, #00ff87);
+  color: var(--accent-primary, #f5d90a);
 }
 
 .league-picker-grid {
@@ -432,14 +341,14 @@
 
 .league-picker-item:hover {
   background: rgba(255, 255, 255, 0.08);
-  color: var(--accent-primary, #00ff87);
+  color: var(--accent-primary, #f5d90a);
 }
 
 .league-picker-item[aria-current="page"],
 .league-picker-item.active {
-  background: rgba(0, 255, 135, 0.15);
-  border: 1px solid var(--accent-primary, #00ff87);
-  color: var(--accent-primary, #00ff87);
+  background: rgba(245, 217, 10, 0.15);
+  border: 1px solid var(--accent-primary, #f5d90a);
+  color: var(--accent-primary, #f5d90a);
 }
 
 .league-picker-item-logo {
@@ -487,7 +396,7 @@
 }
 
 .league-page-header-title {
-  font-family: 'Chakra Petch', sans-serif;
+  font-family: var(--font-display);
   font-size: 1.4rem;
   font-weight: 700;
   color: var(--text-main, #f8fafc);
@@ -518,12 +427,12 @@
 }
 
 .topbar-search-link[aria-current="page"] {
-  color: var(--accent-primary, #00ff87);
-  background: rgba(0, 255, 135, 0.12);
+  color: var(--accent-primary, #f5d90a);
+  background: rgba(245, 217, 10, 0.12);
 }
 
 .topbar-search-link:focus-visible {
-  outline: 2px solid var(--accent-primary, #00ff87);
+  outline: 2px solid var(--accent-primary, #f5d90a);
   outline-offset: 2px;
 }
 
@@ -544,7 +453,7 @@
     z-index: 30;
     height: var(--tabbar-h);
     padding-bottom: env(safe-area-inset-bottom, 0px);
-    background: rgba(10, 28, 19, 0.92);
+    background: var(--bg);
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
     border-top: 1px solid var(--glass-border-subtle, rgba(255, 255, 255, 0.08));
@@ -579,7 +488,7 @@
 
   .bottom-tab-item[aria-current="page"],
   .bottom-tab-item.active {
-    color: var(--accent-primary, #00ff87);
+    color: var(--accent-primary, #f5d90a);
     font-weight: 700;
   }
 
@@ -599,7 +508,7 @@
   }
 
   .bottom-tab-item:focus-visible {
-    outline: 2px solid var(--accent-primary, #00ff87);
+    outline: 2px solid var(--accent-primary, #f5d90a);
     outline-offset: -2px;
   }
 }
@@ -607,38 +516,6 @@
 /* ==========================================================================
    MoreSheet Component
    ========================================================================== */
-.more-sheet-modal {
-  position: fixed !important;
-  bottom: 0 !important;
-  left: 0 !important;
-  right: 0 !important;
-  top: auto !important;
-  transform: none !important;
-  max-width: 500px !important;
-  margin: 0 auto !important;
-  border-bottom-left-radius: 0 !important;
-  border-bottom-right-radius: 0 !important;
-  border-top-left-radius: var(--radius-m) !important;
-  border-top-right-radius: var(--radius-m) !important;
-  padding: 20px 16px calc(24px + env(safe-area-inset-bottom, 0px)) !important;
-  background: rgba(14, 26, 19, 0.98) !important;
-  backdrop-filter: blur(20px) !important;
-  -webkit-backdrop-filter: blur(20px) !important;
-  border: 1px solid var(--glass-border-subtle, rgba(255, 255, 255, 0.1)) !important;
-  border-bottom: none !important;
-  box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.6) !important;
-}
-
-.more-sheet-title {
-  font-family: 'Chakra Petch', sans-serif;
-  font-size: 1.15rem;
-  font-weight: 700;
-  color: var(--text-main, #f8fafc);
-  margin: 0 0 16px 0;
-  padding-bottom: 12px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-}
-
 .more-sheet-list {
   display: flex;
   flex-direction: column;
@@ -662,16 +539,16 @@
 
 .more-sheet-link:hover {
   background: rgba(255, 255, 255, 0.08);
-  color: var(--accent-primary, #00ff87);
+  color: var(--accent-primary, #f5d90a);
 }
 
 .more-sheet-link[aria-current="page"] {
-  background: rgba(0, 255, 135, 0.12);
-  color: var(--accent-primary, #00ff87);
+  background: rgba(245, 217, 10, 0.12);
+  color: var(--accent-primary, #f5d90a);
 }
 
 .more-sheet-link:focus-visible {
-  outline: 2px solid var(--accent-primary, #00ff87);
+  outline: 2px solid var(--accent-primary, #f5d90a);
   outline-offset: 2px;
 }
 
@@ -729,14 +606,14 @@
 
 .date-strip-cell[aria-pressed="true"],
 .date-strip-cell.active {
-  background: rgba(0, 255, 135, 0.15);
-  border: 1px solid var(--accent-primary, #00ff87);
+  background: rgba(245, 217, 10, 0.15);
+  border: 1px solid var(--accent-primary, #f5d90a);
   color: var(--text-main, #f8fafc);
   font-weight: 700;
 }
 
 .date-strip-cell:focus-visible {
-  outline: 2px solid var(--accent-primary, #00ff87);
+  outline: 2px solid var(--accent-primary, #f5d90a);
   outline-offset: 2px;
 }
 
@@ -744,7 +621,7 @@
   width: 4px;
   height: 4px;
   border-radius: 50%;
-  background-color: var(--accent-primary, #00ff87);
+  background-color: var(--accent-primary, #f5d90a);
   margin-top: 2px;
 }
 
@@ -776,7 +653,7 @@
 }
 
 .date-strip-picker-btn:focus-visible {
-  outline: 2px solid var(--accent-primary, #00ff87);
+  outline: 2px solid var(--accent-primary, #f5d90a);
   outline-offset: 2px;
 }
 
@@ -809,7 +686,7 @@
   left: 0;
   bottom: 0;
   width: 35%;
-  background: var(--accent-primary, #00ff87);
+  background: var(--accent-primary, #f5d90a);
   border-radius: 999px;
   animation: date-strip-progress-anim 1.2s infinite ease-in-out;
 }
@@ -966,8 +843,6 @@
 
 .install-sheet-btn { width: 100%; border: 0; font: inherit; font-size: 0.95rem; font-weight: 600; text-align: left; cursor: pointer; }
 
-.install-steps-modal { max-width: 420px !important; padding: 24px !important; }
-.install-steps-title { margin: 0 0 6px; font-family: var(--font-display); font-size: 1.5rem; font-weight: 400; text-transform: uppercase; color: var(--text); }
 .install-steps-lead { margin: 0 0 16px; color: var(--text-2); font-size: 0.92rem; line-height: 1.5; }
 .install-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
 .install-steps li { display: flex; align-items: flex-start; gap: 12px; font-size: 0.95rem; line-height: 1.45; color: var(--text); }
@@ -1078,3 +953,9 @@
 .install-nudge :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .install-steps-note { margin: 14px 0 0; color: var(--text-2); font-size: 0.85rem; line-height: 1.45; }
 .install-steps-copy { margin-top: 16px; display: inline-flex; align-items: center; gap: 6px; }
+
+/* The More menu belongs to the bottom tabs: at the bottom on tablets too. */
+.modal-overlay.is-bottom { align-items: flex-end; padding-bottom: 0; }
+.modal-overlay.is-bottom .modal-content { max-width: 500px; border-bottom: 0; border-radius: 10px 10px 0 0; }
+.more-sheet-icon { flex: none; color: var(--accent); }
+.more-sheet-link[aria-current="page"] .more-sheet-icon { color: inherit; }

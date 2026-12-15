@@ -5,6 +5,8 @@
  * without drawing anything.
  */
 
+import { percents } from '../ui/percents.js';
+
 /** "Kylian Mbappé 23' (pen)" style lines for one side, a scorer's goals grouped. */
 export function scorerLines(goals = [], side, max = 3) {
   const byPlayer = new Map();
@@ -30,15 +32,7 @@ export function scorerLines(goals = [], side, max = 3) {
 export function winPercents(wp) {
   const raw = [wp?.home, wp?.draw, wp?.away];
   if (!raw.every((p) => Number.isFinite(p) && p >= 0)) return null;
-  const total = raw[0] + raw[1] + raw[2];
-  if (total <= 0) return null;
-  const exact = raw.map((p) => (p / total) * 100);
-  const pct = exact.map(Math.floor);
-  // Largest remainders get the leftover points, so the three always add to 100.
-  const order = exact.map((v, i) => [v - Math.floor(v), i]).sort((a, b) => b[0] - a[0]);
-  const leftover = 100 - (pct[0] + pct[1] + pct[2]);
-  for (let k = 0; k < leftover; k += 1) pct[order[k][1]] += 1;
-  return { home: pct[0], draw: pct[1], away: pct[2] };
+  return raw.some((p) => p > 0) ? percents(wp) : null;
 }
 
 /** The headline of a prediction: "Real Madrid favourites" / "Too close to call". */
@@ -81,7 +75,7 @@ export function surestPicks(matches = [], count = 3) {
       const other = m.pick === 'home' ? m.away : m.home;
       const day = new Date(m.kickoff).toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'UTC' });
       return {
-        pct: Math.round(m.win_probability[m.pick] * 100),
+        pct: percents(m.win_probability)[m.pick],
         label: team?.name || '',
         match: `${m.pick === 'home' ? 'v' : 'at'} ${other?.name || ''} \u00B7 ${day}`,
       };

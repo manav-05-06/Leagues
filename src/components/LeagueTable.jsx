@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import Select from './form/Select.jsx';
 import { CalendarDays, Star } from 'lucide-react';
 import { useAppStore } from '../store';
 import { useLiveStandings } from '../hooks/useLiveStandings.js';
@@ -72,21 +73,20 @@ export default function LeagueTable({ view = 'table', onPlayerSelect }) {
         <div className="lt-controls">
           <label className="lt-field">
             <span className="sr-only">Competition</span>
-            <select
+            <Select
               value={slug}
               onChange={(e) => navigate(pathFor(view, e.target.value))}
-              className="lt-select"
             >
               {ALL_LEAGUES.filter((l) => l.id !== 'all').map((l) => (
                 <option key={l.id} value={l.id}>{l.name}</option>
               ))}
-            </select>
+            </Select>
           </label>
           <label className="lt-field">
             <span className="sr-only">Season</span>
-            <select value={selectedSeason} onChange={(e) => setSelectedSeason(e.target.value)} className="lt-select">
+            <Select value={selectedSeason} onChange={(e) => setSelectedSeason(e.target.value)}>
               {seasonOptions(slug, { selected: selectedSeason }).map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
-            </select>
+            </Select>
           </label>
           <Link to={paths.league(slug)} className="lt-btn">
             <CalendarDays size={16} aria-hidden="true" /> Fixtures

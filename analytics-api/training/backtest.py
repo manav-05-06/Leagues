@@ -1,7 +1,16 @@
+"""Accuracy test on past matches, run the way the live site works.
+
+The ratings are refitted every Tuesday, as the weekly refresh does
+(.github/workflows/refresh-models.yml), and each match is predicted with the
+ratings of that week: nothing from the match itself, or after it, is used.
+Matches with a team the ratings don't know yet are left out, as on the site.
+"""
+
 import json
 import math
 import sqlite3
 import sys
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -10,7 +19,8 @@ import numpy as np
 # Ensure project root in sys.path
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from app.models.dixon_coles import ARTIFACTS_DIR, DixonColesModel
+from app.models.dixon_coles import ARTIFACTS_DIR, DixonColesModel, shot_share
+from app.results import load_matches
 
 DB_PATH = Path(__file__).parent.parent / "data" / "results.db"
 # The Champions League has far fewer matches than a domestic league, so its
@@ -51,88 +61,119 @@ def calculate_log_loss(p_home: float, p_draw: float, p_away: float, outcome: str
     return -math.log(max(1e-6, p))
 
 
+OUTCOMES = ("home", "draw", "away")
+# The weekly refresh runs on Tuesdays at 04:00 UTC.
+REFIT_WEEKDAY = 1
+REFIT_HOUR = 4
+# Predictions needed before the shrink factor is learned from them.
+MIN_SHRINK_SAMPLE = 100
+
+
+def outcome(match: dict[str, Any]) -> str:
+    hg, ag = match["home_goals"], match["away_goals"]
+    return "home" if hg > ag else ("draw" if hg == ag else "away")
+
+
+def last_refit(kickoff: datetime) -> datetime:
+    """The weekly refresh before a kick-off."""
+    day = kickoff - timedelta(days=(kickoff.weekday() - REFIT_WEEKDAY) % 7)
+    refit = day.replace(hour=REFIT_HOUR, minute=0, second=0, microsecond=0)
+    return refit if refit <= kickoff else refit - timedelta(days=7)
+
+
+def result_rates(matches: list[dict[str, Any]]) -> dict[str, float]:
+    """How often each result happened in `matches`."""
+    results = [outcome(m) for m in matches]
+    return {o: results.count(o) / len(results) for o in OUTCOMES}
+
+
+def shrink(probs: dict[str, float], rates: dict[str, float], k: float) -> dict[str, float]:
+    """Pull the chances towards the league's usual rates by `k` (as DixonColesModel does)."""
+    mixed = {o: (1.0 - k) * probs[o] + k * rates[o] for o in OUTCOMES}
+    total = sum(mixed.values())
+    return {o: p / total for o, p in mixed.items()}
+
+
+def best_shrink(evals: list[tuple[dict[str, float], str]], rates: dict[str, float]) -> float:
+    """The shrink factor in [0, 0.5] with the lowest log loss on these predictions."""
+    if not evals:
+        return 0.0
+    p = np.array([[probs[o] for o in OUTCOMES] for probs, _ in evals])
+    p = p / p.sum(axis=1, keepdims=True)
+    actual = np.array([OUTCOMES.index(result) for _, result in evals])
+    base = np.array([rates[o] for o in OUTCOMES])
+    picked, usual = p[np.arange(len(p)), actual], base[actual]
+    ks = np.round(np.linspace(0.0, 0.5, 51), 2)
+    losses = [-np.mean(np.log(np.maximum(1e-6, (1 - k) * picked + k * usual))) for k in ks]
+    return float(ks[int(np.argmin(losses))])
+
+
+def walk_forward(
+    matches: list[dict[str, Any]], league: str, min_train: int
+) -> tuple[list[dict[str, Any]], int]:
+    """Predict every match after the first `min_train`, refitting weekly.
+
+    `matches` are in date order. Returns one entry per predicted match (the
+    match, its raw and shrunk chances and its result), and how many were left
+    out because a team had no rating yet. The shrink factor of a week is
+    learned only from predictions whose results were in by then.
+    """
+    kickoffs = [datetime.fromisoformat(m["date"]) for m in matches]
+    predicted: list[dict[str, Any]] = []
+    unrated = 0
+    i = min_train
+    while i < len(matches):
+        refit = last_refit(kickoffs[i])
+        train = [m for m, k in zip(matches, kickoffs, strict=True) if k < refit]
+        model = DixonColesModel(league=league).fit(train)
+        rates = result_rates(train)
+        k = (
+            best_shrink([(e["raw"], e["actual"]) for e in predicted], rates)
+            if len(predicted) >= MIN_SHRINK_SAMPLE
+            else 0.0
+        )
+        week: list[dict[str, Any]] = []
+        while i < len(matches) and kickoffs[i] < refit + timedelta(days=7):
+            m = matches[i]
+            i += 1
+            if not {str(m["home_id"]), str(m["away_id"])} <= model.team_indices.keys():
+                unrated += 1
+                continue
+            raw = model.predict_match(m["home_id"], m["away_id"])["win_probability"]
+            week.append(
+                {"match": m, "raw": raw, "probs": shrink(raw, rates, k), "actual": outcome(m)}
+            )
+        predicted += week
+    return predicted, unrated
+
+
 def backtest_league(
     conn: sqlite3.Connection, league: str, min_train_matches: int = 380
 ) -> dict[str, Any]:
-    conn.row_factory = sqlite3.Row
-    cur = conn.cursor()
-    cur.execute(
-        """
-        SELECT id, league, date, season, home_id, away_id, home_name, away_name, home_goals, away_goals
-        FROM matches
-        WHERE league = ?
-        ORDER BY date ASC;
-        """,
-        (league,),
-    )
-    all_matches = [dict(r) for r in cur.fetchall()]
+    all_matches = load_matches(conn, league)
     n_total = len(all_matches)
 
     if n_total < min_train_matches + 50:
         # If insufficient matches, split 70/30
         min_train_matches = int(0.7 * n_total)
 
-    train_init = all_matches[:min_train_matches]
-    test_matches = all_matches[min_train_matches:]
-
     print(f"\n--- Backtesting {league} ---")
-    print(f"Initial training: {len(train_init)} matches, Test set: {len(test_matches)} matches")
+    predicted, unrated = walk_forward(all_matches, league, min_train_matches)
+    print(
+        f"First ratings from {min_train_matches} matches, then {len(predicted)} predicted "
+        f"with weekly refits ({unrated} left out: a team had no rating yet)"
+    )
+    test_matches = [e["match"] for e in predicted]
 
-    # Overall league base rates from all matches in results.db
-    n_all = len(all_matches)
-    league_base_h = sum(1 for m in all_matches if m["home_goals"] > m["away_goals"]) / n_all
-    league_base_d = sum(1 for m in all_matches if m["home_goals"] == m["away_goals"]) / n_all
-    league_base_a = sum(1 for m in all_matches if m["home_goals"] < m["away_goals"]) / n_all
-    base_rates = {
-        "home": round(league_base_h, 4),
-        "draw": round(league_base_d, 4),
-        "away": round(league_base_a, 4),
-    }
+    # For the live model: the league's usual rates, and the shrink factor that
+    # did best over every prediction in this test.
+    base_rates = {o: round(r, 4) for o, r in result_rates(all_matches).items()}
+    best_k = best_shrink([(e["raw"], e["actual"]) for e in predicted], base_rates)
+    print(f"Shrink factor for the live model: {best_k:.2f}")
 
-    # Historical league base rates from training set (for baselines)
-    h_wins = sum(1 for m in train_init if m["home_goals"] > m["away_goals"])
-    draws = sum(1 for m in train_init if m["home_goals"] == m["away_goals"])
-    a_wins = sum(1 for m in train_init if m["home_goals"] < m["away_goals"])
-    total_train = len(train_init)
-    base_h = h_wins / total_train
-    base_d = draws / total_train
-    base_a = a_wins / total_train
-
-    # Fit model on training set (raw, without shrink)
-    model = DixonColesModel(league=league)
-    model.fit(train_init)
-
-    # 1. Collect raw predictions on test set
-    raw_evals = []
-    for m in test_matches:
-        hg = m["home_goals"]
-        ag = m["away_goals"]
-        actual = "home" if hg > ag else ("draw" if hg == ag else "away")
-        pred = model.predict_match(m["home_id"], m["away_id"])
-        ph = pred["win_probability"]["home"]
-        pd = pred["win_probability"]["draw"]
-        pa = pred["win_probability"]["away"]
-        raw_evals.append((ph, pd, pa, actual))
-
-    # 2. Learn optimal shrink factor k in [0.00, 0.50] minimizing log loss
-    best_k = 0.0
-    min_log_loss = float("inf")
-
-    for k in np.linspace(0.00, 0.50, 51):
-        k_val = round(float(k), 2)
-        losses = []
-        for ph, pd, pa, actual in raw_evals:
-            p_h = (1.0 - k_val) * ph + k_val * league_base_h
-            p_d = (1.0 - k_val) * pd + k_val * league_base_d
-            p_a = (1.0 - k_val) * pa + k_val * league_base_a
-            tot = p_h + p_d + p_a
-            losses.append(calculate_log_loss(p_h / tot, p_d / tot, p_a / tot, actual))
-        mean_loss = float(np.mean(losses))
-        if mean_loss < min_log_loss:
-            min_log_loss = mean_loss
-            best_k = k_val
-
-    print(f"Optimal shrink factor k: {best_k:.2f} (Log loss: {min_log_loss:.4f})")
+    # A simple comparison: the same chances for every match, from the first ratings' matches.
+    start_rates = result_rates(all_matches[:min_train_matches])
+    base_h, base_d, base_a = (start_rates[o] for o in OUTCOMES)
 
     # Update saved ratings file for this league with shrink_k and base_rates
     ratings_file = ARTIFACTS_DIR / f"ratings_{league}.json"
@@ -143,7 +184,7 @@ def backtest_league(
         league_model.save(ratings_file)
         print(f"Updated {ratings_file.name} with shrink_k={best_k:.2f}")
 
-    # 3. Calculate evaluation metrics with shrunk probabilities
+    # Evaluation metrics
     dc_rps_list, base_rps_list, unif_rps_list = [], [], []
     dc_brier_list, base_brier_list = [], []
     dc_ll_list, base_ll_list = [], []
@@ -154,13 +195,9 @@ def backtest_league(
         {"bin": f"{i * 20}-{(i + 1) * 20}%", "pred": [], "obs": []} for i in range(5)
     ]
 
-    for ph_raw, pd_raw, pa_raw, actual in raw_evals:
-        # Shrunk probabilities
-        ph = (1.0 - best_k) * ph_raw + best_k * league_base_h
-        pd = (1.0 - best_k) * pd_raw + best_k * league_base_d
-        pa = (1.0 - best_k) * pa_raw + best_k * league_base_a
-        tot = ph + pd + pa
-        ph, pd, pa = ph / tot, pd / tot, pa / tot
+    for e in predicted:
+        ph, pd, pa = (e["probs"][o] for o in OUTCOMES)
+        actual = e["actual"]
 
         # Most likely outcome prediction
         if ph >= pd and ph >= pa:
@@ -213,6 +250,10 @@ def backtest_league(
 
     results = {
         "league": league,
+        # Refitted every week, as the live model is (see the top of this file).
+        "method": "weekly_refit",
+        # How much of the ratings comes from shots instead of goals (0 = goals only).
+        "shot_share": shot_share(league),
         "test_matches": len(test_matches),
         # Dates of the first and last tested match, shown on the site's accuracy page.
         "test_period": {

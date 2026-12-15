@@ -19,6 +19,15 @@ import './MatchDetailModal.css';
 import './match/MatchCentre.css';
 
 const LIVE_POLL_MS = 20 * 1000;
+// Line-ups come out about an hour before kick-off: check for them from 90
+// minutes before (the shared cache keeps a match yet to start for 2 minutes).
+const PREMATCH_POLL_MS = 2 * 60 * 1000;
+const PREMATCH_WINDOW_MS = 90 * 60 * 1000;
+
+const startsSoon = (competition) => {
+  const kickoff = new Date(competition?.date).getTime();
+  return competition?.status?.type?.state === 'pre' && Math.abs(kickoff - Date.now()) <= PREMATCH_WINDOW_MS;
+};
 
 export default function MatchDetailModal({ match, onClose, onPlayerClick }) {
   const [activeTab, setActiveTab] = useState(match?.status === 'live' ? 'live' : 'overview');
@@ -32,8 +41,9 @@ export default function MatchDetailModal({ match, onClose, onPlayerClick }) {
   // Poll while the match is in play so the live view and score keep moving.
   const { data: summary, isLoading: loading, error: queryError } = useMatchSummary(matchId, {
     refetchInterval: (query) => {
-      const state = query.state.data?.header?.competitions?.[0]?.status?.type?.state;
-      return state === 'in' || (!query.state.data && match?.status === 'live') ? LIVE_POLL_MS : false;
+      const competition = query.state.data?.header?.competitions?.[0];
+      if (competition?.status?.type?.state === 'in' || (!query.state.data && match?.status === 'live')) return LIVE_POLL_MS;
+      return startsSoon(competition) ? PREMATCH_POLL_MS : false;
     },
   });
 
@@ -168,7 +178,7 @@ export default function MatchDetailModal({ match, onClose, onPlayerClick }) {
         homeTeamId: m.home.id,
         awayTeamId: m.away.id,
       };
-      return <div className="analytics-tab-wrapper"><AnalyticsTab match={analyticsMatch} onPlayerClick={onPlayerClick} /></div>;
+      return <div className="analytics-tab-wrapper"><AnalyticsTab match={analyticsMatch} rosters={summary?.rosters} onPlayerClick={onPlayerClick} /></div>;
     }
     return (
       <MatchOverview

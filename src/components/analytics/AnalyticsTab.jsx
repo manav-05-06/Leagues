@@ -29,7 +29,7 @@ const COVERED_LEAGUES = new Set([
 const HINT_STORAGE_KEY = 'analytics_hint_dismissed';
 const TAB_STORAGE_KEY = 'analytics_active_section';
 
-export default function AnalyticsTab({ match, onPlayerClick }) {
+export default function AnalyticsTab({ match, rosters, onPlayerClick }) {
   const eventId = match?.id;
   const matchStatus = match?.status;
   const leagueSlug = match?.leagueSlug || match?.league?.slug || 'eng.1';
@@ -148,6 +148,7 @@ export default function AnalyticsTab({ match, onPlayerClick }) {
       <div className="analytics-container">
         <PredictionCard
           match={match}
+          rosters={rosters}
           colors={colors}
           onOpenAccuracy={() => setIsAccuracyOpen(true)}
         />

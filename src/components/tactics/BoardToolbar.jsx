@@ -1,4 +1,5 @@
-import { ArrowUpDown, RotateCcw, RotateCw, Share2, Download, Bookmark, FolderOpen } from 'lucide-react';
+import Select from '../form/Select.jsx';
+import { ArrowUpDown, ChevronDown, RotateCcw, RotateCw, Share2, Download, Bookmark, FolderOpen } from 'lucide-react';
 
 const FORMATION_OPTIONS = [
   '4-2-3-1',
@@ -59,14 +60,13 @@ export default function BoardToolbar({
               />
             )}
             <span>{teamA.name || 'Select Team A'}</span>
-            <span style={{ fontSize: '11px', color: 'var(--text-2)' }}>▾</span>
+            <ChevronDown size={16} color="var(--text-2)" aria-hidden="true" />
           </button>
 
           {/* Team A Formation */}
-          <select
+          <Select
             value={teamA.formation || '4-3-3'}
             onChange={(e) => onChangeFormation('a', e.target.value)}
-            className="tactics-formation-select"
             aria-label={`${teamA.name} formation`}
           >
             {FORMATION_OPTIONS.map((f) => (
@@ -74,7 +74,7 @@ export default function BoardToolbar({
                 {f}
               </option>
             ))}
-          </select>
+          </Select>
 
           <span className="tactics-vs-badge" style={{ textTransform: 'none' }}>v</span>
 
@@ -99,14 +99,13 @@ export default function BoardToolbar({
               />
             )}
             <span>{teamB.name || 'Select Team B'}</span>
-            <span style={{ fontSize: '11px', color: 'var(--text-2)' }}>▾</span>
+            <ChevronDown size={16} color="var(--text-2)" aria-hidden="true" />
           </button>
 
           {/* Team B Formation */}
-          <select
+          <Select
             value={teamB.formation || '4-3-3'}
             onChange={(e) => onChangeFormation('b', e.target.value)}
-            className="tactics-formation-select"
             aria-label={`${teamB.name} formation`}
           >
             {FORMATION_OPTIONS.map((f) => (
@@ -114,13 +113,13 @@ export default function BoardToolbar({
                 {f}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
 
         {/* Start from & Board actions */}
         <div className="tactics-toolbar-actions">
           {/* Start From Select */}
-          <select
+          <Select
             onChange={(e) => {
               if (e.target.value) {
                 onSelectStartFrom(e.target.value);
@@ -128,17 +127,16 @@ export default function BoardToolbar({
               }
             }}
             defaultValue=""
-            className="tactics-formation-select"
-            style={{ color: 'var(--text-main)' }}
+            aria-label="Start from"
           >
             <option value="" disabled>
-              Start from ▾
+              Start from
             </option>
             <option value="last-match">Last match lineup</option>
             {hasMatchLineup && <option value="this-match">This match&apos;s lineup</option>}
             <option value="auto">Auto-pick by position</option>
             <option value="empty">Empty pitch</option>
-          </select>
+          </Select>
 
           {/* Flip Sides */}
           <button

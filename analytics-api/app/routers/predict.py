@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 
 from app.models.dixon_coles import ARTIFACTS_DIR, DixonColesModel
 from app.reasoning import LEAGUE_LABELS, explain, season_teams
+from app.results import load_matches
 
 router = APIRouter(prefix="/predict", tags=["prediction"])
 DB_PATH = Path(__file__).parent.parent.parent / "data" / "results.db"
@@ -59,19 +60,10 @@ def load_matches_from_db(league: str) -> list[dict[str, Any]]:
         return []
 
     conn = sqlite3.connect(DB_PATH)
-    conn.row_factory = sqlite3.Row
-    with conn:
-        rows = conn.execute(
-            """
-            SELECT id, league, date, season, home_id, away_id, home_name, away_name, home_goals, away_goals
-            FROM matches
-            WHERE league = ?
-            ORDER BY date ASC;
-            """,
-            (league,),
-        ).fetchall()
-
-    return [dict(r) for r in rows]
+    try:
+        return load_matches(conn, league)
+    finally:
+        conn.close()
 
 
 def get_or_train_model(league: str) -> DixonColesModel:

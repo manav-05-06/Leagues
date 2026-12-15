@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import Select from '../components/form/Select.jsx';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useAppStore } from '../store.js';
 import { useBallonDor } from '../hooks/useBallonDor.js';
@@ -140,9 +141,9 @@ function YearRanking({ picked, years }) {
           {older && <Link className="bd-btn" to={paths.ballonDor(older.year)}><ChevronLeft size={16} aria-hidden="true" />{older.year}</Link>}
           <label>
             <span className="sr-only">Year</span>
-            <select value={picked.year} onChange={(e) => navigate(paths.ballonDor(e.target.value))}>
+            <Select value={picked.year} onChange={(e) => navigate(paths.ballonDor(e.target.value))}>
               {years.map((y) => <option key={y.year} value={y.year}>{y.year}</option>)}
-            </select>
+            </Select>
           </label>
           {newer && <Link className="bd-btn" to={paths.ballonDor(newer.year)}>{newer.year}<ChevronRight size={16} aria-hidden="true" /></Link>}
         </div>

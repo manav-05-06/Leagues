@@ -1,12 +1,13 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Search, X, ChevronRight, ArrowLeftRight, Award } from 'lucide-react';
+import { ChevronRight, ArrowLeftRight, Award } from 'lucide-react';
 import { usePlayerSearch } from '../hooks/useMatches';
 import { useAppStore } from '../store.js';
 import PlayerPhoto from './PlayerPhoto';
 import { paths } from '../routes.js';
 import { playerParam } from '../ui/playerCompare.js';
 import { rankPlayers, leagueLabel, STARS, LEGENDS } from '../ui/playerSearch.js';
+import SearchField from './form/SearchField.jsx';
 import './PlayerSearch.css';
 
 /**
@@ -84,27 +85,17 @@ export default function PlayerSearch({ onPlayerSelect }) {
         <p className="ps-sub">Any footballer, playing or retired: club, position, every season and all-time numbers.</p>
 
         <div className="ps-search" role="search">
-          <Search className="ps-search-icon" size={20} aria-hidden="true" />
-          <input
+          <SearchField
             ref={inputRef}
-            type="search"
-            className="ps-input"
+            size="lg"
+            label="Search players"
             placeholder="Search by name, e.g. Haaland or Zidane"
-            aria-label="Search players"
             aria-describedby="ps-search-hint"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(text) => (text ? setQuery(text) : clear())}
             onKeyDown={onKeyDown}
             autoFocus
-            autoComplete="off"
-            spellCheck="false"
-            enterKeyHint="search"
           />
-          {query && (
-            <button type="button" className="ps-clear" onClick={clear} aria-label="Clear search">
-              <X size={18} aria-hidden="true" />
-            </button>
-          )}
         </div>
         <p id="ps-search-hint" className="sr-only">Press Enter to open the top result.</p>
       </header>

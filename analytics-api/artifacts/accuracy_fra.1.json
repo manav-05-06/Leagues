@@ -1,28 +1,30 @@
 {
   "league": "fra.1",
-  "test_matches": 857,
+  "method": "weekly_refit",
+  "shot_share": 0.25,
+  "test_matches": 881,
   "test_period": {
     "from": "2024-01-14",
-    "to": "2026-11-22"
+    "to": "2026-12-13"
   },
-  "shrink_k": 0.3,
+  "shrink_k": 0.09,
   "base_rates": {
-    "home": 0.439,
-    "draw": 0.2352,
-    "away": 0.3258
+    "home": 0.4399,
+    "draw": 0.2326,
+    "away": 0.3275
   },
-  "hit_rate": 0.5123,
-  "always_home_hit_rate": 0.4434,
+  "hit_rate": 0.5233,
+  "always_home_hit_rate": 0.4438,
   "dixon_coles": {
-    "rps": 0.2183,
-    "brier": 0.2043,
-    "log_loss": 1.0225
+    "rps": 0.213,
+    "brier": 0.1999,
+    "log_loss": 1.0044
   },
   "baselines": {
     "league_base_rate": {
-      "rps": 0.2342,
-      "brier": 0.2148,
-      "log_loss": 1.065,
+      "rps": 0.2349,
+      "brier": 0.2146,
+      "log_loss": 1.0641,
       "rates": {
         "home": 0.429,
         "draw": 0.255,
@@ -30,7 +32,7 @@
       }
     },
     "uniform": {
-      "rps": 0.24
+      "rps": 0.2407
     }
   },
   "rps_beats_base_rate": true,
@@ -38,31 +40,38 @@
   "calibration": [
     {
       "bin": "0-20%",
-      "count": 11,
-      "predicted": 0.191,
-      "observed": 0.0,
-      "error": -0.191
+      "count": 33,
+      "predicted": 0.165,
+      "observed": 0.152,
+      "error": -0.014
     },
     {
       "bin": "20-40%",
-      "count": 370,
-      "predicted": 0.324,
-      "observed": 0.324,
-      "error": 0.001
+      "count": 369,
+      "predicted": 0.312,
+      "observed": 0.322,
+      "error": 0.01
     },
     {
       "bin": "40-60%",
-      "count": 398,
-      "predicted": 0.49,
-      "observed": 0.533,
-      "error": 0.042
+      "count": 368,
+      "predicted": 0.495,
+      "observed": 0.511,
+      "error": 0.016
     },
     {
       "bin": "60-80%",
-      "count": 78,
-      "predicted": 0.647,
-      "observed": 0.615,
-      "error": -0.032
+      "count": 107,
+      "predicted": 0.655,
+      "observed": 0.701,
+      "error": 0.046
+    },
+    {
+      "bin": "80-100%",
+      "count": 4,
+      "predicted": 0.815,
+      "observed": 1.0,
+      "error": 0.185
     }
   ]
 }

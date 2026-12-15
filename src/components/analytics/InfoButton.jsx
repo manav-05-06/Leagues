@@ -13,7 +13,9 @@ export default function InfoButton({ text }) {
       }
     };
     const handleKeyDown = (e) => {
-      if (e.key === 'Escape') setIsOpen(false);
+      if (e.key !== 'Escape') return;
+      e.stopPropagation(); // close this bubble, not the popup it's in
+      setIsOpen(false);
     };
     document.addEventListener('mousedown', handleClickOutside);
     document.addEventListener('keydown', handleKeyDown);

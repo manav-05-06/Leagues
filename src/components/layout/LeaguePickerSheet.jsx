@@ -1,7 +1,8 @@
 import { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { Search, Trophy } from 'lucide-react';
+import { Trophy } from 'lucide-react';
 import Modal from '../Modal.jsx';
+import SearchField from '../form/SearchField.jsx';
 import { useAppStore } from '../../store.js';
 import { paths } from '../../routes.js';
 import { ALL_LEAGUES, LEAGUE_CATEGORIES } from '../../constants/leagues.js';
@@ -48,27 +49,18 @@ export default function LeaguePickerSheet({ isOpen, onClose }) {
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      className="league-picker-modal"
-      ariaLabel="Competitions selector"
-    >
-      <div className="league-picker-header">
-        <h2 className="league-picker-title">Competitions</h2>
-      </div>
-
-      <div className="league-picker-search-wrapper">
-        <Search size={16} className="league-picker-search-icon" aria-hidden="true" />
-        <input
-          type="search"
+      heading="Competitions"
+      tools={(
+        <SearchField
+          label="Search competitions"
           placeholder="Search competitions…"
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="league-picker-search-input"
-          aria-label="Search competitions"
-          autoFocus
+          onChange={setSearch}
+          data-autofocus
         />
-      </div>
-
-      <div className="league-picker-body">
+      )}
+    >
+      <div>
         {filteredCompetitions.length === 0 ? (
           <div className="league-picker-empty">
             No competitions found for &ldquo;{search}&rdquo;

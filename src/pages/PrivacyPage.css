@@ -12,7 +12,7 @@
 .privacy-page ul { margin: 0 0 12px; padding-left: 20px; }
 .privacy-page li { margin-bottom: 6px; }
 .privacy-page strong { color: #f8fafc; }
-.privacy-page a { color: var(--accent-primary, #00ff87); }
+.privacy-page a { color: var(--accent-primary, #f5d90a); }
 .privacy-lead { font-size: 16px; }
 .privacy-updated { font-size: 13px; color: var(--text-muted, #94a3b8); }
 .privacy-back { margin-top: 40px; font-size: 14px; }

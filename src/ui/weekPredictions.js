@@ -5,6 +5,8 @@
  */
 import { leagueName } from './accuracy.js';
 
+export { percents } from './percents.js';
+
 const LEAGUE_ORDER = ['eng.1', 'esp.1', 'ita.1', 'ger.1', 'fra.1', 'uefa.champions'];
 
 /** Local calendar day of an ISO time, as "YYYY-MM-DD" (en-CA formats it that way). */
@@ -56,19 +58,6 @@ export function leagueOptions(matches = []) {
       return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib) || a.localeCompare(b);
     })
     .map(([slug, count]) => ({ slug, name: leagueName(slug), count }));
-}
-
-/** Whole percentages that add up to 100 (largest remainder), from 0-1 chances. */
-export function percents(wp) {
-  const raw = [wp?.home, wp?.draw, wp?.away].map((p) => (Number.isFinite(p) && p > 0 ? p : 0));
-  const total = raw[0] + raw[1] + raw[2];
-  if (total <= 0) return { home: 0, draw: 0, away: 0 };
-  const exact = raw.map((p) => (p / total) * 100);
-  const out = exact.map(Math.floor);
-  const order = exact.map((v, i) => [v - Math.floor(v), i]).sort((a, b) => b[0] - a[0]);
-  const leftover = 100 - (out[0] + out[1] + out[2]);
-  for (let k = 0; k < leftover; k += 1) out[order[k][1]] += 1;
-  return { home: out[0], draw: out[1], away: out[2] };
 }
 
 /** "Real Madrid win" / "Draw": what the model picks. */

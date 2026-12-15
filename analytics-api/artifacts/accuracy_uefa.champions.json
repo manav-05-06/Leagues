@@ -1,28 +1,30 @@
 {
   "league": "uefa.champions",
-  "test_matches": 224,
+  "method": "weekly_refit",
+  "shot_share": 0.25,
+  "test_matches": 254,
   "test_period": {
     "from": "2025-10-21",
-    "to": "2026-11-04"
+    "to": "2026-12-09"
   },
-  "shrink_k": 0.42,
+  "shrink_k": 0.24,
   "base_rates": {
-    "home": 0.5066,
-    "draw": 0.1672,
-    "away": 0.3262
+    "home": 0.5,
+    "draw": 0.175,
+    "away": 0.325
   },
-  "hit_rate": 0.5938,
-  "always_home_hit_rate": 0.5089,
+  "hit_rate": 0.6063,
+  "always_home_hit_rate": 0.4882,
   "dixon_coles": {
-    "rps": 0.2116,
-    "brier": 0.1833,
-    "log_loss": 0.9298
+    "rps": 0.2038,
+    "brier": 0.1828,
+    "log_loss": 0.9368
   },
   "baselines": {
     "league_base_rate": {
-      "rps": 0.2382,
-      "brier": 0.201,
-      "log_loss": 0.9972,
+      "rps": 0.238,
+      "brier": 0.2056,
+      "log_loss": 1.0194,
       "rates": {
         "home": 0.505,
         "draw": 0.179,
@@ -30,32 +32,46 @@
       }
     },
     "uniform": {
-      "rps": 0.2532
+      "rps": 0.2496
     }
   },
   "rps_beats_base_rate": true,
   "rps_beats_uniform": true,
   "calibration": [
     {
+      "bin": "0-20%",
+      "count": 31,
+      "predicted": 0.137,
+      "observed": 0.258,
+      "error": 0.121
+    },
+    {
       "bin": "20-40%",
-      "count": 70,
-      "predicted": 0.304,
-      "observed": 0.257,
-      "error": -0.047
+      "count": 66,
+      "predicted": 0.311,
+      "observed": 0.242,
+      "error": -0.068
     },
     {
       "bin": "40-60%",
-      "count": 85,
-      "predicted": 0.497,
-      "observed": 0.518,
-      "error": 0.021
+      "count": 73,
+      "predicted": 0.494,
+      "observed": 0.521,
+      "error": 0.026
     },
     {
       "bin": "60-80%",
-      "count": 69,
+      "count": 61,
       "predicted": 0.688,
-      "observed": 0.754,
-      "error": 0.066
+      "observed": 0.738,
+      "error": 0.05
+    },
+    {
+      "bin": "80-100%",
+      "count": 23,
+      "predicted": 0.872,
+      "observed": 0.739,
+      "error": -0.133
     }
   ]
 }

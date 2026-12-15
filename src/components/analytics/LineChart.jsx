@@ -133,7 +133,7 @@ export function ChartTip({ title, children }) {
   return (
     <div
       style={{
-        background: '#0f172a',
+        background: 'var(--surface-2)',
         border: '1px solid rgba(255, 255, 255, 0.15)',
         borderRadius: '8px',
         padding: '8px 10px',

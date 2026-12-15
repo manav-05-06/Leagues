@@ -1,28 +1,30 @@
 {
   "league": "esp.1",
-  "test_matches": 1113,
+  "method": "weekly_refit",
+  "shot_share": 0.25,
+  "test_matches": 1140,
   "test_period": {
     "from": "2023-12-10",
-    "to": "2026-11-22"
+    "to": "2026-12-14"
   },
-  "shrink_k": 0.05,
+  "shrink_k": 0.0,
   "base_rates": {
-    "home": 0.4648,
-    "draw": 0.2545,
-    "away": 0.2806
+    "home": 0.4604,
+    "draw": 0.2561,
+    "away": 0.2836
   },
-  "hit_rate": 0.504,
-  "always_home_hit_rate": 0.4582,
+  "hit_rate": 0.5272,
+  "always_home_hit_rate": 0.4526,
   "dixon_coles": {
-    "rps": 0.2033,
-    "brier": 0.1977,
-    "log_loss": 0.996
+    "rps": 0.1973,
+    "brier": 0.1932,
+    "log_loss": 0.9756
   },
   "baselines": {
     "league_base_rate": {
-      "rps": 0.2275,
-      "brier": 0.2148,
-      "log_loss": 1.0665,
+      "rps": 0.2288,
+      "brier": 0.2156,
+      "log_loss": 1.0701,
       "rates": {
         "home": 0.484,
         "draw": 0.258,
@@ -38,38 +40,38 @@
   "calibration": [
     {
       "bin": "0-20%",
-      "count": 66,
-      "predicted": 0.172,
-      "observed": 0.182,
-      "error": 0.009
+      "count": 77,
+      "predicted": 0.16,
+      "observed": 0.156,
+      "error": -0.004
     },
     {
       "bin": "20-40%",
-      "count": 353,
-      "predicted": 0.317,
-      "observed": 0.326,
-      "error": 0.009
+      "count": 362,
+      "predicted": 0.316,
+      "observed": 0.293,
+      "error": -0.023
     },
     {
       "bin": "40-60%",
-      "count": 459,
-      "predicted": 0.484,
-      "observed": 0.464,
-      "error": -0.02
+      "count": 486,
+      "predicted": 0.483,
+      "observed": 0.481,
+      "error": -0.001
     },
     {
       "bin": "60-80%",
-      "count": 223,
-      "predicted": 0.685,
-      "observed": 0.717,
-      "error": 0.033
+      "count": 194,
+      "predicted": 0.688,
+      "observed": 0.747,
+      "error": 0.059
     },
     {
       "bin": "80-100%",
-      "count": 12,
-      "predicted": 0.828,
-      "observed": 0.833,
-      "error": 0.005
+      "count": 21,
+      "predicted": 0.835,
+      "observed": 0.905,
+      "error": 0.07
     }
   ]
 }

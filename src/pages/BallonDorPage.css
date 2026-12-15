@@ -2,7 +2,7 @@
 .bd { max-width: var(--page-max); margin: 0 auto; padding: 24px 0 96px; display: flex; flex-direction: column; gap: 24px; font-family: var(--font-text); color: var(--text); }
 .bd a { color: inherit; text-decoration-color: var(--text-3); text-underline-offset: 3px; }
 .bd a:hover { text-decoration-color: var(--accent); }
-.bd a:focus-visible, .bd select:focus-visible, .bd button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.bd a:focus-visible, .bd button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .bd-crumb { margin-bottom: -12px; font-size: 0.85rem; color: var(--text-2); }
 .bd-head { display: flex; flex-direction: column; gap: 12px; }
 .bd-title { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: clamp(2rem, 6vw, 3rem); line-height: 1.05; text-transform: uppercase; }
@@ -33,7 +33,7 @@
 .bd-table .bd-num { text-align: right; padding-right: 0; font-variant-numeric: tabular-nums; }
 
 .bd-nav { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.bd-btn, .bd-nav select { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 14px; background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: var(--radius-m); font: inherit; font-weight: 600; cursor: pointer; }
+.bd-btn { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 14px; background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: var(--radius-m); font: inherit; font-weight: 600; cursor: pointer; }
 .bd .bd-btn { text-decoration: none; }
 .bd-btn:hover { border-color: var(--text-3); }
 .bd-note { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }

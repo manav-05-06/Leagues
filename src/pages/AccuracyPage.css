@@ -12,7 +12,7 @@
 .accuracy-page ul { margin: 0 0 12px; padding-left: 20px; }
 .accuracy-page li { margin-bottom: 6px; }
 .accuracy-page strong { color: #f8fafc; }
-.accuracy-page a { color: var(--accent-primary, #00ff87); }
+.accuracy-page a { color: var(--accent-primary, #f5d90a); }
 .accuracy-lead { font-size: 16px; }
 .accuracy-note { font-size: 13px; color: var(--text-muted, #94a3b8); }
 .accuracy-back { margin-top: 40px; font-size: 14px; }
@@ -28,9 +28,9 @@
   text-align: center;
 }
 .accuracy-retry {
-  background: rgba(0, 255, 135, 0.12);
-  color: var(--accent-primary, #00ff87);
-  border: 1px solid rgba(0, 255, 135, 0.35);
+  background: rgba(245, 217, 10, 0.12);
+  color: var(--accent-primary, #f5d90a);
+  border: 1px solid rgba(245, 217, 10, 0.35);
   border-radius: 8px;
   padding: 8px 16px;
   font-weight: 700;
@@ -46,7 +46,7 @@
   margin-bottom: 12px;
 }
 .accuracy-tile {
-  background: rgba(15, 23, 42, 0.7);
+  background: var(--surface-2);
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 12px;
   padding: 16px;
@@ -55,8 +55,8 @@
   gap: 4px;
 }
 .accuracy-tile.is-model {
-  background: rgba(0, 255, 135, 0.06);
-  border-color: rgba(0, 255, 135, 0.3);
+  background: rgba(245, 217, 10, 0.06);
+  border-color: rgba(245, 217, 10, 0.3);
 }
 .accuracy-tile-value {
   font-size: 34px;
@@ -65,7 +65,7 @@
   color: #f8fafc;
   font-variant-numeric: tabular-nums;
 }
-.accuracy-tile.is-model .accuracy-tile-value { color: var(--accent-primary, #00ff87); }
+.accuracy-tile.is-model .accuracy-tile-value { color: var(--accent-primary, #f5d90a); }
 .accuracy-tile-label { font-size: 13px; line-height: 1.4; color: var(--text-muted, #94a3b8); }
 
 /* League table */
@@ -106,7 +106,7 @@
 .accuracy-bar > span {
   display: block;
   height: 100%;
-  background: var(--accent-primary, #00ff87);
+  background: var(--accent-primary, #f5d90a);
 }
 
 /* Calibration */
@@ -137,7 +137,7 @@
   position: absolute;
   inset: 0 auto 0 0;
   border-radius: 6px;
-  background: var(--accent-secondary, #00f2fe);
+  background: var(--accent-secondary, #f5d90a);
 }
 .accuracy-cal-mark {
   position: absolute;
@@ -196,7 +196,7 @@
   padding: 3px 10px;
   border-radius: 999px;
 }
-.is-right .accuracy-recent-verdict { color: var(--accent-primary, #00ff87); background: rgba(0, 255, 135, 0.1); }
+.is-right .accuracy-recent-verdict { color: var(--accent-primary, #f5d90a); background: rgba(245, 217, 10, 0.1); }
 .is-wrong .accuracy-recent-verdict { color: #fca5a5; background: rgba(248, 113, 113, 0.1); }
 
 @media (max-width: 560px) {

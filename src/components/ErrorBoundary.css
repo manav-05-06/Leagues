@@ -1,7 +1,7 @@
 .eb {
   text-align: center;
   color: var(--text, #f8fafc);
-  background: var(--surface, rgba(10, 28, 19, 0.72));
+  background: var(--surface);
   border: 1px solid var(--line, rgba(255, 255, 255, 0.08));
   border-radius: var(--radius-m, 8px);
 }
@@ -34,6 +34,6 @@
   cursor: pointer;
 }
 .eb-btn:hover { background: var(--surface-2, rgba(255, 255, 255, 0.06)); }
-.eb-btn:focus-visible { outline: 2px solid var(--accent-primary, #00ff87); outline-offset: 2px; }
-.eb-btn-primary { color: #04120a; background: var(--accent-primary, #00ff87); border-color: transparent; font-weight: 600; }
-.eb-btn-primary:hover { background: var(--accent-primary, #00ff87); filter: brightness(1.1); }
+.eb-btn:focus-visible { outline: 2px solid var(--accent-primary, #f5d90a); outline-offset: 2px; }
+.eb-btn-primary { color: #04120a; background: var(--accent-primary, #f5d90a); border-color: transparent; font-weight: 600; }
+.eb-btn-primary:hover { background: var(--accent-primary, #f5d90a); filter: brightness(1.1); }

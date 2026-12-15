@@ -10,6 +10,65 @@ from scipy.stats import poisson
 
 ARTIFACTS_DIR = Path(__file__).parent.parent.parent / "artifacts"
 
+# How much of each league's ratings comes from shots instead of goals. 0.25 was
+# chosen on league matches before July 2025, and beat goals alone on the league
+# matches since and on the Champions League. Any other competition uses goals only.
+SHOT_SHARE = {
+    "eng.1": 0.25,
+    "esp.1": 0.25,
+    "ger.1": 0.25,
+    "ita.1": 0.25,
+    "fra.1": 0.25,
+    "uefa.champions": 0.25,
+}
+# Matches with shot numbers needed before they are used at all.
+MIN_SHOT_MATCHES = 50
+SHOT_FIELDS = ("home_shots", "home_on_target", "away_shots", "away_on_target")
+
+
+def shot_share(league: str) -> float:
+    return SHOT_SHARE.get(league, 0.0)
+
+
+def blend_shots(
+    matches: list[dict[str, Any]],
+    home_goals: np.ndarray,
+    away_goals: np.ndarray,
+    weights: np.ndarray,
+    share: float,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Goals for the ratings to fit: (1 - share) of the real ones, the rest from shots.
+
+    Goals involve a lot of luck; shots say more about how a team played. What a
+    shot on or off target is worth is learned from these same matches, and the
+    shot-based goals are scaled to the real home and away totals, so the average
+    score doesn't change. Matches without shot numbers keep their real goals.
+    """
+    home, away = home_goals.astype(float), away_goals.astype(float)
+    known = np.array([all(m.get(f) is not None for f in SHOT_FIELDS) for m in matches])
+    if share <= 0 or known.sum() < MIN_SHOT_MATCHES:
+        return home, away
+
+    s = np.array(
+        [[m[f] for f in SHOT_FIELDS] for m, k in zip(matches, known, strict=True) if k], dtype=float
+    )
+    home_x = np.column_stack([s[:, 1], s[:, 0] - s[:, 1]])  # on target, off target
+    away_x = np.column_stack([s[:, 3], s[:, 2] - s[:, 3]])
+    w = weights[known]
+    x = np.vstack([home_x, away_x])
+    xw = x * np.concatenate([w, w])[:, None]
+    goals = np.concatenate([home[known], away[known]])
+    # Weighted least squares; the small ridge keeps it solvable for any input.
+    worth = np.maximum(0.0, np.linalg.solve(xw.T @ x + np.eye(2), xw.T @ goals))
+
+    for side, side_x in ((home, home_x), (away, away_x)):
+        from_shots = side_x @ worth
+        total = float(np.sum(w * from_shots))
+        if total > 0:
+            from_shots *= float(np.sum(w * side[known])) / total
+            side[known] = (1 - share) * side[known] + share * from_shots
+    return home, away
+
 
 def tau(x: int, y: int, lambda_h: float, lambda_a: float, rho: float) -> float:
     """
@@ -39,6 +98,7 @@ class DixonColesModel:
         self.defence: np.ndarray = np.array([])
         self.home_adv: float = 0.25
         self.rho: float = -0.05
+        self.shot_share: float = shot_share(league)
         self.shrink_k: float = 0.0
         self.base_rates: dict[str, float] = {}
         self.last_trained: str | None = None
@@ -85,6 +145,9 @@ class DixonColesModel:
         )
         weights = np.exp(-self.xi * np.maximum(0.0, days_ago))
 
+        # What the scoring rates are fitted to; tau below still uses the real scores.
+        home_fit, away_fit = blend_shots(matches, home_goals, away_goals, weights, self.shot_share)
+
         # Initial parameters:
         # alpha[0..n-2], beta[0..n-1], home_adv (1), rho (1)
         # alpha[n-1] is constrained as -sum(alpha[0..n-2]) to enforce sum(alpha) = 0
@@ -114,8 +177,8 @@ class DixonColesModel:
 
             # Log-likelihood terms
             # log(Poisson) = k*log(lambda) - lambda - log(k!)
-            log_p_home = home_goals * log_lh - lh
-            log_p_away = away_goals * log_la - la
+            log_p_home = home_fit * log_lh - lh
+            log_p_away = away_fit * log_la - la
 
             # Tau adjustment
             tau_vals = np.ones(len(matches))
@@ -259,6 +322,7 @@ class DixonColesModel:
             "xi": self.xi,
             "home_adv": round(self.home_adv, 4),
             "rho": round(self.rho, 4),
+            "shot_share": self.shot_share,
             "shrink_k": round(self.shrink_k, 4),
             "base_rates": {k: round(v, 4) for k, v in self.base_rates.items()},
             "last_trained": self.last_trained,
@@ -281,6 +345,7 @@ class DixonColesModel:
         model = cls(league=data["league"], xi=data.get("xi", 0.0019))
         model.home_adv = float(data["home_adv"])
         model.rho = float(data["rho"])
+        model.shot_share = float(data.get("shot_share", 0.0))
         model.shrink_k = float(data.get("shrink_k", 0.0))
         model.base_rates = data.get("base_rates", {})
         model.last_trained = data.get("last_trained")
