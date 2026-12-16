@@ -450,6 +450,13 @@ export function buildHead(page, siteUrl = resolveSiteUrl()) {
       else if (page.winner) description = `${page.winner} won the ${page.year} Ballon d'Or. See everyone in the ranking, with clubs and votes.`;
       else description = `The ${page.year} Ballon d'Or was not awarded.`;
       imagePath = `${base}/og/site/default.png`;
+    } else if (page.page === 'feedback') {
+      // A form, not something to find in a search: not in isIndexable's list.
+      canonicalPath = paths.feedback();
+      ogTitle = 'Send feedback';
+      title = `${ogTitle} | ${brand}`;
+      description = 'Report a problem or a wrong score, or suggest an idea for Matchday Arena.';
+      imagePath = `${base}/og/site/default.png`;
     } else if (page.page === 'stats') {
       // The owner's visitor numbers: never indexed (not in isIndexable's list).
       canonicalPath = paths.siteStats();

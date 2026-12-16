@@ -5,11 +5,11 @@ import { toast } from 'react-hot-toast';
 import { useAppStore } from '../store.js';
 import { useLiveWindowMatches } from './useMatches.js';
 import { matchAlerts, needsFastPoll } from '../ui/alerts.js';
+import { liveScoresInterval, IDLE_SCORES_MS, LIVE_SCORES_MS } from '../espn/scoresPolling.js';
 import { onServiceWorkerMessage, showSystemNotification } from '../pwa.js';
 import { syncPush, watchPayload } from '../push.js';
 
 const FIRED_KEY = 'matchday-alerts-fired';
-const FAST_MS = 30 * 1000;
 
 function loadFired() {
   try { return new Set(JSON.parse(sessionStorage.getItem(FIRED_KEY) || '[]')); } catch { return new Set(); }
@@ -59,9 +59,9 @@ export function useMatchAlerts() {
     refetchIntervalInBackground: active,
     refetchInterval: (query) => {
       const list = query.state.data?.matches || [];
-      if (active && needsFastPoll(list, watch)) return FAST_MS;
-      if (list.some((m) => m.status === 'live')) return FAST_MS;
-      return 5 * 60 * 1000;
+      if (active && needsFastPoll(list, watch)) return LIVE_SCORES_MS;
+      if (list.some((m) => m.status === 'live')) return liveScoresInterval();
+      return IDLE_SCORES_MS;
     },
   });
 

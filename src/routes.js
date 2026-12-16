@@ -79,6 +79,7 @@ export const paths = {
   replay: () => '/replay',
   about: () => '/about',
   privacy: () => '/privacy',
+  feedback: () => '/feedback',
   accuracy: () => '/accuracy',
   predictions: () => '/predictions',
   siteStats: () => '/stats',

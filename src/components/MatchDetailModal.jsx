@@ -11,6 +11,7 @@ import ShareButton from './ShareButton';
 import { matchShareText } from '../ui/share.js';
 import { trackFeature, trackOpen } from '../track.js';
 import { matchFromSummary } from '../seo/normalize.js';
+import { LIVE_MATCH_MS } from '../espn/scoresPolling.js';
 import { useDocumentHead } from '../hooks/useDocumentHead.js';
 import { paths, slugify } from '../routes.js';
 import { keyMoments, scorersBySide, redCards } from '../ui/matchCentre.js';
@@ -18,7 +19,6 @@ import { featuredKits } from '../ui/kitColors.js';
 import './MatchDetailModal.css';
 import './match/MatchCentre.css';
 
-const LIVE_POLL_MS = 20 * 1000;
 // Line-ups come out about an hour before kick-off: check for them from 90
 // minutes before (the shared cache keeps a match yet to start for 2 minutes).
 const PREMATCH_POLL_MS = 2 * 60 * 1000;
@@ -42,7 +42,7 @@ export default function MatchDetailModal({ match, onClose, onPlayerClick }) {
   const { data: summary, isLoading: loading, error: queryError } = useMatchSummary(matchId, {
     refetchInterval: (query) => {
       const competition = query.state.data?.header?.competitions?.[0];
-      if (competition?.status?.type?.state === 'in' || (!query.state.data && match?.status === 'live')) return LIVE_POLL_MS;
+      if (competition?.status?.type?.state === 'in' || (!query.state.data && match?.status === 'live')) return LIVE_MATCH_MS;
       return startsSoon(competition) ? PREMATCH_POLL_MS : false;
     },
   });

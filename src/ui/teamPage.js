@@ -221,7 +221,7 @@ export function kickoffText(date, now = Date.now()) {
 
 /**
  * Brings a team's schedule (cached for an hour) up to date with the day
- * scoreboards (polled every 30 s while a match is on: today's and
+ * scoreboards (polled every minute while a match is on: today's and
  * yesterday's, so a game still running after midnight counts too). The
  * team's live or next games take the fresher state, score and minute;
  * one that has ended moves to the front of the results.

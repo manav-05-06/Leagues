@@ -5,6 +5,7 @@ import { KeyRound, LogOut, RefreshCw } from 'lucide-react';
 import { useDocumentHead } from '../hooks/useDocumentHead.js';
 import DailyDevicesChart from '../components/stats/DailyDevicesChart.jsx';
 import BarList from '../components/stats/BarList.jsx';
+import FeedbackInbox from '../components/stats/FeedbackInbox.jsx';
 import { paths } from '../routes.js';
 import { RANGES, MAX_DAYS, dailyRows, summarize, formatCount, longDay, shortDay, sourceItems, featureSummary } from '../ui/siteStats.js';
 import './StatsPage.css';
@@ -152,7 +153,7 @@ function Breakdown({ breakdown, days }) {
   );
 }
 
-function Stats({ data, days, setDays, updatedAt, refreshing, onRefresh, onForget }) {
+function Stats({ statsKey, data, days, setDays, updatedAt, refreshing, onRefresh, onForget }) {
   const rows = useMemo(() => dailyRows(data, days), [data, days]);
   const s = useMemo(() => summarize(data, days), [data, days]);
   const time = updatedAt ? new Date(updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
@@ -235,6 +236,8 @@ function Stats({ data, days, setDays, updatedAt, refreshing, onRefresh, onForget
         </details>
       </section>
 
+      <FeedbackInbox statsKey={statsKey} />
+
       <Breakdown breakdown={data?.breakdown} days={days} />
 
       <section className="st-notes" aria-label="How these are counted">
@@ -286,7 +289,7 @@ export default function StatsPage() {
       </div>
     );
   } else {
-    body = <Stats data={data} days={days} setDays={setDays} updatedAt={dataUpdatedAt} refreshing={isFetching} onRefresh={() => refetch()} onForget={forget} />;
+    body = <Stats statsKey={key} data={data} days={days} setDays={setDays} updatedAt={dataUpdatedAt} refreshing={isFetching} onRefresh={() => refetch()} onForget={forget} />;
   }
 
   return <div className="content-layout"><div className="st">{body}</div></div>;

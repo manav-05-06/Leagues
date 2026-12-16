@@ -1,6 +1,6 @@
 /**
  * "My teams" on the home page: what each followed team is doing now.
- * Today's matches (polled every 30 s while live) win over the team's schedule
+ * Today's matches (polled every minute while live) win over the team's schedule
  * (fetched less often), so live scores stay fresh.
  */
 

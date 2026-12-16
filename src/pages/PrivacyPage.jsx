@@ -7,7 +7,7 @@ import './PrivacyPage.css';
 // Until it is set, the "Contact" section is left out. Set it before relying on this page.
 export const PRIVACY_CONTACT = 'manavkhandelwal72@gmail.com';
 
-const LAST_UPDATED = '14 December 2026';
+const LAST_UPDATED = '16 December 2026';
 
 export default function PrivacyPage() {
   useDocumentHead({ kind: 'static', page: 'privacy' });
@@ -55,6 +55,20 @@ export default function PrivacyPage() {
       </section>
 
       <section>
+        <h2>Feedback (only if you send it)</h2>
+        <p>
+          When you use the <Link to={paths.feedback()}>feedback page</Link>, we store your message, your email address if
+          you gave one, the file you attached, the page you came from, and your browser’s name and version. Only the
+          site’s owner can read them, and they are used only to fix problems and to reply to you.
+        </p>
+        <p>
+          Messages are kept with Upstash and deleted after a year; attachments are kept in private storage at Vercel and
+          deleted after about 90 days. To limit spam, the server keeps a scrambled (hashed) form of your IP address for
+          one day. To have a message deleted sooner, write to the address at the end of this page.
+        </p>
+      </section>
+
+      <section>
         <h2>Counting visits</h2>
         <p>
           We count page views with Vercel Web Analytics, which uses no cookies and does not identify you across sites.
@@ -87,7 +101,7 @@ export default function PrivacyPage() {
           Each handles that under its own privacy policy.
         </p>
         <ul>
-          <li><strong>Vercel</strong> hosts the site and our notification functions.</li>
+          <li><strong>Vercel</strong> hosts the site and our server functions, and stores files attached to feedback.</li>
           <li><strong>Render</strong> hosts our analytics service, which serves expected goals and predictions.</li>
           <li><strong>ESPN</strong> provides scores, fixtures, tables, line-ups and team crests. Our own server fetches scores and tables from ESPN and passes them on; images such as crests load from ESPN directly.</li>
           <li><strong>Wikipedia and Wikimedia Commons</strong> provide player photos, and the appearances and goals on player pages. Your browser asks Wikipedia for these directly.</li>

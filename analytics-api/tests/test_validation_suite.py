@@ -192,20 +192,25 @@ def test_text_parser_araujo_and_christopher():
 
 @pytest.mark.asyncio
 async def test_calculation_speed_under_50ms(base_summary):
-    """Speed test: the analytics response is calculated in under 50 ms on the saved fixture."""
-    event_id = "9401879005"
-    target_url = (
-        f"https://site.api.espn.com/apis/site/v2/sports/soccer/all/summary?event={event_id}"
-    )
+    """Speed test: the analytics response takes under 50 ms of work on the saved fixture.
 
+    Counts this process's own processor time, best of five. Time on the clock also
+    counts waiting for a busy machine, which on GitHub can fail a run (and so the
+    weekly refresh) with nothing wrong.
+    """
+    times = []
     with respx.mock(assert_all_called=False) as respx_mock:
-        respx_mock.get(target_url).respond(200, json=base_summary)
-
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-            t0 = time.perf_counter()
-            resp = await client.get(f"/matches/{event_id}/analytics")
-            elapsed_ms = (time.perf_counter() - t0) * 1000
+            for n in range(5):  # ids no other test uses: answers are cached
+                event_id = f"95018790{n}0"
+                respx_mock.get(
+                    f"https://site.api.espn.com/apis/site/v2/sports/soccer/all/summary?event={event_id}"
+                ).respond(200, json=base_summary)
+                t0 = time.process_time()
+                resp = await client.get(f"/matches/{event_id}/analytics")
+                times.append((time.process_time() - t0) * 1000)
+                assert resp.status_code == 200
 
-    assert resp.status_code == 200
-    print(f"\nResponse calculation speed: {elapsed_ms:.2f} ms")
-    assert elapsed_ms < 50.0, f"Calculation took {elapsed_ms:.2f} ms (must be < 50 ms)"
+    best = min(times)
+    print(f"\nResponse calculation speed: {best:.2f} ms")
+    assert best < 50.0, f"Calculation took {best:.2f} ms (must be < 50 ms)"

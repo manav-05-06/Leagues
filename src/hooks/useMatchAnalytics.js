@@ -1,10 +1,11 @@
 import { useEffect, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { fetchMatchAnalytics } from '../analyticsApi';
+import { LIVE_ANALYTICS_MS } from '../espn/scoresPolling.js';
 
 /**
  * Hook to fetch match analytics (shots, xG, events) from analytics-api.
- * Refreshes every 30 seconds when the match is live, otherwise cached.
+ * Refreshes every minute when the match is live, otherwise cached.
  * Refetches once when transition from live to finished occurs.
  *
  * @param {string|number} eventId - ESPN match event ID
@@ -20,7 +21,7 @@ export function useMatchAnalytics(eventId, matchStatus = null, options = {}) {
     queryFn: () => fetchMatchAnalytics(eventId),
     enabled: Boolean(eventId),
     staleTime: isLive ? 15 * 1000 : Infinity,
-    refetchInterval: isLive ? 30 * 1000 : false,
+    refetchInterval: isLive ? LIVE_ANALYTICS_MS : false,
     retry: 1,
     ...options,
   });

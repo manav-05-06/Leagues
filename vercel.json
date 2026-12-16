@@ -26,6 +26,9 @@
     "api/espn.js": {
       "maxDuration": 15
     },
+    "api/feedback.js": {
+      "maxDuration": 15
+    },
     "api/visits.js": {
       "maxDuration": 10
     },
@@ -141,6 +144,10 @@
     {
       "source": "/privacy",
       "destination": "/api/seo/page?kind=static&page=privacy"
+    },
+    {
+      "source": "/feedback",
+      "destination": "/api/seo/page?kind=static&page=feedback"
     },
     {
       "source": "/predictions",

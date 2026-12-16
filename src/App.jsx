@@ -7,12 +7,12 @@ import TopBar from "./components/layout/TopBar";
 import BottomTabs from "./components/layout/BottomTabs";
 import SiteFooter from "./components/SiteFooter";
 import NotFound from "./components/NotFound";
-import { useMatches, useLiveWindowMatches, useFavoriteMatches, scoresDelayed, scoresUpdatedAt } from "./hooks/useMatches";
+import { useMatches, useLiveWindowMatches, useFavoriteMatches, useScoresCatchUp, scoresDelayed, scoresUpdatedAt } from "./hooks/useMatches";
 import { useAppStore } from "./store";
 import { useShallow } from "zustand/react/shallow";
 import OfflineBar from "./components/OfflineBar.jsx";
 import InstallNudge from "./components/InstallNudge.jsx";
-import { PlayerProfileModal, TeamPage, AboutPage, ComparePage, BallonDorPage, PlayerPage, PageLoading, PrivacyPage, AccuracyPage, StatsPage, PredictionsPage } from "./app/lazyPages.jsx";
+import { PlayerProfileModal, TeamPage, AboutPage, ComparePage, BallonDorPage, PlayerPage, PageLoading, PrivacyPage, FeedbackPage, AccuracyPage, StatsPage, PredictionsPage } from "./app/lazyPages.jsx";
 import { HomeRoute, LeagueMatchesRoute, LeagueTableRoute, MatchModalRoute } from "./app/matchRoutes.jsx";
 import { TacticsRoute, ReplayRoute, LiveRoute, PlayersRoute, SavedRoute } from "./app/otherRoutes.jsx";
 
@@ -86,6 +86,7 @@ function App() {
 
   // Alerts for followed teams and starred matches (kick-off, goals, red cards, full time).
   useMatchAlerts();
+  useScoresCatchUp(location.pathname);
 
   const liveMatchesCount = useMemo(() => {
     return todayMatches.filter((m) => m.status === "live").length;
@@ -170,6 +171,7 @@ function App() {
           <Route path="/replay" element={<ReplayRoute />} />
           <Route path="/about" element={<AboutPage />} />
           <Route path="/privacy" element={<PrivacyPage />} />
+          <Route path="/feedback" element={<FeedbackPage />} />
           <Route path="/ballon-dor" element={<BallonDorPage />} />
           <Route path="/ballon-dor/:year" element={<BallonDorPage />} />
           <Route path="/accuracy" element={<AccuracyPage />} />

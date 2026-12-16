@@ -179,6 +179,10 @@ export const STATIC_PAGES = {
       'This page explains what phone notifications send us, how visits are counted, and which other services your browser contacts.',
     ],
   },
+  feedback: {
+    h1: 'Feedback',
+    text: ['Found a problem, a wrong score or something you’d like to see on Matchday Arena? Tell us here.'],
+  },
   predictions: {
     h1: 'This week’s football predictions',
     text: [

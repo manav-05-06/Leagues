@@ -20,9 +20,10 @@ export const TOTAL_KEY = 'visits:devices';
 export const NAMES_KEY = 'visits:names';
 export const dayKey = (kind, day) => `visits:${kind}:${day}`;
 const KEEP_DAYS_S = 400 * 24 * 60 * 60;
-// More than this from one network in a day is someone refreshing or scripting.
-export const PER_IP_DAILY_LIMIT = 30;
-export const PER_IP_DAILY_EVENT_BATCHES = 400;
+// A college's Wi-Fi or a mobile network can put hundreds of people behind one
+// address. More than this from one in a day is more likely a script.
+export const PER_IP_DAILY_LIMIT = 500;
+export const PER_IP_DAILY_EVENT_BATCHES = 2000;
 const TOP_N = 10;
 
 export const visitDeps = { now: () => new Date() };
@@ -41,7 +42,7 @@ export function sameSite(req) {
   }
 }
 
-function allowedToRead(req) {
+export function allowedToRead(req) {
   const secret = process.env.STATS_SECRET;
   if (!secret) return false;
   const given = req.query?.key || String(req.headers?.authorization || '').replace(/^Bearer /, '');

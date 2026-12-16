@@ -1,11 +1,11 @@
 import { Link, useLocation } from 'react-router-dom';
-import { PlayCircle, Users, Star, Info, Percent } from 'lucide-react';
+import { PlayCircle, Users, Star, Info, MessageSquare, Percent } from 'lucide-react';
 import Modal from '../Modal.jsx';
 import { paths } from '../../routes.js';
 import InstallButton from '../InstallButton.jsx';
 
 export default function MoreSheet({ isOpen, onClose }) {
-  const { pathname } = useLocation();
+  const { pathname, state } = useLocation();
 
   return (
     <Modal
@@ -63,6 +63,17 @@ export default function MoreSheet({ isOpen, onClose }) {
         >
           <Info size={20} className="more-sheet-icon" />
           <span>About</span>
+        </Link>
+
+        <Link
+          to={paths.feedback()}
+          state={{ from: pathname === paths.feedback() ? state?.from : pathname }}
+          onClick={onClose}
+          className="more-sheet-link"
+          aria-current={pathname === '/feedback' ? 'page' : undefined}
+        >
+          <MessageSquare size={20} className="more-sheet-icon" />
+          <span>Feedback</span>
         </Link>
 
         <InstallButton variant="sheet" onDone={onClose} />

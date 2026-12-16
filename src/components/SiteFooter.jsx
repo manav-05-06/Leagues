@@ -1,8 +1,11 @@
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { paths } from '../routes.js';
 import { ALL_LEAGUES } from '../constants/leagues.js';
 
 export default function SiteFooter() {
+  const { pathname, state } = useLocation();
+  // So a message can say which page it's about (kept when already on the feedback page).
+  const from = pathname === paths.feedback() ? state?.from : pathname;
   const topLeagues = ALL_LEAGUES.filter((l) => l.category === 'top');
   const cupLeagues = ALL_LEAGUES.filter((l) => l.category === 'cups');
   const globalLeagues = ALL_LEAGUES.filter((l) => l.category === 'global' || l.category === 'international');
@@ -48,6 +51,9 @@ export default function SiteFooter() {
               </Link>
               <Link to={paths.privacy()} style={{ color: '#f8fafc', textDecoration: 'none' }}>
                 Privacy
+              </Link>
+              <Link to={paths.feedback()} state={{ from }} style={{ color: '#f8fafc', textDecoration: 'none' }}>
+                Feedback
               </Link>
             </div>
           </div>
