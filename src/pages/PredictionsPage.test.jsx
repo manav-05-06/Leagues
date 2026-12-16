@@ -3,6 +3,8 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithApp } from '../test/render.jsx';
 import PredictionsPage from './PredictionsPage.jsx';
+import { useAppStore } from '../store.js';
+import { espnDayKeyAt } from '../espn/dates.js';
 
 vi.mock('../track.js', () => ({ trackFeature: vi.fn(), trackOpen: vi.fn() }));
 
@@ -100,6 +102,43 @@ describe('Weekly predictions page', () => {
     await userEvent.click(screen.getByRole('button', { name: /Premier League/ }));
     expect(screen.queryByText('Real Madrid are clear favourites: 77% to win.')).not.toBeInTheDocument();
     expect(screen.getByText(/Hull City's attack/)).toBeInTheDocument();
+  });
+
+  it('Beat the model: pick, change and take back a result', async () => {
+    useAppStore.setState({ picks: {} });
+    serve();
+    renderWithApp(<PredictionsPage />, { route: '/predictions' });
+    expect(screen.getByText(/You get a point for each one/)).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Start picking' })).toBeInTheDocument();
+    const group = within((await screen.findAllByRole('group', { name: /Your pick/ }))[0]);
+    await userEvent.click(group.getByRole('button', { name: 'Draw' }));
+    expect(group.getByRole('button', { name: 'Draw' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByText(/against the model/)).toBeInTheDocument();
+    expect(screen.getByText(/1 pick waiting for a result/)).toBeInTheDocument();
+    await userEvent.click(group.getByRole('button', { name: 'Real Madrid win' }));
+    expect(screen.getByText(/same as the model/)).toBeInTheDocument();
+    expect(JSON.parse(localStorage.getItem('matchday-storage')).state.picks['2'].pick).toBe('home');
+    await userEvent.click(group.getByRole('button', { name: 'Real Madrid win' }));
+    expect(useAppStore.getState().picks).toEqual({});
+  });
+
+  it('Beat the model: scores finished matches from the day’s results', async () => {
+    const kickoff = soon(-3);
+    useAppStore.setState({ picks: { 77: { pick: 'draw', model: 'home', chance: 0.5, league: 'eng.1', kickoff, home: 'Everton', away: 'Fulham' } } });
+    const fetchSpy = serve();
+    const others = fetchSpy.getMockImplementation();
+    fetchSpy.mockImplementation(async (url) => {
+      if (!String(url).includes('/api/scores/day')) return others(url);
+      const body = { matches: [{ id: '77', status: 'finished', score: { home: '1', away: '1' }, homeTeam: {}, awayTeam: {} }], failedLeagues: [] };
+      return new Response(JSON.stringify(body), { headers: { 'X-Matchday-Cache': 'day', 'Content-Type': 'application/json' } });
+    });
+    renderWithApp(<PredictionsPage />, { route: '/predictions' });
+    expect(await screen.findByText(/You’re 1 ahead after 1 match\./)).toBeInTheDocument();
+    expect(fetchSpy.mock.calls.filter(([u]) => String(u).includes('/api/scores/day')).map(([u]) => String(u))).toEqual([`/api/scores/day?date=${espnDayKeyAt(kickoff)}`]);
+    expect(screen.getByText('You 1, model 0')).toBeInTheDocument();
+    expect(screen.getByText('1–1')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Share your score' })).toBeInTheDocument();
+    useAppStore.setState({ picks: {} });
   });
 
   it('offers to try again when the predictions cannot load', async () => {

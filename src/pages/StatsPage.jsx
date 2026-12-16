@@ -133,6 +133,7 @@ function Breakdown({ breakdown, days }) {
             note={`${formatCount(f.install.installed)} installed · ${formatCount(f.install.shown)} shown · ${formatCount(f.install.dismissed)} “Not now”`}
           />
           <Tile label="Phone alerts on" value={formatCount(breakdown?.pushSubscribers)} note="devices subscribed now" />
+          <Tile label="Beat the model picks" value={formatCount(f.picks)} note="matches picked on the predictions page" />
         </div>
         <div className="st-three">
           <div>

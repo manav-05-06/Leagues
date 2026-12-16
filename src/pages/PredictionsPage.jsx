@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Lock } from 'lucide-react';
@@ -11,6 +11,8 @@ import { groupByDay, leagueOptions, percents, kickoffTime, pickLabel, weekSummar
 import { predictionShareText } from '../ui/share.js';
 import ShareButton from '../components/ShareButton';
 import SlowServiceNote from '../components/SlowServiceNote';
+import BeatModel, { PickButtons } from '../components/predictions/BeatModel.jsx';
+import { useBeatModel, useNow } from '../hooks/useBeatModel.js';
 import './PredictionsPage.css';
 
 // Home, draw, away (checked for colour-blind contrast on the dark background).
@@ -22,7 +24,7 @@ function Crest({ team }) {
     : <span className="wp-crest-blank" aria-hidden="true">{team.short?.slice(0, 3)}</span>;
 }
 
-function MatchCard({ match }) {
+function MatchCard({ match, now }) {
   const p = percents(match.win_probability);
   const { home, away, reasoning } = match;
   const top = match.top_score;
@@ -70,6 +72,8 @@ function MatchCard({ match }) {
         ))}
       </div>
 
+      <PickButtons match={match} now={now} />
+
       {reasoning && (
         <div className="wp-why">
           <p className="wp-verdict">{reasoning.verdict}</p>
@@ -81,7 +85,7 @@ function MatchCard({ match }) {
 
       <div className="wp-card-foot">
         <span className="wp-foot-facts">
-          <span className="wp-nowrap">Pick: <strong>{pickLabel(match)}</strong></span>
+          <span className="wp-nowrap">Model’s pick: <strong>{pickLabel(match)}</strong></span>
           {top && <> · <span className="wp-nowrap">Most likely {top.score}</span></>}
           {xg && <> · <span className="wp-nowrap">xG {xg.home.toFixed(1)}–{xg.away.toFixed(1)}</span></>}
         </span>
@@ -192,6 +196,9 @@ export default function PredictionsPage() {
   });
 
   const matches = useMemo(() => data?.matches || [], [data]);
+  const now = useNow();
+  const weekRef = useRef(null);
+  const picks = useBeatModel(matches, now);
   const leagues = useMemo(() => leagueOptions(matches), [matches]);
   const shown = useMemo(
     () => (league === 'all' ? matches : matches.filter((m) => m.league === league)),
@@ -208,9 +215,10 @@ export default function PredictionsPage() {
         Champions League over the next 7 days, and the reasons behind each one.
       </p>
 
+      <BeatModel picks={picks} now={now} onStart={matches.length ? () => weekRef.current.scrollIntoView({ block: 'start' }) : undefined} />
       <AccuracyStrip />
 
-      <section className="wp-week" aria-labelledby="wp-week-h">
+      <section ref={weekRef} className="wp-week" aria-labelledby="wp-week-h">
         <h2 id="wp-week-h" className="sr-only">Matches</h2>
 
         {isLoading ? (
@@ -259,7 +267,7 @@ export default function PredictionsPage() {
               <section key={day.key} className="wp-day" aria-labelledby={`wp-day-${day.key}`}>
                 <h3 id={`wp-day-${day.key}`} className="wp-day-h">{day.label}</h3>
                 <div className="wp-grid">
-                  {day.matches.map((m) => <MatchCard key={m.event_id} match={m} />)}
+                  {day.matches.map((m) => <MatchCard key={m.event_id} match={m} now={now} />)}
                 </div>
               </section>
             ))}

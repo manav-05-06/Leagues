@@ -6,11 +6,12 @@
  */
 
 export const FEATURES = [
-  'share:match', 'share:prediction', 'share:player', 'share:team', 'share:tactics',
+  'share:match', 'share:prediction', 'share:player', 'share:team', 'share:tactics', 'share:beat',
   'arrive:share',
   'install:shown', 'install:accepted', 'install:dismissed',
   'follow:team', 'follow:player', 'follow:match',
   'tab:overview', 'tab:live', 'tab:analytics',
+  'beat:pick',
 ];
 const FEATURE_SET = new Set(FEATURES);
 

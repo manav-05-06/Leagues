@@ -11,6 +11,7 @@ Matchday Arena is an independent fan project. It is not affiliated with or endor
 - **Scores and fixtures**: day-by-day fixtures across 19 competitions (top five European leagues, Champions, Europa and Conference League, cups, MLS, Saudi Pro League, internationals). League pages show full-season fixtures, tables and player stat leaders.
 - **Match centre**: score, scorers, key moments, line-ups, stats, head-to-head and player ratings. Live matches poll for updates and have an animated 2D pitch, with an optional 3D view.
 - **Analytics**: xG per shot, shot maps, a goal-mouth view, cumulative xG, pre-match and live win chances, momentum, and a prediction-accuracy report. These come from our own analytics API (`analytics-api/`).
+- **Beat the model**: visitors pick results on the predictions page before kick-off and are scored against the model. Picks stay in the browser (`src/ui/beatModel.js`).
 - **Teams and players**: team pages with results, fixtures, squad and a fixtures calendar download (`.ics`); player cards; side-by-side player comparison.
 - **Saved and alerts**: star matches and follow teams. Alerts (starting soon, kick-off, goals, red cards, full time) appear while the site is open, or as phone notifications when it isn't.
 - **Tactics board**: drag players into formations, load a match's real line-up, save boards, share them as a link or export an image.

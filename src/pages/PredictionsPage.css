@@ -28,7 +28,7 @@
 .wp-recent li.is-wrong .wp-recent-verdict { color: #f87171; font-weight: 700; }
 
 /* Week */
-.wp-week { margin-top: 28px; }
+.wp-week { margin-top: 28px; scroll-margin-top: 76px; }
 .wp-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
 .wp-chips button { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 6px 12px; border-radius: var(--radius-s); border: 1px solid var(--line, rgba(255, 255, 255, 0.12)); background: transparent; color: var(--text-2, #b8b8bc); font: inherit; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
 .wp-chips button span { color: var(--text-muted, #94a3b8); font-weight: 500; font-variant-numeric: tabular-nums; }

@@ -188,6 +188,7 @@ export const STATIC_PAGES = {
     text: [
       'Win, draw and loss chances for every match in the Premier League, La Liga, Serie A, Bundesliga, Ligue 1 and the Champions League over the next 7 days.',
       'Each prediction comes with the model’s reasons: how its ratings compare the two attacks and defences, what home advantage is worth, and the expected goals. Every week the predictions are saved before kick-off and checked after full time, so you can see how accurate they are.',
+      'Think you know better? Pick the results yourself before kick-off and see if you can beat the model. No sign-up.',
     ],
   },
   accuracy: {

@@ -95,8 +95,8 @@ const pick = (features, keys, labels) => keys.map((k, i) => ({ key: k, label: la
 
 /** The "What visitors use" numbers, from the breakdown's feature totals. */
 export function featureSummary(features = {}) {
-  const shares = pick(features, ['share:match', 'share:prediction', 'share:player', 'share:team', 'share:tactics'],
-    ['Match', 'Prediction', 'Player', 'Team', 'Tactics board']).sort((a, b) => b.value - a.value);
+  const shares = pick(features, ['share:match', 'share:prediction', 'share:player', 'share:team', 'share:tactics', 'share:beat'],
+    ['Match', 'Prediction', 'Player', 'Team', 'Tactics board', 'Beat the model score']).sort((a, b) => b.value - a.value);
   const follows = pick(features, ['follow:team', 'follow:player', 'follow:match'], ['Teams', 'Players', 'Matches']);
   const tabs = pick(features, ['tab:overview', 'tab:live', 'tab:analytics'], ['Overview', 'Pitch / Live', 'Analytics']);
   const shown = n(features['install:shown']);
@@ -115,6 +115,7 @@ export function featureSummary(features = {}) {
     follows,
     followsTotal: follows.reduce((s, i) => s + i.value, 0),
     tabs,
+    picks: n(features['beat:pick']),
   };
 }
 
