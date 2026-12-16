@@ -83,3 +83,34 @@
   .wp-recent-pick { grid-column: 1; }
 }
 .wp-nowrap { white-space: nowrap; }
+
+/* Wide screens: the matches fill the page; your score and the model's record stay in view beside them. */
+@media (min-width: 1200px) {
+  .wp-page { display: grid; grid-template-columns: minmax(0, 1fr) 360px; grid-template-rows: auto auto 1fr; gap: 0 32px; max-width: none; padding: 28px 0 80px; }
+  .wp-head, .wp-week, .wp-how { grid-column: 1; min-width: 0; }
+  .wp-week { margin-top: 0; }
+  .wp-lead { margin-bottom: 20px; }
+  .wp-side {
+    grid-column: 2;
+    grid-row: 1 / 4;
+    align-self: start;
+    position: sticky;
+    top: calc(var(--topbar-h) + 16px);
+    max-height: calc(100vh - var(--topbar-h) - 32px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+  .wp-side .bm-head { flex-direction: column; align-items: flex-start; gap: 14px; }
+  .wp-side .wp-tiles { grid-template-columns: 1fr; gap: 0; }
+  .wp-side .wp-tile { display: grid; grid-template-columns: 64px minmax(0, 1fr); align-items: center; gap: 12px; padding: 12px 0; border-radius: 0; border-top: 1px solid var(--line); background: none; box-shadow: none; }
+  .wp-side .wp-tile:has(.is-text) { display: flex; align-items: flex-start; gap: 4px; }
+  .wp-side .wp-recent li { grid-template-columns: 1fr auto; }
+  .wp-side .wp-recent-pick { grid-column: 1; }
+  .wp-grid { grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); }
+  /* The day's only match: the reasons go beside the chances, so the card fills the row. */
+  .wp-card:only-child { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(5, auto) 1fr; gap: 10px 24px; }
+  .wp-card:only-child > * { grid-column: 1; }
+  .wp-card:only-child > .wp-why { grid-column: 2; grid-row: 1 / -1; }
+  .wp-card-foot { margin-top: auto; }
+}

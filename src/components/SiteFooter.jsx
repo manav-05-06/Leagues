@@ -17,12 +17,11 @@ export default function SiteFooter() {
         marginTop: '60px',
         borderTop: '1px solid rgba(255, 255, 255, 0.08)',
         background: 'var(--bg)',
-        padding: '40px 20px 60px',
         color: 'var(--text-muted, #94a3b8)',
         fontSize: '13px',
       }}
     >
-      <div style={{ maxWidth: '1280px', margin: '0 auto' }}>
+      <div style={{ maxWidth: 'none' }}>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '32px', marginBottom: '40px' }}>
           {/* Brand & Mission */}
           <div>

@@ -1,0 +1,121 @@
+/* ==========================================================================
+   Wide screens (≥1200px): the site runs edge to edge, and the matches pages
+   get side columns (components/layout/MatchesShell.jsx). Smaller screens are
+   unchanged. The same widths are in hooks/useMediaQuery.js.
+   ========================================================================== */
+@media (min-width: 1200px) {
+  :root { --gutter: clamp(24px, 2vw, 48px); }
+  .app-container { max-width: 2600px; padding: 0 var(--gutter) 48px; }
+
+  /* The bar's line reaches both edges; the menu sits beside the name. */
+  .topbar { margin: 0 calc(-1 * var(--gutter)); padding: 0 var(--gutter); gap: 36px; }
+  .topbar-nav { margin-right: auto; }
+
+  .shell { display: grid; grid-template-columns: 208px minmax(0, 1fr); gap: 0 28px; align-items: start; }
+  .shell-main { min-width: 0; padding-top: 16px; }
+  .shell .date-strip-cell { min-width: 44px; }
+
+  .rail, .side {
+    position: sticky;
+    top: var(--topbar-h);
+    max-height: calc(100vh - var(--topbar-h));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+    padding: 16px 0 24px;
+  }
+  .rail::-webkit-scrollbar, .side::-webkit-scrollbar { display: none; }
+}
+
+@media (min-width: 1500px) {
+  .shell.has-side { grid-template-columns: 208px minmax(0, 1fr) 320px; }
+}
+
+/* ---------- Left: competitions ---------- */
+.rail { margin-left: -12px; }
+.rail ul { margin: 0; padding: 0; list-style: none; }
+.rail h2 { margin: 16px 0 4px; padding: 0 12px; color: var(--text-3); font: 600 0.8rem/1.4 var(--font-text); }
+.rail-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: var(--radius-s);
+  color: var(--text-2);
+  font: 600 0.92rem/1.2 var(--font-text);
+  text-decoration: none;
+}
+.rail-link:hover { background: var(--surface); color: var(--text); }
+.rail-link:focus-visible { outline-offset: -2px; }
+.rail-link[aria-current='page'] { background: var(--surface-2); color: var(--accent); }
+.rail-link img, .rail-icon { flex: none; width: 18px; height: 18px; object-fit: contain; text-align: center; line-height: 18px; }
+.rail-link span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- Right: the model's picks and a table ---------- */
+.side { display: flex; flex-direction: column; gap: 28px; font-family: var(--font-text); }
+.side-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 4px; }
+.side-head h2 { margin: 0; font: 400 1.25rem/1.2 var(--font-display); letter-spacing: 0.02em; text-transform: uppercase; }
+.side-head a { color: var(--text-2); font-size: 0.82rem; text-decoration: none; }
+.side-head a:hover { color: var(--text); text-decoration: underline; }
+
+.side-picks { margin: 0; padding: 0; list-style: none; }
+.side-picks li { border-bottom: 1px solid var(--line); }
+.side-picks a { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 10px 0; color: var(--text); text-decoration: none; }
+.side-picks a:hover .side-teams { text-decoration: underline; }
+.side-when { grid-column: 1 / -1; color: var(--text-3); font-size: 0.78rem; font-variant-numeric: tabular-nums; }
+.side-teams { grid-column: 1 / -1; overflow: hidden; font-size: 0.95rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.side-bar { display: flex; align-self: center; gap: 2px; height: 5px; }
+.side-bar span { border-radius: 1px; background: var(--text-3); opacity: 0.45; }
+.side-bar .is-pick { background: var(--accent); opacity: 1; }
+.side-pick { color: var(--text-2); font-size: 0.82rem; font-variant-numeric: tabular-nums; }
+.side-pick b { color: var(--text); }
+.side-cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  margin-top: 14px;
+  border-radius: var(--radius-m);
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 700;
+  text-decoration: none;
+}
+.side-cta:focus-visible { outline-color: var(--text); }
+
+.side-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; font-variant-numeric: tabular-nums; }
+.side-table th, .side-table td { height: 34px; padding: 0 0 0 10px; border-bottom: 1px solid var(--line); color: var(--text-2); font-weight: 500; text-align: right; }
+.side-table thead th { height: 26px; color: var(--text-3); font-size: 0.76rem; }
+.side-table tr > :first-child { width: 18px; padding-left: 0; text-align: left; }
+.side-table tr > :nth-child(2) { width: 100%; max-width: 0; text-align: left; }
+.side-table tr > :last-child { color: var(--text); font-weight: 700; }
+.side-table a { display: flex; align-items: center; gap: 8px; color: var(--text); font-weight: 600; text-decoration: none; }
+.side-table a:hover span { text-decoration: underline; }
+.side-table a span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.side-table img { flex: none; object-fit: contain; }
+
+/* ---------- Footer ---------- */
+.site-footer { padding: 40px 20px 60px; }
+@media (min-width: 1200px) { .site-footer { padding: 40px 0 24px; } }
+
+/* ---------- About page ---------- */
+.about-page-container { max-width: 900px; margin: 0 auto; padding: 32px 20px 80px; }
+@media (min-width: 1200px) {
+  .about-page-container { max-width: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 0 64px; padding-inline: 0; }
+  .about-page-container > header { grid-column: 1 / -1; }
+}
+
+/* ---------- Plain match lists (Live page) beside the side columns ---------- */
+@media (min-width: 1200px) and (max-width: 1899px) {
+  .shell .match-group-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Tablets and small laptops: the whole menu and the search button fit. */
+@media (min-width: 768px) and (max-width: 1199px) {
+  .topbar-nav { gap: 0; }
+  .topbar-nav-link { padding-inline: 8px; }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+  .topbar .topbar-brand-name, .topbar .install-btn-label { display: none; }
+}

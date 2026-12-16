@@ -147,3 +147,5 @@
 .rp-shape td { width: 27%; font-weight: 700; }
 .rp-shape thead th i { display: inline-block; margin-right: 6px; vertical-align: -1px; }
 .rp-shape tbody tr { border-top: 1px solid var(--line); }
+
+@media (min-width: 1200px) { .rp { padding-inline: 0; } }

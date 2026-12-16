@@ -209,14 +209,18 @@ export default function PredictionsPage() {
 
   return (
     <main className="wp-page">
+      <header className="wp-head">
       <h1>This week’s predictions</h1>
       <p className="wp-lead">
         Our model’s chances for every match in the Premier League, La Liga, Serie A, Bundesliga, Ligue 1 and the
         Champions League over the next 7 days, and the reasons behind each one.
       </p>
+      </header>
 
+      <div className="wp-side">
       <BeatModel picks={picks} now={now} onStart={matches.length ? () => weekRef.current.scrollIntoView({ block: 'start' }) : undefined} />
       <AccuracyStrip />
+      </div>
 
       <section ref={weekRef} className="wp-week" aria-labelledby="wp-week-h">
         <h2 id="wp-week-h" className="sr-only">Matches</h2>

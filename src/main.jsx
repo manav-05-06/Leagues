@@ -7,6 +7,7 @@ import './styles/shell.css';
 import './styles/matches.css';
 import './styles/terrace.css';
 import './styles/controls.css';
+import './styles/wide.css';
 import App from './App.jsx';
 import VisitorStats from './components/VisitorStats.jsx';
 import ErrorBoundary from './components/ErrorBoundary.jsx';

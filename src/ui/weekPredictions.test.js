@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { localDayKey, dayLabel, kickoffTime, groupByDay, leagueOptions, percents, pickLabel, confidence, weekSummary } from './weekPredictions.js';
+import { localDayKey, dayLabel, kickoffTime, groupByDay, leagueOptions, percents, pickLabel, nextPredictions, confidence, weekSummary } from './weekPredictions.js';
 
 const match = (id, kickoff, league, wp, pick, home = 'Home', away = 'Away') => ({
   event_id: id, kickoff, league, win_probability: wp, pick, home: { name: home }, away: { name: away },
@@ -64,4 +64,14 @@ test('pickLabel, confidence and weekSummary', () => {
   assert.deepEqual({ total: s.total, clear: s.clear, lean: s.lean, close: s.close }, { total: 4, clear: 1, lean: 2, close: 1 });
   assert.equal(s.strongest.event_id, '3');
   assert.equal(weekSummary([]).strongest, null);
+});
+
+test('nextPredictions: matches still to come, soonest first, for one league or all', () => {
+  const now = Date.parse('2026-12-14T18:00Z');
+  const ids = (opts) => nextPredictions(WEEK, { now, ...opts }).map((m) => m.event_id);
+  assert.deepEqual(ids(), ['2', '3', '4']);
+  assert.deepEqual(ids({ limit: 2 }), ['2', '3']);
+  assert.deepEqual(ids({ league: 'eng.1' }), ['2', '4']);
+  assert.deepEqual(ids({ league: 'ita.1' }), []);
+  assert.deepEqual(nextPredictions(undefined, { now }), []);
 });
