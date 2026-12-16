@@ -70,8 +70,11 @@ def _team(event: dict[str, Any], side: str) -> dict[str, str]:
                 "name": t.get("displayName") or t.get("name") or "",
                 "short": t.get("abbreviation") or "",
                 "logo": t.get("logo") or "",
+                # Kit colours, as hex without the "#" (empty when ESPN has none).
+                "color": t.get("color") or "",
+                "alt_color": t.get("alternateColor") or "",
             }
-    return {"id": "", "name": "", "short": "", "logo": ""}
+    return {"id": "", "name": "", "short": "", "logo": "", "color": "", "alt_color": ""}
 
 
 def build_match(

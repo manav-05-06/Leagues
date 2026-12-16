@@ -1,0 +1,6 @@
+@import '../styles/textPages.css';
+
+.about-parts { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 16px 24px; margin: 16px 0 0; }
+.about-parts div { padding-top: 10px; border-top: 3px solid var(--accent); }
+.about-parts dt { color: var(--text); font-weight: 700; }
+.about-parts dd { margin: 2px 0 0; font-size: 0.9rem; line-height: 1.5; }

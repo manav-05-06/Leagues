@@ -175,7 +175,7 @@ export default function MatchesLayout({
             maxWidth: '480px', 
             background: 'var(--pitch-card, #1a1a24)', 
             border: '1px solid var(--accent-danger, #ff3366)', 
-            borderRadius: '16px' 
+            borderRadius: 'var(--radius-m)' 
           }}
         >
           <p style={{ color: 'var(--accent-danger, #ff3366)', fontSize: '1.2rem', fontWeight: 700, marginBottom: '0.5rem' }}>
@@ -189,7 +189,7 @@ export default function MatchesLayout({
             className="retry-btn"
             style={{
               padding: '0.65rem 1.8rem',
-              borderRadius: '24px',
+              borderRadius: 'var(--radius-m)',
               background: 'var(--accent-primary, #f5d90a)',
               color: '#000',
               fontWeight: 700,
@@ -211,7 +211,7 @@ export default function MatchesLayout({
       {failedLeagues.length > 0 && (
         <div style={{
           padding: '0.75rem 1.2rem',
-          borderRadius: '12px',
+          borderRadius: 'var(--radius-m)',
           background: 'rgba(255, 184, 0, 0.1)',
           border: '1px solid rgba(255, 184, 0, 0.3)',
           color: '#ffb800',
@@ -230,7 +230,7 @@ export default function MatchesLayout({
               background: 'none',
               border: '1px solid #ffb800',
               color: '#ffb800',
-              borderRadius: '6px',
+              borderRadius: 'var(--radius-m)',
               padding: '3px 10px',
               cursor: 'pointer',
               fontSize: '0.8rem',

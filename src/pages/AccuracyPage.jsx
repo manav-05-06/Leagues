@@ -5,6 +5,7 @@ import { fetchModelAccuracy, fetchTrackRecord } from '../analyticsApi';
 import { useDocumentHead } from '../hooks/useDocumentHead.js';
 import { paths } from '../routes.js';
 import { summarizeAccuracy, summarizeTrackRecord, pct, binLabel, formatDay } from '../ui/accuracy.js';
+import PageHead from '../components/layout/PageHead.jsx';
 import SlowServiceNote from '../components/SlowServiceNote';
 import './AccuracyPage.css';
 
@@ -97,14 +98,10 @@ export default function AccuracyPage() {
 
   return (
     <article className="accuracy-page">
-      <header>
-        <h1>How accurate are our predictions?</h1>
-        <p className="accuracy-lead">
-          Before each match in Europe’s top five leagues and the Champions League we give a chance of a home win,
-          a draw and an away win. Here is how those chances have held up: on real predictions saved before
-          kick-off, and on a test over thousands of past matches.
-        </p>
-      </header>
+      <PageHead
+        title="How accurate are our predictions?"
+        sub="Before each match in Europe’s top five leagues and the Champions League we give a chance of a home win, a draw and an away win. Here is how those chances have held up: on real predictions saved before kick-off, and on a test over thousands of past matches."
+      />
 
       <TrackRecord />
 

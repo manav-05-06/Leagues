@@ -94,14 +94,18 @@ describe('Weekly predictions page', () => {
     expect(within(recent).getByText('✓ Right')).toBeInTheDocument();
   });
 
-  it('filters by league', async () => {
-    serve();
+  it('leads with the week’s biggest match, whatever league is chosen', async () => {
+    serve({ week: { matches: [...WEEK.matches, match('4', 'ita.1', 'Lecce', 'Genoa', { home: 0.4, draw: 0.3, away: 0.3 }, 'home')] } });
     renderWithApp(<PredictionsPage />, { route: '/predictions' });
-    await screen.findByText('Real Madrid are clear favourites: 77% to win.');
+    const lead = (await screen.findByText('Match of the week')).closest('article');
+    expect(within(lead).getByRole('link', { name: /Real Madrid.*Osasuna/ })).toBeInTheDocument();
+    // Not repeated in its day's list.
+    expect(screen.getAllByText('Real Madrid are clear favourites: 77% to win.')).toHaveLength(1);
 
     await userEvent.click(screen.getByRole('button', { name: /Premier League/ }));
-    expect(screen.queryByText('Real Madrid are clear favourites: 77% to win.')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Lecce's attack/)).not.toBeInTheDocument();
     expect(screen.getByText(/Hull City's attack/)).toBeInTheDocument();
+    expect(screen.getByText('Match of the week')).toBeInTheDocument();
   });
 
   it('Beat the model: pick, change and take back a result', async () => {
@@ -145,5 +149,16 @@ describe('Weekly predictions page', () => {
     serve({ weekStatus: 503 });
     renderWithApp(<PredictionsPage />, { route: '/predictions' });
     expect(await screen.findByRole('button', { name: 'Try again' }, { timeout: 4000 })).toBeInTheDocument();
+  });
+
+  it('draws each match in the two kits’ colours, and keeps the old ones when a kit is unknown', async () => {
+    const kits = match('2', 'ger.1', 'Bayern Munich', 'Werder Bremen', { home: 0.79, draw: 0.13, away: 0.08 }, 'home');
+    Object.assign(kits.home, { color: 'dc052d', alt_color: 'ffffff' });
+    Object.assign(kits.away, { color: '03915c', alt_color: 'ffffff' });
+    serve({ week: { matches: [kits, WEEK.matches[1]] } });
+    renderWithApp(<PredictionsPage />);
+    const parts = async (name) => [...(await screen.findByRole('img', { name })).children].map((el) => el.style.background);
+    expect(await parts(/Bayern Munich win 79%/)).toEqual(['#dc052d', '', '#03915c']); // the draw is striped in CSS
+    expect(await parts(/Hull City win/)).toEqual(['#338ced', '', '#e76624']);
   });
 });

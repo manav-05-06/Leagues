@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import ShareButton from '../ShareButton';
 import { useAppStore } from '../../store';
@@ -12,11 +12,14 @@ export function PickButtons({ match, now }) {
   const picked = useAppStore((s) => s.picks[String(match.event_id)]);
   const togglePick = useAppStore((s) => s.togglePick);
   const open = canPick(match, now);
+  // The choice made just now, so only that one is stamped on (not picks from an earlier visit).
+  const [stamped, setStamped] = useState(null);
   if (!open && !picked) return null;
 
   const choose = (outcome) => {
     if (!picked) trackFeature('beat:pick');
     togglePick(match, outcome);
+    setStamped(outcome);
   };
   return (
     <div className="bm-pick">
@@ -30,6 +33,7 @@ export function PickButtons({ match, now }) {
             key={outcome}
             type="button"
             aria-pressed={picked?.pick === outcome}
+            className={picked?.pick === outcome && stamped === outcome ? 'is-stamped' : undefined}
             aria-label={outcome === 'draw' ? 'Draw' : `${label} win`}
             disabled={!open}
             onClick={() => choose(outcome)}

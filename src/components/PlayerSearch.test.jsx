@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useLocation } from 'react-router-dom';
 import { renderWithApp } from '../test/render.jsx';
@@ -44,7 +44,8 @@ describe('Players page', () => {
     expect(screen.getByText('Real Madrid · LALIGA')).toBeTruthy();
     expect(screen.getByText('Fuenlabrada')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Compare Zinedine Zidane' }).getAttribute('href')).toBe('/players/compare?a=11066%7E%7Eesp.1');
-    expect(screen.getByTestId('search').textContent).toBe('?q=zidane');
+    // The router updates the URL as a transition: it can land just after the results.
+    await waitFor(() => expect(screen.getByTestId('search').textContent).toBe('?q=zidane'));
 
     await user.keyboard('{Enter}');
     expect(onPlayerSelect).toHaveBeenCalledWith('11066', null, 'esp.1');

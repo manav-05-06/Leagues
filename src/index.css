@@ -403,7 +403,7 @@ body::before {
   -webkit-backdrop-filter: blur(14px);
   background: var(--pitch-card);
   border: 1px solid var(--glass-border);
-  border-radius: 16px;
+  border-radius: var(--radius-m);
   padding: 1.5rem;
   box-shadow: var(--glass-shadow);
   margin-bottom: 2rem;
@@ -462,7 +462,7 @@ body::before {
   background: var(--pitch-card);
   border: 1px solid var(--glass-border);
   padding: 1.25rem 1.5rem;
-  border-radius: 16px;
+  border-radius: var(--radius-m);
   backdrop-filter: blur(10px);
 }
 
@@ -480,7 +480,7 @@ body::before {
   justify-content: center;
   background: rgba(0, 0, 0, 0.4);
   border: 1px solid var(--glass-border);
-  border-radius: 12px;
+  border-radius: var(--radius-m);
   padding: 6px;
 }
 
@@ -518,7 +518,7 @@ body::before {
   display: flex;
   background: rgba(0, 0, 0, 0.4);
   padding: 0.25rem;
-  border-radius: 10px;
+  border-radius: var(--radius-m);
   border: 1px solid var(--glass-border-subtle);
   gap: 0.25rem;
 }
@@ -534,7 +534,7 @@ body::before {
   font-weight: 700;
   font-size: 0.85rem;
   padding: 0.4rem 0.8rem;
-  border-radius: 7px;
+  border-radius: var(--radius-m);
   cursor: pointer;
   transition: all 0.2s ease;
 }
@@ -559,7 +559,7 @@ body::before {
   position: relative;
   background: linear-gradient(135deg, rgba(251, 191, 36, 0.12) 0%, rgba(20, 25, 15, 0.85) 60%, rgba(245, 217, 10, 0.08) 100%);
   border: 1px solid rgba(251, 191, 36, 0.4);
-  border-radius: 18px;
+  border-radius: var(--radius-m);
   padding: 1.5rem 2rem;
   overflow: hidden;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), 0 0 25px rgba(251, 191, 36, 0.15);
@@ -581,7 +581,7 @@ body::before {
   background: rgba(251, 191, 36, 0.15);
   border: 1px solid rgba(251, 191, 36, 0.4);
   padding: 0.5rem 0.75rem;
-  border-radius: 10px;
+  border-radius: var(--radius-m);
 }
 
 .crown-badge span {
@@ -655,7 +655,7 @@ body::before {
 .champ-stat-box {
   background: rgba(0, 0, 0, 0.45);
   border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 12px;
+  border-radius: var(--radius-m);
   padding: 0.75rem 1.25rem;
   text-align: center;
   min-width: 90px;
@@ -686,7 +686,7 @@ body::before {
 .standings-table-card {
   background: var(--pitch-card);
   border: 1px solid var(--glass-border);
-  border-radius: 18px;
+  border-radius: var(--radius-m);
   overflow: hidden;
   box-shadow: var(--glass-shadow);
   backdrop-filter: blur(12px);
@@ -752,7 +752,7 @@ body::before {
   gap: 0.25rem;
   width: 28px;
   height: 28px;
-  border-radius: 8px;
+  border-radius: var(--radius-m);
   font-family: var(--font-scoreboard);
   font-weight: 800;
   font-size: 0.85rem;
@@ -832,7 +832,7 @@ body::before {
   font-size: 0.75rem;
   font-weight: 600;
   padding: 0.2rem 0.55rem;
-  border-radius: 6px;
+  border-radius: var(--radius-m);
   border-left: 3px solid var(--accent-primary);
   background: rgba(255, 255, 255, 0.05);
   color: var(--text-main);
@@ -886,7 +886,7 @@ body::before {
   gap: 1.25rem;
   background: var(--pitch-card);
   border: 1px solid var(--glass-border);
-  border-radius: 16px;
+  border-radius: var(--radius-m);
   backdrop-filter: blur(10px);
   text-align: center;
 }

@@ -7,16 +7,16 @@ import { useDocumentHead } from '../hooks/useDocumentHead.js';
 import { paths } from '../routes.js';
 import { darkCrest } from '../ui/crest.js';
 import { summarizeAccuracy, summarizeTrackRecord, pct, leagueName } from '../ui/accuracy.js';
-import { groupByDay, leagueOptions, percents, kickoffTime, pickLabel, weekSummary } from '../ui/weekPredictions.js';
+import { biggestMatch, groupByDay, leagueOptions, percents, kickoffTime, pickLabel, weekSummary } from '../ui/weekPredictions.js';
 import { predictionShareText } from '../ui/share.js';
+import PageHead from '../components/layout/PageHead.jsx';
 import ShareButton from '../components/ShareButton';
 import SlowServiceNote from '../components/SlowServiceNote';
 import BeatModel, { PickButtons } from '../components/predictions/BeatModel.jsx';
+import Chances from '../components/predictions/Chances.jsx';
+import LeadPrediction from '../components/predictions/LeadPrediction.jsx';
 import { useBeatModel, useNow } from '../hooks/useBeatModel.js';
 import './PredictionsPage.css';
-
-// Home, draw, away (checked for colour-blind contrast on the dark background).
-const COLORS = { home: '#338ced', draw: '#64748b', away: '#e76624' };
 
 function Crest({ team }) {
   return team.logo
@@ -24,80 +24,70 @@ function Crest({ team }) {
     : <span className="wp-crest-blank" aria-hidden="true">{team.short?.slice(0, 3)}</span>;
 }
 
-function MatchCard({ match, now }) {
-  const p = percents(match.win_probability);
-  const { home, away, reasoning } = match;
-  const top = match.top_score;
-  const xg = match.expected_goals;
-  const path = paths.match({ id: match.event_id, home: home.name, away: away.name });
-  const parts = [
-    ['home', home.name],
-    ['draw', 'Draw'],
-    ['away', away.name],
-  ];
+function Saved({ match }) {
+  if (!match.saved) return null;
+  return (
+    <span className="wp-saved" title="Saved before kick-off: this prediction counts in our track record and won't change.">
+      <Lock size={12} aria-hidden="true" /> In the track record
+    </span>
+  );
+}
 
+const matchPath = ({ event_id: id, home, away }) => paths.match({ id, home: home.name, away: away.name });
+
+function CardFoot({ match, saved = false }) {
+  const { home, away, top_score: top, expected_goals: xg } = match;
+  const p = percents(match.win_probability);
+  return (
+    <div className="wp-card-foot">
+      <span className="wp-foot-facts">
+        <span className="wp-nowrap">Model’s pick: <strong>{pickLabel(match)}</strong></span>
+        {top && <> · <span className="wp-nowrap">Most likely {top.score}</span></>}
+        {xg && <> · <span className="wp-nowrap">xG {xg.home.toFixed(1)}–{xg.away.toFixed(1)}</span></>}
+      </span>
+      {saved && <Saved match={match} />}
+      <ShareButton
+        iconOnly
+        label={`Share the ${home.name} v ${away.name} prediction`}
+        what="prediction"
+        path={matchPath(match)}
+        title={`${home.name} v ${away.name}: prediction`}
+        text={predictionShareText({ home: home.name, away: away.name, pH: p.home, pD: p.draw, pA: p.away })}
+      />
+    </div>
+  );
+}
+
+/** One match. The model's verdict shows; its reasons open under it (already open when the day has only this match). */
+function MatchCard({ match, now, alone }) {
+  const { home, away, reasoning } = match;
   return (
     <article className="wp-card">
       <div className="wp-card-meta">
         <span className="wp-time tabular-nums">{kickoffTime(match.kickoff)}</span>
         <span>{leagueName(match.league)}</span>
-        {match.saved && (
-          <span className="wp-saved" title="Saved before kick-off: this prediction counts in our track record and won't change.">
-            <Lock size={12} aria-hidden="true" /> In the track record
-          </span>
-        )}
+        <Saved match={match} />
       </div>
 
-      <Link to={path} className="wp-teams">
+      <Link to={matchPath(match)} className="wp-teams">
         <span className="wp-team"><Crest team={home} /><span>{home.name}</span></span>
         <span className="wp-vs" aria-hidden="true">v</span>
         <span className="wp-team is-away"><span>{away.name}</span><Crest team={away} /></span>
       </Link>
 
-      <div
-        className="wp-bar"
-        role="img"
-        aria-label={`${home.name} win ${p.home}%, draw ${p.draw}%, ${away.name} win ${p.away}%`}
-      >
-        {parts.filter(([k]) => p[k] > 0).map(([k]) => (
-          <span key={k} style={{ width: `${p[k]}%`, background: COLORS[k] }} />
-        ))}
-      </div>
-      <div className="wp-labels" aria-hidden="true">
-        {parts.map(([k, label]) => (
-          <span key={k} className={match.pick === k ? 'is-pick' : undefined}>
-            <span className="wp-dot" style={{ background: COLORS[k] }} />
-            {label} {p[k]}%
-          </span>
-        ))}
-      </div>
-
+      <Chances match={match} />
       <PickButtons match={match} now={now} />
 
       {reasoning && (
-        <div className="wp-why">
-          <p className="wp-verdict">{reasoning.verdict}</p>
+        <details className="wp-why" open={alone}>
+          <summary className="wp-verdict">{reasoning.verdict}</summary>
           <ul>
             {reasoning.points.map((point) => <li key={point}>{point}</li>)}
           </ul>
-        </div>
+        </details>
       )}
 
-      <div className="wp-card-foot">
-        <span className="wp-foot-facts">
-          <span className="wp-nowrap">Model’s pick: <strong>{pickLabel(match)}</strong></span>
-          {top && <> · <span className="wp-nowrap">Most likely {top.score}</span></>}
-          {xg && <> · <span className="wp-nowrap">xG {xg.home.toFixed(1)}–{xg.away.toFixed(1)}</span></>}
-        </span>
-        <ShareButton
-          iconOnly
-          label={`Share the ${home.name} v ${away.name} prediction`}
-          what="prediction"
-          path={path}
-          title={`${home.name} v ${away.name}: prediction`}
-          text={predictionShareText({ home: home.name, away: away.name, pH: p.home, pD: p.draw, pA: p.away })}
-        />
-      </div>
+      <CardFoot match={match} />
     </article>
   );
 }
@@ -204,18 +194,21 @@ export default function PredictionsPage() {
     () => (league === 'all' ? matches : matches.filter((m) => m.league === league)),
     [matches, league],
   );
-  const days = useMemo(() => groupByDay(shown), [shown]);
+  // The week's biggest match, whatever league is chosen below it; left out of its day's list.
+  const lead = useMemo(() => biggestMatch(matches, now), [matches, now]);
+  const days = useMemo(() => groupByDay(shown.filter((m) => m !== lead)), [shown, lead]);
   const summary = useMemo(() => weekSummary(shown), [shown]);
 
   return (
     <main className="wp-page">
-      <header className="wp-head">
-      <h1>This week’s predictions</h1>
-      <p className="wp-lead">
-        Our model’s chances for every match in the Premier League, La Liga, Serie A, Bundesliga, Ligue 1 and the
-        Champions League over the next 7 days, and the reasons behind each one.
-      </p>
-      </header>
+      <div className="wp-head">
+        <PageHead
+          title="This week’s predictions"
+          sub="Our model’s chances for every match in Europe’s top five leagues and the Champions League over the next 7 days, and the reasons behind each one."
+        />
+      </div>
+
+      {lead && <LeadPrediction key={lead.event_id} match={lead} now={now} foot={<CardFoot match={lead} saved />} />}
 
       <div className="wp-side">
       <BeatModel picks={picks} now={now} onStart={matches.length ? () => weekRef.current.scrollIntoView({ block: 'start' }) : undefined} />
@@ -271,7 +264,7 @@ export default function PredictionsPage() {
               <section key={day.key} className="wp-day" aria-labelledby={`wp-day-${day.key}`}>
                 <h3 id={`wp-day-${day.key}`} className="wp-day-h">{day.label}</h3>
                 <div className="wp-grid">
-                  {day.matches.map((m) => <MatchCard key={m.event_id} match={m} now={now} />)}
+                  {day.matches.map((m) => <MatchCard key={m.event_id} match={m} now={now} alone={day.matches.length === 1} />)}
                 </div>
               </section>
             ))}

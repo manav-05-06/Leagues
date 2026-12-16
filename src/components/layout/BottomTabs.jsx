@@ -4,6 +4,7 @@ import { CalendarDays, Radio, Table2, ClipboardList, MoreHorizontal } from 'luci
 import { paths } from '../../routes.js';
 import { useAppStore } from '../../store.js';
 import MoreSheet from './MoreSheet.jsx';
+import SlidingMark from '../motion/SlidingMark.jsx';
 
 export default function BottomTabs({ liveCount = 0 }) {
   const [isMoreOpen, setIsMoreOpen] = useState(false);
@@ -80,6 +81,7 @@ export default function BottomTabs({ liveCount = 0 }) {
           <MoreHorizontal size={20} />
           <span>More</span>
         </button>
+        <SlidingMark />
       </nav>
 
       <MoreSheet isOpen={isMoreOpen} onClose={() => setIsMoreOpen(false)} />

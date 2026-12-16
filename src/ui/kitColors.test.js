@@ -32,3 +32,12 @@ test('featuredKits separates clashing kits using the alternate, then neutral', (
   assert.notEqual(kits.away, kitBackground('da020e'));
   assert.ok(whiteContrast(kits.away) >= 4.5);
 });
+
+test('featuredKits: a white kit gives way to the team\'s other colour', () => {
+  const red = { color: 'd11317' };
+  const spurs = { color: 'ffffff', altColor: '0a1129' };
+  assert.equal(featuredKits(red, spurs).away, kitBackground('0a1129'));
+  assert.equal(featuredKits(spurs, red).home, kitBackground('0a1129'));
+  // Nothing better to use: still the white one, darkened.
+  assert.equal(featuredKits(red, { color: 'ffffff' }).away, kitBackground('ffffff'));
+});

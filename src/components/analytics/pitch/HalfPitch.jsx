@@ -17,7 +17,7 @@ export default function HalfPitch({ children, className = '' }) {
         maxWidth: '440px',
         margin: '0 auto',
         overflow: 'hidden',
-        borderRadius: '10px',
+        borderRadius: 'var(--radius-m)',
         border: '1px solid var(--glass-border-subtle, rgba(255, 255, 255, 0.08))',
         background: 'rgba(10, 28, 19, 0.85)',
         userSelect: 'none',

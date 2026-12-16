@@ -4,6 +4,7 @@
  * Pure functions of GET /predict/week's answer.
  */
 import { leagueName } from './accuracy.js';
+import { baseImportance } from './importance.js';
 
 export { percents } from './percents.js';
 
@@ -73,6 +74,14 @@ export function nextPredictions(matches = [], { league = 'all', now = Date.now()
     .filter((m) => (league === 'all' || m.league === league) && Date.parse(m.kickoff) > now)
     .sort((a, b) => a.kickoff.localeCompare(b.kickoff))
     .slice(0, limit);
+}
+
+/** The week's biggest match still to come (competition, clubs, derby): the page leads with it. Null when none are left. */
+export function biggestMatch(matches = [], now = Date.now()) {
+  const size = (m) => baseImportance({ leagueSlug: m.league, homeTeam: m.home, awayTeam: m.away });
+  return matches
+    .filter((m) => Date.parse(m.kickoff) > now)
+    .sort((a, b) => size(b) - size(a) || a.kickoff.localeCompare(b.kickoff))[0] || null;
 }
 
 /** How sure the model is, for the week's headline numbers: "clear" (60%+), "lean" or "close" (under 40%). */

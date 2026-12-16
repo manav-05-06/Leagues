@@ -1,15 +1,22 @@
+import { useLayoutEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import TeamLogo from '../TeamLogo';
 import { formatKickoff } from '../../api';
 import { paths } from '../../routes.js';
+import { landFlight } from '../../ui/matchFlight.js';
+import FlipDigit from '../motion/FlipDigit.jsx';
 import { BallIcon, CardIcon } from './MatchIcons';
 
 /**
- * Match popup header: crests, full names, score, status, scorers under each
- * team, red cards, and ESPN's recap headline for finished matches.
+ * Match popup header: a scoreboard across the two kits (crests, full names,
+ * red cards, status and score), then the scorers under each team and ESPN's
+ * recap headline for finished matches.
  */
 export default function MatchHeader({ match, home, away, kits, scorers, reds, recap }) {
   const { status } = match;
+  const board = useRef(null);
+  // Opened from a list: the badges and score fly in from the row.
+  useLayoutEffect(() => { landFlight(match.id, board.current); }, [match.id]);
   const showScore = status !== 'upcoming' && status !== 'postponed';
 
   let statusLabel;
@@ -32,23 +39,25 @@ export default function MatchHeader({ match, home, away, kits, scorers, reds, re
 
   return (
     <header className="mc-header" style={{ '--home': kits.home, '--away': kits.away }}>
-      <Team side="home" team={home} reds={reds.home} />
+      <div className="mc-board" ref={board}>
+        <Team side="home" team={home} reds={reds.home} />
 
-      <div className="mc-centre">
-        {statusLabel}
-        {showScore ? (
-          <p className="mc-score" aria-label={`${home.name} ${match.score.home}, ${away.name} ${match.score.away}`}>
-            <span>{match.score.home ?? 0}</span>
-            <span className="mc-score-sep" aria-hidden="true">–</span>
-            <span>{match.score.away ?? 0}</span>
-          </p>
-        ) : (
-          <p className="mc-score mc-score-vs" aria-hidden="true">v</p>
-        )}
-        {match.league && <span className="mc-league">{match.league}</span>}
+        <div className="mc-centre">
+          {statusLabel}
+          {showScore ? (
+            <p className="mc-score" data-fly="score" aria-label={`${home.name} ${match.score.home}, ${away.name} ${match.score.away}`}>
+              <FlipDigit key={`h${match.id}`} value={match.score.home ?? 0} />
+              <span className="mc-score-sep" aria-hidden="true">–</span>
+              <FlipDigit key={`a${match.id}`} value={match.score.away ?? 0} />
+            </p>
+          ) : (
+            <p className="mc-score mc-score-vs" aria-hidden="true">v</p>
+          )}
+          {match.league && <span className="mc-league">{match.league}</span>}
+        </div>
+
+        <Team side="away" team={away} reds={reds.away} />
       </div>
-
-      <Team side="away" team={away} reds={reds.away} />
 
       {(scorers.home.length > 0 || scorers.away.length > 0) && (
         <div className="mc-scorers">
@@ -70,8 +79,8 @@ export default function MatchHeader({ match, home, away, kits, scorers, reds, re
 function Team({ side, team, reds }) {
   const body = (
     <>
-      <span className={`mc-crest mc-crest-${side}`}>
-        <TeamLogo logo={team.logo} name={team.name} />
+      <span className="mc-crest">
+        <span data-fly={side}><TeamLogo logo={team.logo} name={team.name} /></span>
       </span>
       <span className="mc-team-name">
         {team.name}

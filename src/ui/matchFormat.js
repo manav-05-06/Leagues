@@ -86,6 +86,21 @@ export function countdown(kickoffIso, now = new Date()) {
 }
 
 /**
+ * Time to kick-off for the scoreboard countdown, biggest unit first, two at
+ * most: [{ n: 2, unit: 'days' }, { n: 4, unit: 'hrs' }]. Empty once it's past.
+ */
+export function countdownParts(kickoffIso, now = new Date()) {
+  const mins = Math.ceil((new Date(kickoffIso).getTime() - new Date(now).getTime()) / 60000);
+  if (!(mins > 0)) return [];
+  const days = Math.floor(mins / 1440);
+  const hours = Math.floor((mins % 1440) / 60);
+  const part = (n, one, many) => ({ n, unit: n === 1 ? one : many });
+  if (days) return [part(days, 'day', 'days'), part(hours, 'hr', 'hrs')];
+  if (hours) return [part(hours, 'hr', 'hrs'), part(mins % 60, 'min', 'min')];
+  return [part(mins, 'min', 'min')];
+}
+
+/**
  * Orders matches: live -> upcoming (soonest first) -> finished (newest first) -> postponed
  */
 export function sortMatches(list = []) {
@@ -226,7 +241,11 @@ const earliestFirst = (list) => [...list].sort((a, b) => kickoffTime(a) - kickof
  * earliest kick-off.
  *
  * With no candidate (a finished day): the biggest finished covered/followed
- * match, then the most goals, then the latest kick-off. Otherwise null.
+ * match, then the most goals, then the latest kick-off. Then, so every day
+ * leads with a match: the biggest covered/followed one further ahead, then the
+ * biggest of any league (of two equals, the one to come). Null only when
+ * nothing is left to show (no matches, or only ones postponed or past their
+ * kick-off).
  * @param ctx.followedIds  followed team ids
  */
 export function pickFeatured(matches = [], now = new Date(), ctx = {}) {
@@ -256,11 +275,17 @@ export function pickFeatured(matches = [], now = new Date(), ctx = {}) {
 
   const goals = (m) => (Number(m.score?.home) || 0) + (Number(m.score?.away) || 0);
   const finished = matches
-    .filter((m) => m.status === 'finished' && eligible(m))
+    .filter((m) => m.status === 'finished')
     .sort((a, b) =>
       baseImportance(b, ctx) - baseImportance(a, ctx) || goals(b) - goals(a) || kickoffTime(b) - kickoffTime(a)
     );
-  return finished[0] || null;
+  const ahead = matches
+    .filter((m) => m.status === 'upcoming' && kickoffTime(m) > nowMs)
+    .sort((a, b) => baseImportance(b, ctx) - baseImportance(a, ctx) || kickoffTime(a) - kickoffTime(b));
+  const covered = finished.find(eligible) || ahead.find(eligible);
+  if (covered) return covered;
+  if (!ahead.length || !finished.length) return ahead[0] || finished[0] || null;
+  return baseImportance(finished[0], ctx) > baseImportance(ahead[0], ctx) ? finished[0] : ahead[0];
 }
 
 /**

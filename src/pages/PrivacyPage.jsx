@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useDocumentHead } from '../hooks/useDocumentHead.js';
 import { paths } from '../routes.js';
+import PageHead from '../components/layout/PageHead.jsx';
 import './PrivacyPage.css';
 
 // Where people can reach you about privacy (an email address or a contact page URL).
@@ -15,14 +16,12 @@ export default function PrivacyPage() {
 
   return (
     <article className="privacy-page">
-      <header>
-        <h1>Privacy</h1>
-        <p className="privacy-lead">
-          Matchday Arena has no accounts, no sign-in and no advertising, and it sets no cookies.
-          This page lists everything the site stores and every service your browser talks to while you use it.
-        </p>
+      <PageHead
+        title="Privacy"
+        sub="Matchday Arena has no accounts, no sign-in and no advertising, and it sets no cookies. This page lists everything the site stores and every service your browser talks to while you use it."
+      >
         <p className="privacy-updated">Last updated {LAST_UPDATED}</p>
-      </header>
+      </PageHead>
 
       <section>
         <h2>Stored only on your device</h2>

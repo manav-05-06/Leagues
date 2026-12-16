@@ -25,7 +25,7 @@
     repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.025) 0 40px, transparent 40px 80px),
     var(--surface);
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--radius-m);
 }
 .tp-crest { grid-area: crest; width: 80px; height: 80px; display: grid; place-items: center; }
 .tp-crest img { width: 100%; height: 100%; object-fit: contain; }
@@ -239,7 +239,7 @@
 
 /* ---------- Loading / error ---------- */
 
-.tp-skel { height: 160px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; animation: tp-pulse 1.2s ease-in-out infinite; }
+.tp-skel { height: 160px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-m); animation: tp-pulse 1.2s ease-in-out infinite; }
 .tp-skel-head { height: 128px; }
 @media (prefers-reduced-motion: reduce) { .tp-skel { animation: none; } }
 
@@ -277,7 +277,7 @@
 }
 
 /* ---------- Side cards ---------- */
-.tp-card { display: flex; flex-direction: column; gap: 12px; padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
+.tp-card { display: flex; flex-direction: column; gap: 12px; padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-m); }
 .tp-card-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .tp-card-h { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 1.2rem; letter-spacing: 0.02em; text-transform: uppercase; }
 .tp-card-note { margin: -8px 0 0; font-size: 0.78rem; color: var(--text-3); }
