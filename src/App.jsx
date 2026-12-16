@@ -8,6 +8,7 @@ import BottomTabs from "./components/layout/BottomTabs";
 import SiteFooter from "./components/SiteFooter";
 import NotFound from "./components/NotFound";
 import { useMatches, useLiveWindowMatches, useFavoriteMatches, useScoresCatchUp, scoresDelayed, scoresUpdatedAt } from "./hooks/useMatches";
+import { useScrollToTop } from "./hooks/useScrollToTop.js";
 import { useAppStore } from "./store";
 import { useShallow } from "zustand/react/shallow";
 import OfflineBar from "./components/OfflineBar.jsx";
@@ -19,6 +20,7 @@ import { TacticsRoute, ReplayRoute, LiveRoute, PlayersRoute, SavedRoute } from "
 function App() {
   const navigate = useNavigate();
   const location = useLocation();
+  useScrollToTop();
 
   // 1. Get our UI state from Zustand with shallow selector
   const {

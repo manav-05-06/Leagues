@@ -95,10 +95,6 @@
 .side-table a span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .side-table img { flex: none; object-fit: contain; }
 
-/* ---------- Footer ---------- */
-.site-footer { padding: 40px 20px 60px; }
-@media (min-width: 1200px) { .site-footer { padding: 40px 0 24px; } }
-
 /* ---------- About page ---------- */
 .about-page-container { max-width: 900px; margin: 0 auto; padding: 32px 20px 80px; }
 @media (min-width: 1200px) {
