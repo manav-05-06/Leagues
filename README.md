@@ -81,7 +81,7 @@ All variables are documented in [.env.example](.env.example). In production, set
 | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Phone notifications: stores each device's subscription and followed teams. |
 | `QSTASH_CURRENT_SIGNING_KEY`, `QSTASH_NEXT_SIGNING_KEY` | Phone notifications: verifies the 2-minute check comes from QStash. |
 | `CRON_SECRET` | Optional: lets another scheduler (or you) trigger the check. |
-| `BLOB_READ_WRITE_TOKEN` | Feedback attachments: set by Vercel when you connect a private Blob store (see Feedback below). |
+| `BLOB_STORE_ID` | Feedback attachments: set by Vercel when you connect a private Blob store (see Feedback below). No Blob token is needed. |
 | `STATS_SECRET` | Device counts: the password for `/api/visits?key=…` (any long random string). Counting also needs the Upstash Redis variables above. |
 
 Without the notification variables the site still works; only "Turn on phone notifications" reports that it isn't set up.

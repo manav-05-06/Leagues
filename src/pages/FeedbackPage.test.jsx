@@ -1,12 +1,20 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithApp } from '../test/render.jsx';
 import FeedbackPage from './FeedbackPage.jsx';
 import FeedbackInbox from '../components/stats/FeedbackInbox.jsx';
 
-const put = vi.hoisted(() => vi.fn());
-vi.mock('@vercel/blob/client', () => ({ put }));
+// The upload to storage: put(request, file, headers) returns the status storage answers.
+const put = vi.fn();
+class FakeXhr {
+  upload = {};
+  headers = {};
+  open(method, url) { this.request = `${method} ${url}`; }
+  setRequestHeader(name, value) { this.headers[name] = value; }
+  abort() {}
+  send(body) { this.status = put(this.request, body, this.headers); queueMicrotask(() => this.onload()); }
+}
 
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status });
 const file = (name, size = 2000) => {
@@ -21,9 +29,11 @@ describe('Feedback page', () => {
   let fetchSpy;
   const bodies = () => fetchSpy.mock.calls.map(([, o]) => JSON.parse(o.body));
   beforeEach(() => {
-    put.mockReset().mockResolvedValue({});
-    fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, o) => json(JSON.parse(o.body).action ? { pathname: 'feedback/1.pdf', token: 'tok' } : { ok: true }));
+    put.mockReset().mockReturnValue(200);
+    vi.stubGlobal('XMLHttpRequest', FakeXhr);
+    fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, o) => json(JSON.parse(o.body).action ? { pathname: 'feedback/1.pdf', url: 'https://storage.test/put' } : { ok: true }));
   });
+  afterEach(() => vi.unstubAllGlobals());
 
   it('sends a message, with the page it is about', async () => {
     const user = userEvent.setup();
@@ -56,7 +66,7 @@ describe('Feedback page', () => {
     expect(screen.getByText('report.pdf')).toBeInTheDocument();
     let down = true;
     fetchSpy.mockImplementation(async (url, o) => {
-      if (JSON.parse(o.body).action) return json({ pathname: 'feedback/1.pdf', token: 'tok' });
+      if (JSON.parse(o.body).action) return json({ pathname: 'feedback/1.pdf', url: 'https://storage.test/put' });
       return down ? json({ error: 'Try later' }, 503) : json({ ok: true });
     });
     await send(user);
@@ -66,13 +76,13 @@ describe('Feedback page', () => {
     await send(user);
     await screen.findByRole('heading', { name: 'Thank you' });
     expect(put).toHaveBeenCalledTimes(1);
-    expect(put).toHaveBeenCalledWith('feedback/1.pdf', expect.any(File), expect.objectContaining({ access: 'private', token: 'tok', contentType: 'application/pdf' }));
+    expect(put).toHaveBeenCalledWith('PUT https://storage.test/put', expect.any(File), { 'x-vercel-blob-access': 'private', 'x-content-type': 'application/pdf' });
     expect(bodies().at(-1).file).toEqual({ pathname: 'feedback/1.pdf', name: 'report.pdf' });
   });
 
   it('says so when the upload fails, and keeps the message', async () => {
     const user = userEvent.setup();
-    put.mockRejectedValue(new Error('network'));
+    put.mockReturnValue(403);
     renderWithApp(<FeedbackPage />, { route: '/feedback' });
     await user.type(screen.getByLabelText('Your message'), 'See the file');
     pick(file('report.pdf'));

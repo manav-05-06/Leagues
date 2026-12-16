@@ -18,15 +18,28 @@ async function ask(body) {
   return data;
 }
 
+/** PUTs a file to a signed storage link. XMLHttpRequest, because fetch can't report upload progress. */
+function putFile(url, file, { onProgress, signal }) {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('PUT', url);
+    xhr.setRequestHeader('x-vercel-blob-access', 'private');
+    xhr.setRequestHeader('x-content-type', fileType(file.name));
+    xhr.upload.onprogress = (e) => { if (e.lengthComputable) onProgress(Math.round((e.loaded / e.total) * 100)); };
+    xhr.onload = () => (xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error(`Storage answered ${xhr.status}`)));
+    xhr.onerror = () => reject(new Error('Network error'));
+    xhr.onabort = () => reject(new Error('Cancelled'));
+    signal.addEventListener('abort', () => xhr.abort(), { once: true });
+    if (signal.aborted) reject(new Error('Cancelled'));
+    else xhr.send(file);
+  });
+}
+
 /** Puts the file straight into storage (too big to go through our server). Resolves to its place there. */
 async function uploadFile(file, { onProgress, signal }) {
-  const { pathname, token } = await ask({ action: 'upload', name: file.name, size: file.size });
-  const { put } = await import('@vercel/blob/client');
+  const { pathname, url } = await ask({ action: 'upload', name: file.name, size: file.size });
   try {
-    await put(pathname, file, {
-      access: 'private', token, contentType: fileType(file.name), abortSignal: signal,
-      onUploadProgress: ({ percentage }) => onProgress(Math.round(percentage)),
-    });
+    await putFile(url, file, { onProgress, signal });
   } catch (err) {
     if (signal.aborted) throw err;
     throw new Error('The attachment didn’t upload. Try again, or remove it and send just the message.', { cause: err });

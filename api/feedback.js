@@ -1,9 +1,9 @@
 // Feedback from visitors (the /feedback page), read by the owner on /stats.
 // (One function for all of it: Vercel's free plan allows 12, and this is the 12th.)
 //
-//   POST { action: 'upload', name, size }  -> { pathname, token }: lets the browser
-//          put one attachment (10 MB at most) straight into Vercel Blob. It can't
-//          come through here: a function only accepts 4.5 MB.
+//   POST { action: 'upload', name, size }  -> { pathname, url }: a link the browser
+//          can put one attachment to (10 MB at most), straight into Vercel Blob.
+//          It can't come through here: a function only accepts 4.5 MB.
 //   POST { kind, message, email, page, file: { pathname, name } }  -> saves a message
 //   With "Authorization: Bearer <STATS_SECRET>", the owner:
 //   GET                  -> { items, files }   newest first; files: can attachments be stored?
@@ -11,10 +11,11 @@
 //   DELETE ?id=<id>      -> deletes a message and its attachment
 //
 // Messages are kept in Redis for a year. Attachments are in a private Blob store
-// (BLOB_READ_WRITE_TOKEN) and delete themselves after 90 days.
+// and delete themselves after 90 days. Connecting the store in Vercel sets
+// BLOB_STORE_ID; the library signs in with the identity token Vercel gives every
+// deployment, so there is no Blob secret to keep.
 import crypto from 'node:crypto';
 import { BlobNotFoundError, del, head, issueSignedToken, presignUrl } from '@vercel/blob';
-import { generateClientTokenFromReadWriteToken } from '@vercel/blob/client';
 import { redis, redisPipeline, jsonBody, overDailyLimit } from './push/_lib.js';
 import { sameSite, allowedToRead } from './visits.js';
 import {
@@ -38,15 +39,14 @@ export const feedbackDeps = {
   now: () => Date.now(),
   uuid: () => crypto.randomUUID(),
   del, head, issueSignedToken, presignUrl,
-  clientToken: generateClientTokenFromReadWriteToken,
 };
 
 const fail = (status, message) => Object.assign(new Error(message), { status });
-const blobToken = () => process.env.BLOB_READ_WRITE_TOKEN?.trim() || '';
+const hasFileStore = () => Boolean(process.env.BLOB_STORE_ID?.trim());
+const noAttachments = () => fail(503, 'Attachments aren’t available right now. You can still send your message without one.');
 
 async function startUpload(req, res, body) {
-  const token = blobToken();
-  if (!token) throw fail(503, 'Attachments aren’t available right now. You can still send your message without one.');
+  if (!hasFileStore()) throw noAttachments();
   const problem = fileProblem({ name: body.name, size: Number(body.size) });
   if (problem) throw fail(400, problem);
   const tooMany = fail(429, 'Too many attachments today. You can still send your message without one.');
@@ -58,25 +58,32 @@ async function startUpload(req, res, body) {
 
   const pathname = newFilePath(body.name, feedbackDeps.uuid());
   // Blob itself refuses anything bigger, of another type or at another path.
-  const uploadToken = await feedbackDeps.clientToken({
-    token,
+  const limits = {
     pathname,
     maximumSizeInBytes: MAX_FILE_BYTES,
     allowedContentTypes: [fileType(pathname)],
     validUntil: now + UPLOAD_MS,
-    addRandomSuffix: false,
-    ttlDays: FILE_KEEP_DAYS,
-  });
-  return res.status(200).json({ pathname, token: uploadToken });
+  };
+  try {
+    const signed = await feedbackDeps.issueSignedToken({ ...limits, operations: ['put'] });
+    const { presignedUrl } = await feedbackDeps.presignUrl(signed, {
+      ...limits, operation: 'put', access: 'private', addRandomSuffix: false, allowOverwrite: false, ttlDays: FILE_KEEP_DAYS,
+    });
+    return res.status(200).json({ pathname, url: presignedUrl });
+  } catch (err) {
+    console.error('[feedback] no upload link:', err.message);
+    throw noAttachments();
+  }
 }
 
 /** The attachment as it really is in the store (its size and type aren't taken from the browser). */
 async function storedFile(file) {
   if (!isFilePath(file.pathname)) throw fail(400, 'That attachment isn’t valid. Remove it and add it again.');
   try {
-    const { size, contentType } = await feedbackDeps.head(file.pathname, { token: blobToken() });
+    const { size, contentType } = await feedbackDeps.head(file.pathname);
     return { pathname: file.pathname, name: cleanFileName(file.name) || 'attachment', size, type: contentType };
-  } catch {
+  } catch (err) {
+    if (!(err instanceof BlobNotFoundError)) console.error('[feedback] attachment check:', err.message);
     throw fail(400, 'The attachment didn’t arrive. Remove it and add it again.');
   }
 }
@@ -108,21 +115,20 @@ const readItem = async (id) => {
 async function listMessages(res) {
   const ids = await redis('ZREVRANGE', LIST_KEY, 0, SHOWN - 1);
   const rows = ids?.length ? await redis('MGET', ...ids.map(itemKey)) : [];
-  return res.status(200).json({ items: rows.filter(Boolean).map((r) => JSON.parse(r)), files: Boolean(blobToken()) });
+  return res.status(200).json({ items: rows.filter(Boolean).map((r) => JSON.parse(r)), files: hasFileStore() });
 }
 
 async function fileLink(res, id) {
   const { file } = await readItem(id);
   if (!file) throw fail(404, 'That message has no attachment.');
-  const token = blobToken();
   try {
-    await feedbackDeps.head(file.pathname, { token });
+    await feedbackDeps.head(file.pathname);
   } catch (err) {
     if (err instanceof BlobNotFoundError) throw fail(404, `The attachment has been deleted (they are kept for ${FILE_KEEP_DAYS} days).`);
     throw err;
   }
   const validUntil = feedbackDeps.now() + LINK_MS;
-  const signed = await feedbackDeps.issueSignedToken({ token, pathname: file.pathname, operations: ['get'], validUntil });
+  const signed = await feedbackDeps.issueSignedToken({ pathname: file.pathname, operations: ['get'], validUntil });
   const { presignedUrl } = await feedbackDeps.presignUrl(signed, { operation: 'get', pathname: file.pathname, access: 'private', validUntil });
   return res.status(200).json({ url: presignedUrl });
 }
@@ -130,7 +136,7 @@ async function fileLink(res, id) {
 async function deleteMessage(res, id) {
   const { file } = await readItem(id);
   // The file first: if that fails the message stays, so it can be tried again.
-  if (file && blobToken()) await feedbackDeps.del(file.pathname, { token: blobToken() });
+  if (file && hasFileStore()) await feedbackDeps.del(file.pathname);
   await redisPipeline([['DEL', itemKey(id)], ['ZREM', LIST_KEY, id]]);
   return res.status(200).json({ ok: true });
 }

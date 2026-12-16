@@ -70,7 +70,7 @@ export default function FeedbackInbox({ statsKey }) {
         <h2 id="st-fb-h" className="st-h2">Feedback{items.length ? ` (${items.length})` : ''}</h2>
         <span className="st-card-note">newest first, up to 100</span>
       </div>
-      {data && !data.files && <p className="st-error">Visitors can’t add attachments yet: connect a private Blob store to the project in Vercel (Storage), then redeploy.</p>}
+      {data && !data.files && <p className="st-error">Visitors can’t add attachments yet: connect a private Blob store to the project in Vercel (Storage), then redeploy the newest version.</p>}
       {isLoading && <p className="st-empty">Loading…</p>}
       {error && <><p className="st-error" role="alert">{error.message}</p><div className="st-actions"><button type="button" className="st-btn" onClick={() => refetch()}>Try again</button></div></>}
       {data && !items.length && <p className="st-empty">No messages yet.</p>}

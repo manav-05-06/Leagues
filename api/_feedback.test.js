@@ -10,7 +10,7 @@ const originalFetch = globalThis.fetch;
 const originalDeps = { ...feedbackDeps };
 let store;
 let files;
-let tokens;
+let asked;
 
 function run([cmd, key, ...args]) {
   if (cmd === 'INCR') { store[key] = Number(store[key] || 0) + 1; return store[key]; }
@@ -30,9 +30,9 @@ function run([cmd, key, ...args]) {
 beforeEach(() => {
   store = {};
   files = {};
-  tokens = [];
+  asked = [];
   let n = 0;
-  Object.assign(process.env, { UPSTASH_REDIS_REST_URL: 'https://redis.example.test', UPSTASH_REDIS_REST_TOKEN: 't', STATS_SECRET: 's3cret', BLOB_READ_WRITE_TOKEN: 'blob-secret' });
+  Object.assign(process.env, { UPSTASH_REDIS_REST_URL: 'https://redis.example.test', UPSTASH_REDIS_REST_TOKEN: 't', STATS_SECRET: 's3cret', BLOB_STORE_ID: 'store_test123' });
   globalThis.fetch = async (url, opts) => {
     const body = JSON.parse(opts.body);
     const out = String(url).endsWith('/pipeline') ? body.map((c) => ({ result: run(c) })) : { result: run(body) };
@@ -41,11 +41,15 @@ beforeEach(() => {
   Object.assign(feedbackDeps, {
     now: () => Date.parse('2026-12-16T10:00:00Z') + n,
     uuid: () => `00000000-0000-4000-8000-${String(n += 1).padStart(12, '0')}`,
-    clientToken: async (o) => { tokens.push(o); return 'upload-token'; },
     head: async (p) => { if (!files[p]) throw new BlobNotFoundError(); return files[p]; },
     del: async (p) => { delete files[p]; },
-    issueSignedToken: async (o) => o,
-    presignUrl: async (signed, o) => ({ presignedUrl: `https://files.example.test/${o.pathname}?until=${o.validUntil}` }),
+    // Vercel's answer, faked; the links are made by the real library.
+    issueSignedToken: async (o) => {
+      asked.push(o);
+      const scope = { storeId: 'test123', ...o, validUntil: Date.now() + 60_000 };
+      return { delegationToken: `${Buffer.from(JSON.stringify(scope)).toString('base64url')}.sig`, clientSigningToken: 'signing-secret', validUntil: scope.validUntil };
+    },
+    presignUrl: (signed, o) => originalDeps.presignUrl(signed, { ...o, validUntil: undefined }),
   });
 });
 afterEach(() => {
@@ -71,10 +75,15 @@ test('a message with an attachment: sent, read, opened and deleted', async () =>
   const up = await post({ action: 'upload', name: 'My shot.PNG', size: 5000 });
   assert.equal(up.statusCode, 200);
   assert.match(up.body.pathname, /^feedback\/[0-9a-f-]{36}\.png$/);
-  assert.equal(tokens[0].maximumSizeInBytes, 10 * 1024 * 1024);
-  assert.deepEqual(tokens[0].allowedContentTypes, ['image/png']);
-  assert.equal(tokens[0].ttlDays, 90);
-  assert.ok(!JSON.stringify(up.body).includes('blob-secret'));
+  assert.deepEqual(asked[0].operations, ['put']);
+  assert.equal(asked[0].pathname, up.body.pathname);
+  assert.equal(asked[0].maximumSizeInBytes, 10 * 1024 * 1024);
+  assert.deepEqual(asked[0].allowedContentTypes, ['image/png']);
+  const params = new URL(up.body.url).searchParams;
+  assert.equal(params.get('pathname'), up.body.pathname);
+  assert.equal(params.get('vercel-blob-ttl-days'), '90');
+  assert.ok(params.get('vercel-blob-signature'));
+  assert.ok(!JSON.stringify(up.body).includes('signing-secret'));
 
   files[up.body.pathname] = { size: 4321, contentType: 'image/png' };
   const sent = await post({ kind: 'bug', message: ' The table\nis wrong ', email: 'fan@example.com', page: '/league/premier-league/table?x=1', file: { pathname: up.body.pathname, name: 'C:\\pics\\My shot.PNG', size: 1 } });
@@ -87,7 +96,8 @@ test('a message with an attachment: sent, read, opened and deleted', async () =>
   assert.deepEqual(item.file, { pathname: up.body.pathname, name: 'My shot.PNG', size: 4321, type: 'image/png' });
 
   const link = await owner('GET', { file: item.id });
-  assert.ok(link.body.url.startsWith(`https://files.example.test/${up.body.pathname}`));
+  assert.ok(link.body.url.startsWith(`https://test123.private.blob.vercel-storage.com/${up.body.pathname}?`), link.body.url);
+  assert.deepEqual(asked[1].operations, ['get']);
 
   assert.equal((await owner('DELETE', { id: item.id })).statusCode, 200);
   assert.deepEqual(files, {});
@@ -126,12 +136,20 @@ test('refuses attachments that are too big, of another kind, made up or missing'
 });
 
 test('without a file store, messages still work and attachments say why not', async () => {
-  delete process.env.BLOB_READ_WRITE_TOKEN;
+  delete process.env.BLOB_STORE_ID;
   const up = await post({ action: 'upload', name: 'a.png', size: 10 });
   assert.equal(up.statusCode, 503);
   assert.match(up.body.error, /without one/);
   assert.equal((await post({ message: 'Hello there' })).statusCode, 200);
   assert.equal((await owner('GET')).body.files, false);
+});
+
+test('when Vercel refuses an upload link, says to send the message without a file', async (t) => {
+  t.mock.method(console, 'error', () => {});
+  feedbackDeps.issueSignedToken = async () => { throw new Error('No blob credentials found'); };
+  const up = await post({ action: 'upload', name: 'a.png', size: 10 });
+  assert.equal(up.statusCode, 503);
+  assert.match(up.body.error, /without one/);
 });
 
 test('an attachment past its 90 days says so', async () => {
