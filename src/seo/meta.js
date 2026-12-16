@@ -49,7 +49,7 @@ export function isIndexable(page) {
   }
 
   if (page.kind === 'static') {
-    return ['tactics', 'replay', 'about', 'privacy', 'accuracy', 'predictions'].includes(page.page);
+    return ['tactics', 'replay', 'about', 'privacy', 'accuracy', 'predictions', 'guess', 'guess-team'].includes(page.page);
   }
 
   if (page.kind === 'match') {
@@ -418,6 +418,18 @@ export function buildHead(page, siteUrl = resolveSiteUrl()) {
       title = `${ogTitle} | ${brand}`;
       description = 'Win, draw and loss chances for every Premier League, La Liga, Serie A, Bundesliga, Ligue 1 and Champions League match in the next 7 days, why the model thinks so, and how accurate it has been.';
       imagePath = `${base}/og/site/predictions.png`;
+    } else if (page.page === 'guess') {
+      canonicalPath = paths.guess();
+      ogTitle = 'Guess the player: a new football puzzle every day';
+      title = `${ogTitle} | ${brand}`;
+      description = 'One mystery footballer a day, six guesses. Each guess shows what matches: country, league, club, position, age and shirt number. Free, no sign-up.';
+      imagePath = `${base}/og/site/default.png`;
+    } else if (page.page === 'guess-team') {
+      canonicalPath = paths.guess('team');
+      ogTitle = 'Guess the football team from its players, every day';
+      title = `${ogTitle} | ${brand}`;
+      description = 'Five players, shown only by country, position and shirt number. Name the club in six guesses: each wrong one reveals a player. Free, no sign-up.';
+      imagePath = `${base}/og/site/default.png`;
     } else if (page.page === 'accuracy') {
       canonicalPath = paths.accuracy();
       ogTitle = 'How accurate are our football predictions?';

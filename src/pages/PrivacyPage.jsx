@@ -28,6 +28,7 @@ export default function PrivacyPage() {
         <p>These stay in your browser’s storage. We never receive them, and clearing your browser’s site data removes them.</p>
         <ul>
           <li>Matches you star, teams and players you follow, players you opened recently, and your alert settings.</li>
+          <li>Your guesses and streak in the daily game. We only count how many games are started in total each day.</li>
           <li>Your “Beat the model” picks and how they did. We only count how many picks are made in total each day.</li>
           <li>Whether phone notifications are on for this device.</li>
           <li>Tactics boards you save, which competition groups you collapsed, and which analytics section you last opened.</li>

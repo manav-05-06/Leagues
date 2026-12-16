@@ -1,0 +1,212 @@
+/* The daily guessing game: a scoreboard of tiles. */
+.gs-page { --right: #1b7f45; max-width: 720px; margin: 0 auto; padding: 24px 0 80px; color: var(--text-2); font-family: var(--font-text); }
+.gs-page h2 { margin: 0; color: var(--text); font: 400 1.35rem/1.2 var(--font-display); letter-spacing: 0.02em; text-transform: uppercase; }
+.gs-page p { margin: 0; }
+.gs-page ol, .gs-page ul { margin: 0; padding: 0; list-style: none; }
+
+.gs-kinds { display: flex; gap: 6px; }
+.gs-kinds a { display: grid; place-items: center; min-width: 88px; min-height: 44px; border: 1px solid var(--line); border-radius: var(--radius-s); color: var(--text-2); font-weight: 700; text-decoration: none; }
+.gs-kinds a:hover { border-color: var(--text-3); color: var(--text); }
+.gs-kinds a[aria-current] { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
+.gs-kinds a:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+
+.gs-main { display: flex; flex-direction: column; gap: 16px; margin-top: 16px; min-width: 0; }
+
+/* Typing a guess */
+.gs-input { position: relative; z-index: 5; }
+.gs-page .gs-options { position: absolute; top: calc(100% + 4px); left: 0; right: 0; border: 1px solid var(--line); border-radius: var(--radius-m); background: var(--surface); box-shadow: 0 18px 40px -12px #000; overflow: hidden; }
+.gs-options li { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 4px 14px; cursor: pointer; }
+.gs-options li + li { border-top: 1px solid var(--line); }
+.gs-options li[aria-selected='true'] { background: var(--surface-2); box-shadow: inset 3px 0 0 var(--accent); }
+.gs-options img { flex: none; object-fit: contain; }
+.gs-option-name { color: var(--text); font-weight: 700; }
+.gs-option-detail { margin-left: auto; color: var(--text-3); font-size: 0.85rem; text-align: right; }
+.gs-page .gs-none { padding: 14px; }
+.gs-hint-btn { display: inline-flex; align-items: center; align-self: flex-start; gap: 8px; min-height: 44px; }
+.gs-hint-btn { padding: 0 14px; border: 1px solid var(--line); border-radius: var(--radius-m); background: none; color: var(--text); font: 600 0.95rem var(--font-text); cursor: pointer; }
+.gs-hint-btn:hover { border-color: var(--accent); }
+.gs-hint-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* The player board */
+.gs-board { display: flex; flex-direction: column; gap: 6px; }
+.gs-labels, .gs-tiles { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.gs-labels { color: var(--text-3); font-size: 0.75rem; font-weight: 600; text-align: center; }
+.gs-page .gs-board ol { display: flex; flex-direction: column; gap: 10px; }
+.gs-page .gs-board ol:empty { display: none; }
+.gs-board ol + .gs-tiles { margin-top: 4px; }
+.gs-name { color: var(--text); font-weight: 700; }
+.gs-board .gs-name { display: block; margin-bottom: 4px; }
+.gs-tile { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 0; height: 72px; padding: 4px; border-radius: var(--radius-s); background: var(--surface-2); color: var(--text); }
+.gs-tile b { font: 400 1.5rem/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.gs-tile img { width: 30px; height: 30px; object-fit: contain; }
+.gs-tile small { max-width: 100%; overflow: hidden; font-size: 0.7rem; font-weight: 600; line-height: 1.1; text-overflow: ellipsis; white-space: nowrap; }
+.gs-tile i { font-size: 0.75rem; font-style: normal; line-height: 1; }
+.gs-tile.is-yes { background: var(--right); color: #fff; }
+.gs-tile.is-near { background: var(--accent); color: var(--accent-ink); }
+.gs-tiles.is-empty .gs-tile { height: 40px; background: none; box-shadow: inset 0 0 0 1px var(--line); }
+
+/* The team puzzle: guesses beside a pitch with five shirts on it */
+.gs-page .gs-teams { display: flex; flex-direction: column; gap: 6px; }
+.gs-teams li { display: flex; align-items: center; gap: 14px; min-height: 52px; padding: 8px 16px; border-radius: var(--radius-m); background: var(--surface); }
+.gs-teams img { flex: none; object-fit: contain; }
+.gs-verdict { margin-left: auto; padding: 5px 10px; border-radius: var(--radius-s); background: var(--surface-2); color: var(--text-2); font-size: 0.82rem; font-weight: 700; white-space: nowrap; }
+.gs-verdict.is-yes { background: var(--right); color: #fff; }
+.gs-verdict.is-near { background: var(--accent); color: var(--accent-ink); }
+.gs-team { display: grid; gap: 16px; }
+.gs-pitch { position: relative; height: 500px; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius-m); background: repeating-linear-gradient(0deg, #10281c 0 50px, #0d2218 50px 100px); }
+.gs-lines { position: absolute; inset: 0; width: 100%; height: 100%; }
+.gs-lines.is-wide { display: none; }
+.gs-pitch li { position: absolute; top: calc((0.96 - var(--along) * 0.92) * 100%); left: calc(var(--across) * 100%); display: grid; justify-items: center; gap: 5px; width: 104px; transform: translate(-50%, -50%); }
+.gs-kit { width: 56px; height: auto; overflow: visible; }
+.gs-tag { display: inline-flex; align-items: center; justify-content: center; gap: 6px; max-width: 100%; min-height: 24px; padding: 2px 8px; border-radius: var(--radius-s); background: rgba(11, 11, 12, 0.82); color: var(--text); font-size: 0.8rem; font-weight: 700; line-height: 1.15; text-align: center; }
+.gs-tag img { flex: none; object-fit: contain; }
+
+/* The mystery player's card */
+.gs-player { display: grid; gap: 16px; }
+.gs-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.gs-card { perspective: 1200px; }
+.gs-card-turn { display: grid; transform-style: preserve-3d; }
+.gs-face { grid-area: 1 / 1; display: grid; grid-template-columns: 132px minmax(0, 1fr); grid-template-rows: auto 1fr; border: 1px solid var(--line); border-radius: var(--radius-m); background: var(--surface); overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.gs-back, .gs-card.is-over .gs-card-turn { transform: rotateY(180deg); }
+.gs-portrait { --club: var(--surface-2); position: relative; grid-row: 1 / 3; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; min-height: 158px; overflow: hidden; background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.05) 0 22px, transparent 22px 44px), var(--club); }
+.gs-head { display: grid; place-items: center; width: 50px; height: 58px; margin-bottom: -6px; border-radius: 50%; background: var(--bg); color: var(--accent); font: 400 1.9rem/1 var(--font-display); }
+.gs-portrait .gs-kit { width: 104px; margin-bottom: -14px; }
+.gs-corner { position: absolute; top: 8px; left: 8px; z-index: 1; display: grid; place-items: center; width: 26px; height: 26px; }
+.gs-corner.is-right { left: auto; right: 8px; }
+.gs-corner img { width: 100%; height: 100%; object-fit: contain; }
+.gs-corner i { display: grid; place-items: center; width: 22px; height: 22px; border: 1px dashed var(--text-3); border-radius: var(--radius-s); color: var(--text-3); font-size: 0.75rem; font-style: normal; font-weight: 700; }
+.gs-portrait .player-photo { align-self: center; max-width: 92px; max-height: 92px; margin-bottom: 14px; border: 3px solid #fff; border-radius: 50%; }
+.gs-page .gs-plate { padding: 10px 14px 4px; color: var(--text); font: 400 1.3rem/1.1 var(--font-display); letter-spacing: 0.02em; text-transform: uppercase; }
+.gs-face dl { display: grid; align-content: start; margin: 0; padding: 0 14px 10px; font-size: 0.88rem; }
+.gs-face dl > div { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; }
+.gs-face dt { color: var(--text-3); }
+.gs-face dd { margin: 0; overflow: hidden; color: var(--text-3); font-weight: 700; text-align: right; text-overflow: ellipsis; white-space: nowrap; }
+.gs-face .is-known dd { color: var(--text); }
+
+/* The six lights */
+.gs-lights { display: flex; align-items: center; gap: 14px; min-height: 30px; color: var(--text-2); }
+.gs-bulbs { display: flex; gap: 6px; }
+.gs-bulbs span { display: grid; place-items: center; width: 28px; height: 28px; border: 2px solid var(--line); border-radius: 50%; color: #fff; font-size: 0.8rem; font-weight: 700; }
+.gs-bulbs .is-next { border-color: var(--accent); }
+.gs-bulbs .is-miss { border-color: #c62f35; background: #c62f35; }
+.gs-bulbs .is-hit { border-color: var(--right); background: var(--right); }
+.gs-lights.is-last strong { color: var(--accent); font: 400 1.3rem/1 var(--font-display); letter-spacing: 0.03em; text-transform: uppercase; }
+
+/* The answer */
+.gs-result { position: relative; display: flex; flex-direction: column; gap: 14px; padding: 18px; border: 1px solid var(--line); border-top: 6px solid var(--text-3); border-radius: var(--radius-m); background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.025) 0 40px, transparent 40px 80px), var(--surface); }
+.gs-result.is-won { border-top: 0; padding-top: 24px; }
+.gs-result.is-won::before { content: ''; position: absolute; inset: 0 0 auto; height: 8px; border-radius: var(--radius-m) var(--radius-m) 0 0; background: repeating-linear-gradient(45deg, var(--club) 0 10px, var(--club-2) 10px 20px); }
+.gs-page .gs-cheer { color: var(--text); font: 400 clamp(2.2rem, 8vw, 3.4rem)/1 var(--font-display); text-transform: uppercase; }
+.gs-result.is-won .gs-cheer { color: var(--accent); }
+.gs-result-top { font-weight: 700; }
+.gs-answer { display: flex; align-items: center; gap: 18px; }
+.gs-answer > img { object-fit: contain; }
+.gs-page .gs-answer h2 { font-size: clamp(1.6rem, 5vw, 2.1rem); line-height: 1.05; }
+.gs-answer a { color: inherit; text-decoration: none; }
+.gs-answer a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.gs-result-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.gs-page .gs-btn { display: inline-flex; align-items: center; justify-content: center; align-self: flex-start; justify-self: start; gap: 8px; min-height: 44px; padding: 0 18px; border: 1px solid var(--line); border-radius: var(--radius-m); background: none; color: var(--text); font: 700 0.95rem var(--font-text); text-decoration: none; cursor: pointer; }
+.gs-page .gs-btn:hover { border-color: var(--text-3); }
+.gs-page .gs-btn.is-main { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
+.gs-page .gs-btn:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+.gs-next strong { color: var(--text); }
+
+/* Rules and record */
+.gs-side { display: grid; gap: 16px; margin-top: 28px; }
+.gs-box { display: grid; gap: 12px; align-content: start; padding: 18px; border: 1px solid var(--line); border-radius: var(--radius-m); background: var(--surface); }
+.gs-page .gs-how ul { display: grid; gap: 8px; }
+.gs-how li { display: flex; gap: 10px; }
+.gs-how strong { color: var(--text); }
+.gs-key { display: grid; place-items: center; flex: none; width: 22px; height: 22px; border-radius: var(--radius-s); color: var(--text); font-size: 0.75rem; }
+.gs-key.is-yes { background: var(--right); }
+.gs-key.is-near { background: var(--accent); }
+.gs-key.is-no { background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); }
+.gs-numbers { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0; }
+.gs-numbers > div { display: flex; flex-direction: column-reverse; gap: 4px; }
+.gs-numbers dt { font-size: 0.8rem; }
+.gs-numbers dd { margin: 0; color: var(--text); font: 400 1.7rem/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.gs-page .gs-spread { display: grid; gap: 4px; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+.gs-spread li { display: grid; grid-template-columns: 14px minmax(0, 1fr); align-items: center; gap: 8px; }
+.gs-spread-bar { padding: 2px 8px; border-radius: var(--radius-s); background: var(--surface-2); color: var(--text); font-weight: 700; text-align: right; }
+.gs-spread .is-today .gs-spread-bar { background: var(--accent); color: var(--accent-ink); }
+
+@media (max-width: 480px) {
+  .gs-page .page-head-actions, .gs-kinds { width: 100%; }
+  .gs-kinds a { flex: 1; }
+  .gs-labels, .gs-tiles { gap: 4px; }
+  .gs-labels { font-size: 0.7rem; }
+  .gs-tile b { font-size: 1.3rem; }
+  .gs-tile small { display: none; }
+  .gs-tile { height: 58px; }
+}
+
+@media (min-width: 1000px) {
+  .gs-page { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 20px 32px; max-width: none; align-items: start; }
+  .gs-page > .page-head { grid-column: 1 / -1; }
+  .gs-main, .gs-side { margin-top: 0; }
+  .gs-tile { height: 84px; }
+  .gs-tile img { width: 38px; height: 38px; }
+  .gs-tile b { font-size: 1.8rem; }
+
+  /* The card stands upright beside the board. */
+  .gs-player { grid-template-columns: 264px minmax(0, 1fr); gap: 24px; align-items: start; }
+  .gs-face { grid-template-columns: 1fr; grid-template-rows: auto auto 1fr; }
+  .gs-portrait { grid-row: auto; height: 270px; }
+  .gs-head { width: 84px; height: 98px; margin-bottom: -10px; font-size: 3.2rem; }
+  .gs-portrait .gs-kit { width: 190px; margin-bottom: -34px; }
+  .gs-corner, .gs-corner img { width: 38px; height: 38px; }
+  .gs-corner { top: 12px; left: 12px; }
+  .gs-corner.is-right { right: 12px; }
+  .gs-corner i { width: 32px; height: 32px; font-size: 1rem; }
+  .gs-portrait .player-photo { max-width: none; max-height: none; margin-bottom: 34px; }
+  .gs-page .gs-plate { padding: 14px 16px 6px; font-size: 1.6rem; }
+  .gs-face dl { padding: 0 16px 12px; font-size: 0.95rem; }
+  .gs-face dl > div { padding: 7px 0; border-top: 1px solid var(--line); }
+}
+
+@media (max-width: 1299px) {
+  /* One column: the pitch holds the clues, so it stays under the search box and the guesses go below it. */
+  .gs-team .gs-col { display: contents; }
+  .gs-team .gs-teams { order: 1; }
+}
+
+@media (min-width: 1000px) and (max-width: 1299px) {
+  /* Narrow tiles: names would be cut off. */
+  .gs-tile small { display: none; }
+  .gs-tile b { font-size: 1.5rem; }
+}
+
+@media (min-width: 1300px) {
+  /* The pitch lies down, with the guesses beside it. */
+  .gs-team { grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr); gap: 24px; align-items: start; }
+  .gs-pitch { height: auto; aspect-ratio: 105 / 68; background: repeating-linear-gradient(90deg, #10281c 0 60px, #0d2218 60px 120px); }
+  .gs-lines.is-wide { display: block; }
+  .gs-lines.is-tall { display: none; }
+  .gs-pitch li { top: calc((0.04 + var(--across) * 0.92) * 100%); left: calc((0.04 + var(--along) * 0.92) * 100%); width: 180px; }
+  .gs-kit { width: 72px; }
+  .gs-tag { font-size: 0.9rem; }
+}
+
+/* Confetti: one burst, from the middle of the screen */
+.gs-confetti { position: fixed; inset: 0; z-index: 50; overflow: hidden; pointer-events: none; }
+.gs-confetti span { position: absolute; top: 60%; left: 50%; width: 10px; height: 16px; opacity: 0; animation: gs-burst 1.9s cubic-bezier(0.15, 0.7, 0.4, 1) backwards; }
+@keyframes gs-burst {
+  0% { opacity: 1; transform: none; }
+  45% { opacity: 1; transform: translate(calc(var(--x) * 0.8), var(--up)) rotate(calc(var(--turn) * 0.5)); }
+  100% { opacity: 0; transform: translate(var(--x), 45vh) rotate(var(--turn)); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .gs-card-turn { transition: transform 0.6s 0.35s cubic-bezier(0.3, 0.1, 0.2, 1); }
+  .gs-cheer { animation: stamp 0.32s cubic-bezier(0.3, 0, 0.4, 1); }
+  .gs-corner img, .gs-revealed { animation: gs-in 0.3s ease-out; }
+  .gs-kit path { transition: fill 0.4s; }
+  @keyframes gs-in { from { opacity: 0; transform: scale(0.6); } }
+  .gs-board .is-fresh .gs-tile { animation: gs-turn 0.24s ease-out backwards; }
+  .gs-board .is-fresh .gs-tile:nth-child(2) { animation-delay: 0.05s; }
+  .gs-board .is-fresh .gs-tile:nth-child(3) { animation-delay: 0.1s; }
+  .gs-board .is-fresh .gs-tile:nth-child(4) { animation-delay: 0.15s; }
+  .gs-board .is-fresh .gs-tile:nth-child(5) { animation-delay: 0.2s; }
+  .gs-board .is-fresh .gs-tile:nth-child(6) { animation-delay: 0.25s; }
+  @keyframes gs-turn { from { transform: rotateX(90deg); } }
+}

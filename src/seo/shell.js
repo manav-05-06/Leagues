@@ -20,6 +20,8 @@ const LEAGUE_ORDER = Object.keys(LEAGUE_SEO_DATA);
 const TOOLS = [
   { href: paths.live(), label: 'Live football scores' },
   { href: paths.predictions(), label: 'This week\'s football predictions' },
+  { href: paths.guess(), label: 'Guess the player: daily football puzzle' },
+  { href: paths.guess('team'), label: 'Guess the team: daily football puzzle' },
   { href: paths.tactics(), label: 'Football tactics board' },
   { href: paths.replay(), label: '2D and 3D match replay' },
   { href: paths.players(), label: 'Search football players' },
@@ -189,6 +191,20 @@ export const STATIC_PAGES = {
       'Win, draw and loss chances for every match in the Premier League, La Liga, Serie A, Bundesliga, Ligue 1 and the Champions League over the next 7 days.',
       'Each prediction comes with the model’s reasons: how its ratings compare the two attacks and defences, what home advantage is worth, and the expected goals. Every week the predictions are saved before kick-off and checked after full time, so you can see how accurate they are.',
       'Think you know better? Pick the results yourself before kick-off and see if you can beat the model. No sign-up.',
+    ],
+  },
+  guess: {
+    h1: 'Guess the player',
+    text: [
+      'A new mystery footballer every day, from the Premier League, La Liga, Serie A, Bundesliga and Ligue 1. You have six guesses.',
+      'Each guess shows what it has in common with the answer: country, league, club, position, age and shirt number. Share your result and keep your streak. No sign-up.',
+    ],
+  },
+  'guess-team': {
+    h1: 'Guess the team',
+    text: [
+      'Five players from one club, shown only by country, position and shirt number. Which club is it?',
+      'You have six guesses, and each wrong one reveals a player’s name. A new club every day, with no sign-up.',
     ],
   },
   accuracy: {

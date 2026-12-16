@@ -134,6 +134,7 @@ function Breakdown({ breakdown, days }) {
           />
           <Tile label="Phone alerts on" value={formatCount(breakdown?.pushSubscribers)} note="devices subscribed now" />
           <Tile label="Beat the model picks" value={formatCount(f.picks)} note="matches picked on the predictions page" />
+          <Tile label="Guessing games" value={formatCount(f.guessGames)} note={`daily puzzles started, plus ${formatCount(f.practiceGames)} in practice`} />
         </div>
         <div className="st-three">
           <div>

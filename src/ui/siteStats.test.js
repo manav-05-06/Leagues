@@ -64,8 +64,9 @@ test('sources: biggest first, empty ones left out, unknown ones ignored', () => 
 });
 
 test('feature summary: shares, installs, follows and tabs', () => {
-  const f = featureSummary({ 'share:match': 4, 'share:prediction': 6, 'arrive:share': 9, 'install:shown': 10, 'install:accepted': 3, 'follow:team': 2, 'tab:analytics': 5, 'beat:pick': 7 });
+  const f = featureSummary({ 'share:match': 4, 'share:prediction': 6, 'arrive:share': 9, 'install:shown': 10, 'install:accepted': 3, 'follow:team': 2, 'tab:analytics': 5, 'beat:pick': 7, 'guess:player': 3, 'guess:team': 2 });
   assert.equal(f.picks, 7);
+  assert.equal(f.guessGames, 5);
   assert.equal(f.sharesTotal, 10);
   assert.equal(f.shares[0].label, 'Prediction');
   assert.equal(f.arrivedFromShares, 9);
