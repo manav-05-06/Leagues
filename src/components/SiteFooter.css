@@ -1,0 +1,55 @@
+/* Every page's footer, in the site's own look: a scarf along the top, the
+   pitch stripes of the page headers, big block capitals and league badges.
+   --edge and --under: the page's side and bottom padding (.app-container), so
+   the band reaches the edges of the screen. */
+.site-footer {
+  --edge: 2rem;
+  --under: 3rem;
+  --pad: max(var(--edge), 16px);
+  position: relative;
+  margin: 64px calc(-1 * var(--edge)) calc(-1 * var(--under));
+  padding: 0 var(--pad);
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.025) 0 40px, transparent 40px 80px),
+    var(--surface);
+  color: var(--text-2);
+  font: 400 0.95rem/1.5 var(--font-text);
+}
+.site-footer::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 8px;
+  background: repeating-linear-gradient(45deg, var(--accent) 0 10px, var(--bg) 10px 20px);
+}
+.site-footer p, .site-footer h2, .site-footer ul { margin: 0; padding: 0; }
+.site-footer a { text-decoration: none; }
+
+.sf-main { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 20px; padding: 44px 0 36px; }
+.sf-brand { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: flex-start; gap: 16px; }
+.sf-brand p { max-width: 360px; }
+.sf-name { display: flex; align-items: center; gap: 12px; color: var(--text); font: 400 2.5rem/1 var(--font-display); letter-spacing: 0.01em; text-transform: uppercase; }
+.sf-name svg { flex: none; }
+.sf-cta { display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: var(--radius-m); background: var(--accent); color: var(--accent-ink); font-weight: 700; }
+.sf-cta:hover { background: var(--text); }
+
+.sf-main h2 { margin-bottom: 10px; color: var(--text); font: 400 1.3rem/1.2 var(--font-display); letter-spacing: 0.02em; text-transform: uppercase; }
+.sf-main ul { list-style: none; }
+.sf-main li a { display: flex; align-items: center; gap: 10px; min-height: 36px; color: var(--text-2); font-weight: 600; line-height: 1.2; }
+.sf-main li a:hover { color: var(--accent); }
+.sf-main li img, .sf-icon { flex: none; width: 20px; height: 20px; object-fit: contain; line-height: 20px; text-align: center; }
+
+.sf-small { display: grid; gap: 10px; margin: 0 calc(-1 * var(--pad)); padding: 18px var(--pad) 24px; background: var(--bg); color: var(--text-3); font-size: 0.8rem; }
+
+@media (max-width: 768px) { .site-footer { --edge: 1rem; --under: 1rem; } }
+@media (max-width: 480px) { .site-footer { --edge: 0.5rem; --under: 0.5rem; } .sf-name { font-size: 2.1rem; } }
+@media (min-width: 900px) {
+  .sf-main { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 36px 28px; }
+  .sf-small { grid-template-columns: minmax(0, 1fr) minmax(0, 3fr); gap: 32px; }
+}
+@media (min-width: 1200px) {
+  .site-footer { --edge: var(--gutter); --under: 48px; }
+  .sf-main { grid-template-columns: minmax(0, 2fr) repeat(4, minmax(0, 1fr)); gap: 40px; }
+  .sf-brand { grid-column: auto; }
+  .sf-name { font-size: clamp(2.4rem, 2.9vw, 3.6rem); }
+}
