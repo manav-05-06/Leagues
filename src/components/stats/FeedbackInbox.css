@@ -1,0 +1,13 @@
+.fi-list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.fi-item { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 16px 0; border-top: 1px solid var(--line); }
+.fi-item:first-child { padding-top: 0; border-top: 0; }
+.fi-item:last-child { padding-bottom: 0; }
+.fi-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; }
+.fi-head time { color: var(--text-2); font-size: 0.85rem; }
+.fi-message { margin: 0; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.fi-facts { display: flex; flex-direction: column; gap: 2px; margin: 0; color: var(--text-2); font-size: 0.85rem; }
+.fi-facts div { display: flex; gap: 8px; }
+.fi-facts dt { flex: none; }
+.fi-facts dd { min-width: 0; margin: 0; overflow-wrap: anywhere; }
+.fi-file { max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fi-delete { border-color: var(--live); }

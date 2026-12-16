@@ -8,6 +8,7 @@ export const TacticsBoard = lazy(() => import("../components/tactics/TacticsBoar
 export const TeamPage = lazy(() => import("../pages/TeamPage"));
 export const AboutPage = lazy(() => import("../pages/AboutPage"));
 export const PrivacyPage = lazy(() => import("../pages/PrivacyPage"));
+export const FeedbackPage = lazy(() => import("../pages/FeedbackPage"));
 export const AccuracyPage = lazy(() => import("../pages/AccuracyPage"));
 export const StatsPage = lazy(() => import("../pages/StatsPage"));
 export const PredictionsPage = lazy(() => import("../pages/PredictionsPage"));

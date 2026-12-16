@@ -42,7 +42,7 @@ export function sameSite(req) {
   }
 }
 
-function allowedToRead(req) {
+export function allowedToRead(req) {
   const secret = process.env.STATS_SECRET;
   if (!secret) return false;
   const given = req.query?.key || String(req.headers?.authorization || '').replace(/^Bearer /, '');

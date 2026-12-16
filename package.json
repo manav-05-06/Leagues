@@ -15,6 +15,7 @@
   "dependencies": {
     "@tanstack/react-query": "^5.102.8",
     "@vercel/analytics": "2.0.1",
+    "@vercel/blob": "^2.9.0",
     "@vercel/og": "0.11.1",
     "d3-delaunay": "^6.0.6",
     "lucide-react": "^1.38.0",
@@ -44,7 +45,10 @@
     "vitest": "^5.1.2"
   },
   "overrides": {
-    "sharp": "^0.35.6"
+    "sharp": "^0.35.6",
+    "@vercel/cli-config": {
+      "zod": "^4.6.6"
+    }
   },
   "engines": {
     "node": "22.x"

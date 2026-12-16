@@ -22,7 +22,8 @@ export default function BottomTabs({ liveCount = 0 }) {
     pathname === '/replay' ||
     pathname === '/players' ||
     pathname === '/saved' ||
-    pathname === '/about';
+    pathname === '/about' ||
+    pathname === '/feedback';
 
   const tableTarget = paths.table(selectedLeague === 'all' ? 'eng.1' : selectedLeague);
 

@@ -81,6 +81,7 @@ All variables are documented in [.env.example](.env.example). In production, set
 | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Phone notifications: stores each device's subscription and followed teams. |
 | `QSTASH_CURRENT_SIGNING_KEY`, `QSTASH_NEXT_SIGNING_KEY` | Phone notifications: verifies the 2-minute check comes from QStash. |
 | `CRON_SECRET` | Optional: lets another scheduler (or you) trigger the check. |
+| `BLOB_READ_WRITE_TOKEN` | Feedback attachments: set by Vercel when you connect a private Blob store (see Feedback below). |
 | `STATS_SECRET` | Device counts: the password for `/api/visits?key=…` (any long random string). Counting also needs the Upstash Redis variables above. |
 
 Without the notification variables the site still works; only "Turn on phone notifications" reports that it isn't set up.
@@ -104,6 +105,12 @@ Two places, answering different questions:
   Below the chart, for the chosen period: **where visitors came from** (one word per device per day, from `src/ui/trafficSource.js`; share-button links carry `?via=share` so they're recognised even from apps that hide the referrer), the **most-opened matches and teams**, and **what visitors use** (shares, installs, follows, match tabs, phone-alert subscribers). The browser batches these (`src/track.js`; names in `src/ui/siteEvents.js`) and Redis keeps daily totals only.
 - **`/api/visits?key=<STATS_SECRET>`** (`api/visits.js`), the raw numbers: how many different devices have ever opened the site (`devicesAllTime`), and per day, devices that used it (`active`) and devices visiting for the first time (`new`), for the last 30 days (`&days=` up to 400). Days are UTC. No device ID exists: each browser remembers only the last day it was counted (`src/visitCount.js`), and Redis holds only totals. A device whose site data is cleared, or a private window, counts as new; one network can add at most 500 a day.
 
+## Feedback
+
+Visitors write to you from **`/feedback`** (linked in the footer; `src/pages/FeedbackPage.jsx`), with one attachment of up to 10 MB if they like. You read, open and delete the messages on **`/stats`**, with the same `STATS_SECRET`. Messages are kept in Redis for a year.
+
+Attachments go straight from the browser to a **private** Vercel Blob store (a Vercel function can't accept more than 4.5 MB) and delete themselves after 90 days. To turn them on: Vercel → Storage → Create → Blob, choose **Private**, connect it to this project, and redeploy. Until then the form still works, without attachments. `api/feedback.js` limits how many messages and files one network, and everyone together, can send in a day.
+
 ## Deployment
 
 - **Site and functions:** Vercel. `vercel.json` routes page URLs through `api/seo/page` (server-rendered text for search engines) and configures each function.
@@ -121,6 +128,6 @@ What the site stores and which services it contacts is described on the in-app p
 ## Maintenance notes
 
 - **Dev server speed:** `vite.config.js` has a dev-only plugin that drops source maps for pre-bundled dependencies. Vite 8 otherwise inlines them, which roughly doubled page load time in development.
-- **Share images:** `@vercel/og` is pinned to `0.11.1`. Version `1.0.3` fails in a Vercel function because it doesn't ship the `hb.wasm` file it needs, and `npm audit fix --force` would install a broken 2023 release (`1.0.0`). `package.json` overrides `sharp` to `^0.35.6` for its security fixes. `npm audit` still reports a moderate `satori` issue bundled inside `@vercel/og`; it only affects how text is drawn into these images.
+- **Share images:** `@vercel/og` is pinned to `0.11.1`. Version `1.0.3` fails in a Vercel function because it doesn't ship the `hb.wasm` file it needs, and `npm audit fix --force` would install a broken 2023 release (`1.0.0`). `package.json` overrides `sharp` to `^0.35.6` for its security fixes. It also overrides the `zod` that `@vercel/blob` brings in, for the same reason. `npm audit` still reports a moderate `satori` issue bundled inside `@vercel/og`; it only affects how text is drawn into these images.
 - **Prediction models:** the *Refresh prediction models* workflow ([.github/workflows/refresh-models.yml](.github/workflows/refresh-models.yml)) runs every Tuesday at 04:00 UTC, or on demand from the Actions tab. It fetches the latest results, refits the team ratings, re-runs the accuracy backtest, saves predictions for the next 8 days' matches, and opens a pull request with the new `analytics-api/data/results.db` and `analytics-api/artifacts/*.json`. If the API tests pass, the workflow merges that pull request itself and Render redeploys the API; nothing to do by hand. If a run fails, GitHub emails you and `main` is left unchanged. To run the same refresh locally: `cd analytics-api && uv run python -m training.refresh_all`.
 - **Dependency updates:** Dependabot ([.github/dependabot.yml](.github/dependabot.yml)) opens monthly PRs for npm, the analytics API's Python packages (uv) and GitHub Actions. Minor and patch updates are grouped; major ones come one per PR. The `uv` version pinned in the Dockerfile and workflows is updated by hand.
