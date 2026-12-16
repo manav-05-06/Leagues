@@ -115,7 +115,7 @@ export function shiftMonth(isoKey, n) {
 /**
  * The calendar page a day is on: six weeks, Monday first, always 42 days so the
  * page keeps its height from month to month.
- * @returns {{ key: string, day: number, inMonth: boolean, weekend: boolean }[][]}
+ * @returns {{ key: string, day: number, inMonth: boolean }[][]}
  */
 export function monthWeeks(isoKey) {
   const month = parseDate(isoKey).getMonth();
@@ -124,13 +124,6 @@ export function monthWeeks(isoKey) {
   return Array.from({ length: 6 }, (_, w) => Array.from({ length: 7 }, (__, i) => {
     const key = shiftDate(start, w * 7 + i);
     const d = parseDate(key);
-    return { key, day: d.getDate(), inMonth: d.getMonth() === month, weekend: i > 4 };
+    return { key, day: d.getDate(), inMonth: d.getMonth() === month };
   }));
-}
-
-/** Shortcuts under the calendar: today, tomorrow and the first Saturday after that. */
-export function quickDays(todayKey) {
-  const tomorrow = shiftDate(todayKey, 1);
-  const saturday = shiftDate(tomorrow, ((6 - parseDate(tomorrow).getDay() + 7) % 7) || 7);
-  return [todayKey, tomorrow, saturday].map((key) => ({ key, label: dayLabel(key, todayKey, { includeMonth: true }) }));
 }

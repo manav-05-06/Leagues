@@ -9,7 +9,6 @@ import {
   dayLabel,
   shiftMonth,
   monthWeeks,
-  quickDays,
 } from './dateStrip.js';
 
 test('toIsoDateKey formats correctly', () => {
@@ -68,16 +67,10 @@ test('monthWeeks is six Monday-first weeks around the month', () => {
   const weeks = monthWeeks('2026-12-15');
   assert.equal(weeks.length, 6);
   assert.ok(weeks.every((w) => w.length === 7));
-  assert.deepEqual(weeks[0][0], { key: '2026-11-30', day: 30, inMonth: false, weekend: false });
-  assert.deepEqual(weeks[0][5], { key: '2026-12-05', day: 5, inMonth: true, weekend: true });
+  assert.deepEqual(weeks[0][0], { key: '2026-11-30', day: 30, inMonth: false });
+  assert.deepEqual(weeks[0][5], { key: '2026-12-05', day: 5, inMonth: true });
   assert.equal(weeks.flat().filter((d) => d.inMonth).length, 31);
   // A month that starts on a Monday, and one that starts on a Sunday.
   assert.equal(monthWeeks('2027-02-10')[0][0].key, '2027-02-01');
   assert.equal(monthWeeks('2026-11-10')[0][6].key, '2026-11-01');
-});
-
-test('quickDays never repeats a day', () => {
-  assert.deepEqual(quickDays('2026-12-15').map((d) => d.label), ['Today', 'Tomorrow', 'Sat 19 Dec']);
-  assert.equal(quickDays('2026-12-18')[2].key, '2026-12-26'); // Friday: tomorrow is Saturday
-  assert.equal(quickDays('2026-12-19')[2].key, '2026-12-26'); // Saturday
 });

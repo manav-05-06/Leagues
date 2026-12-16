@@ -27,13 +27,26 @@ describe('DatePicker', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('moves by month with the arrows and the menus', () => {
+  it('moves by month with the arrows, and further through the title', () => {
     open();
     fireEvent.click(screen.getByRole('button', { name: 'Next month' }));
     expect(grid()).toHaveAccessibleName('January 2027');
-    fireEvent.change(screen.getByRole('combobox', { name: 'Year' }), { target: { value: '2022' } });
-    fireEvent.change(screen.getByRole('combobox', { name: 'Month' }), { target: { value: '10' } });
+    fireEvent.click(screen.getByRole('button', { name: 'January 2027, choose a month' }));
+    expect(screen.getByRole('button', { name: 'January' })).toHaveFocus();
+    fireEvent.click(screen.getByRole('button', { name: 'Previous year' }));
+    fireEvent.click(screen.getByRole('button', { name: '2026, choose a year' }));
+    expect(screen.getByRole('button', { name: '2026' })).toHaveFocus();
+    fireEvent.keyDown(screen.getByRole('button', { name: '2026' }), { key: 'ArrowDown' });
+    expect(screen.getByRole('button', { name: '2022' })).toHaveFocus();
+    fireEvent.click(screen.getByRole('button', { name: '2022' }));
+    fireEvent.click(screen.getByRole('button', { name: 'November' }));
     expect(grid()).toHaveAccessibleName('November 2022');
+    expect(screen.getByRole('button', { name: 'Tue 15 Nov 2022' })).toHaveFocus();
+  });
+
+  it('shows only the days of the month', () => {
+    open();
+    expect(within(grid()).getAllByRole('button')).toHaveLength(31);
   });
 
   it('works from the keyboard, across months', () => {
@@ -54,10 +67,10 @@ describe('DatePicker', () => {
     expect(screen.getByRole('button', { name: 'Fri 31 Dec 2027' })).toHaveFocus();
   });
 
-  it('has shortcuts', () => {
+  it('goes back to today', () => {
     const onDateChange = open('2026-12-01');
-    fireEvent.click(within(screen.getByRole('group', { name: 'Shortcuts' })).getByRole('button', { name: 'Sat 19 Dec' }));
-    expect(onDateChange).toHaveBeenCalledWith('2026-12-19');
+    fireEvent.click(screen.getByRole('button', { name: 'Today' }));
+    expect(onDateChange).toHaveBeenCalledWith('2026-12-15');
   });
 
   it('closes on Escape, a click outside or the button, not on a click inside', () => {

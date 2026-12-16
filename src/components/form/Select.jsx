@@ -10,7 +10,7 @@ export default function Select({ size, className = '', children, ...props }) {
   return (
     <span className={['ui-select', size === 'sm' && 'is-sm', className].filter(Boolean).join(' ')}>
       <select {...props}>{children}</select>
-      <ChevronDown size={16} aria-hidden="true" className="ui-select-arrow" />
+      <ChevronDown size={14} aria-hidden="true" className="ui-select-arrow" />
     </span>
   );
 }
