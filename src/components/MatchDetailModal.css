@@ -2,7 +2,7 @@
 .stadium-modal {
   background: var(--pitch-card);
   border: 1px solid var(--glass-border);
-  border-radius: 20px;
+  border-radius: var(--radius-m);
   width: 100%;
   max-width: 680px;
   max-height: 90vh;
@@ -62,7 +62,7 @@
 .modal-logo-wrapper {
   width: 84px;
   height: 84px;
-  border-radius: 18px;
+  border-radius: var(--radius-m);
   background: radial-gradient(circle, rgba(255, 255, 255, 0.1), rgba(0, 0, 0, 0.4));
   border: 2px solid var(--glass-border);
   display: flex;
@@ -99,7 +99,7 @@
   font-size: 0.8rem;
   font-weight: 700;
   padding: 0.3rem 0.8rem;
-  border-radius: 20px;
+  border-radius: var(--radius-m);
   margin-bottom: 0.6rem;
   letter-spacing: 0.6px;
   text-transform: uppercase;
@@ -137,7 +137,7 @@
   gap: 0.5rem;
   background: rgba(0, 0, 0, 0.45);
   padding: 0.35rem 1.1rem;
-  border-radius: 12px;
+  border-radius: var(--radius-m);
   border: 1px solid var(--glass-border);
   box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.6);
 }
@@ -245,7 +245,7 @@
 
 .detail-section {
   background: rgba(0, 0, 0, 0.3);
-  border-radius: 14px;
+  border-radius: var(--radius-m);
   padding: 1.35rem;
   border: 1px solid var(--glass-border-subtle);
 }
@@ -289,7 +289,7 @@
   color: #000;
   background: var(--accent-gold);
   padding: 0.2rem 0.6rem;
-  border-radius: 12px;
+  border-radius: var(--radius-m);
   letter-spacing: 0.5px;
 }
 
@@ -331,7 +331,7 @@
   font-size: 0.7rem;
   font-weight: 700;
   padding: 0.1rem 0.4rem;
-  border-radius: 8px;
+  border-radius: var(--radius-m);
 }
 
 .motm-info {
@@ -442,7 +442,7 @@
   align-items: center;
   padding: 0.6rem 0.9rem;
   background: rgba(0, 0, 0, 0.35);
-  border-radius: 10px;
+  border-radius: var(--radius-m);
   border: 1px solid var(--glass-border-subtle);
 }
 
@@ -497,7 +497,7 @@
 .team-leader-column {
   background: rgba(0, 0, 0, 0.3);
   padding: 0.9rem;
-  border-radius: 10px;
+  border-radius: var(--radius-m);
   border: 1px solid var(--glass-border-subtle);
 }
 
@@ -534,7 +534,7 @@
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid var(--glass-border-subtle);
   padding: 0.2rem 0.5rem;
-  border-radius: 6px;
+  border-radius: var(--radius-m);
   font-size: 0.8rem;
   color: var(--text-main);
 }
@@ -683,7 +683,7 @@
 .modal-tab-switch-pill {
   display: flex;
   background: rgba(15, 23, 42, 0.6);
-  border-radius: 10px;
+  border-radius: var(--radius-m);
   padding: 3px;
   border: 1px solid var(--glass-border-subtle, rgba(255, 255, 255, 0.08));
   width: 100%;
@@ -693,7 +693,7 @@
 .modal-tab-btn {
   flex: 1;
   padding: 8px 12px;
-  border-radius: 8px;
+  border-radius: var(--radius-m);
   font-size: 0.8rem;
   font-weight: 500;
   border: none;

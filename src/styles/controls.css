@@ -24,7 +24,7 @@ button, input, select, textarea { font-family: inherit; }
 ::-webkit-scrollbar-thumb {
   /* The clear border makes a slim bar with a wider area to grab. */
   border: 3px solid transparent;
-  border-radius: 5px;
+  border-radius: var(--radius-m);
   background: var(--scroll-thumb) content-box;
 }
 ::-webkit-scrollbar-thumb:hover { background-color: var(--scroll-thumb-hover); }
@@ -126,7 +126,7 @@ button, input, select, textarea { font-family: inherit; }
     max-width: none;
     max-height: 88dvh;
     border-width: 1px 0 0;
-    border-radius: 10px 10px 0 0;
+    border-radius: var(--radius-m) var(--radius-m) 0 0;
   }
   .modal-head { padding: 12px 12px 12px 16px; }
   .modal-tools { padding: 12px 16px 0; }

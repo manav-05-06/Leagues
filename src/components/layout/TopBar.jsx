@@ -4,6 +4,7 @@ import { Search } from 'lucide-react';
 import { paths } from '../../routes.js';
 import { useAppStore } from '../../store.js';
 import InstallButton from '../InstallButton.jsx';
+import SlidingMark from '../motion/SlidingMark.jsx';
 
 export default function TopBar({ liveCount = 0 }) {
   const { pathname } = useLocation();
@@ -89,6 +90,7 @@ export default function TopBar({ liveCount = 0 }) {
         >
           Saved
         </Link>
+        <SlidingMark />
       </nav>
 
       {/* Right Actions: Live Pill & Search */}

@@ -121,7 +121,7 @@ function App() {
       <Toaster
         position="top-right"
         reverseOrder={false}
-        toastOptions={{ className: "terrace-toast", style: { background: "var(--surface-2)", color: "var(--text)", border: "1px solid var(--line)", borderRadius: 6, padding: "10px 12px" } }}
+        toastOptions={{ className: "terrace-toast", style: { background: "var(--surface-2)", color: "var(--text)", border: "1px solid var(--line)", borderRadius: 'var(--radius-m)', padding: "10px 12px" } }}
       />
       <TopBar liveCount={liveMatchesCount} />
 

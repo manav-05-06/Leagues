@@ -222,7 +222,7 @@ export default function TopPerformers({
                     alignItems: 'center',
                     justifyContent: 'space-between',
                     padding: '6px 10px',
-                    borderRadius: '8px',
+                    borderRadius: 'var(--radius-m)',
                     background: 'var(--surface-2)',
                     border: '1px solid var(--glass-border-subtle, rgba(255, 255, 255, 0.06))',
                   }}

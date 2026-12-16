@@ -9,7 +9,7 @@
     linear-gradient(90deg, color-mix(in srgb, var(--kit) 35%, transparent), transparent 60%),
     var(--surface);
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--radius-m);
   color: var(--text);
   text-decoration: none;
 }

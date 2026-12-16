@@ -22,6 +22,7 @@ body[class] {
   --font-text: 'Barlow', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --radius-s: 2px;
   --radius-m: 4px;
+  --radius-pill: var(--radius-s); /* no rounded pills: signage has square corners */
 
   /* Older names still used across the app, pointed at Terrace values */
   --pitch-bg-dark: var(--bg);
@@ -96,7 +97,6 @@ body {
 .topbar-nav-link[aria-current="page"] {
   color: var(--accent);
   background: none;
-  box-shadow: inset 0 -3px 0 var(--accent);
 }
 
 .topbar-live-pill {
@@ -408,12 +408,15 @@ body {
   display: block;
   padding: 10px 14px 12px;
   /* Kit colours come pre-darkened for white text (src/ui/kitColors.js) */
-  background: linear-gradient(100deg, var(--home) 0 50%, var(--away) 50% 100%);
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.045) 0 40px, transparent 40px 80px),
+    linear-gradient(100deg, var(--home) 0 50%, var(--away) 50% 100%);
 }
 
 .featured-top {
   display: flex;
   justify-content: space-between;
+  align-items: center;
   gap: 12px;
   font-size: 11px;
   font-weight: 700;
@@ -422,14 +425,11 @@ body {
 }
 
 .featured-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--accent);
-}
-
-.featured-tag.live {
-  color: #ffffff;
+  flex: none;
+  padding: 3px 8px;
+  border-radius: var(--radius-s);
+  background: var(--accent);
+  color: var(--accent-ink);
 }
 
 .featured-league {
@@ -487,12 +487,32 @@ body {
 }
 
 .featured-band {
-  display: block;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
   padding: 8px 14px;
   background: var(--surface);
   font-size: 14px;
   font-weight: 600;
   color: var(--text-2);
+}
+
+.featured-band-text { display: inline-flex; align-items: center; gap: 8px; }
+
+/* Time to kick-off, as scoreboard tiles */
+.featured-count { display: inline-flex; gap: 12px; font-size: 12px; color: var(--text-3); }
+.featured-count > span { display: inline-flex; align-items: center; gap: 6px; }
+.featured-count b {
+  min-width: 1.9em;
+  padding: 4px 6px;
+  border-radius: var(--radius-s);
+  background: var(--bg);
+  color: var(--accent);
+  font: 400 20px/1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
 }
 
 /* Laptops: results in two columns, like the approved mockup */
@@ -569,7 +589,6 @@ body {
 .bottom-tab-item[aria-current="page"],
 .bottom-tab-item.active {
   color: var(--accent);
-  box-shadow: inset 0 3px 0 var(--accent);
   background: none;
 }
 
@@ -625,15 +644,17 @@ body {
   .date-strip-cell { flex: 1 1 0; min-width: 52px; }
   .date-strip-picker-btn { flex: none; }
 
-  /* Featured match: same identity, less height. Crest beside the name. */
-  .featured-split { padding: 12px 24px 14px; }
-  .featured-body { margin-top: 4px; gap: 24px; }
+  /* Match of the day: crest beside the name. */
+  .featured-split { padding: 16px 24px 28px; }
+  .featured-body { margin-top: 16px; gap: 24px; }
   .featured-team { gap: 16px; }
   .featured-team-home { flex-direction: row-reverse; justify-content: flex-start; } /* [name][crest] score */
   .featured-team-away { flex-direction: row; justify-content: flex-start; }        /* score [crest][name] */
-  .featured-crest { width: 56px; height: 56px; }
-  .featured-score { font-size: 72px; padding: 0 12px; }
+  .featured-crest { width: 84px; height: 84px; }
+  .featured-team-name { font-size: clamp(26px, 2.2vw, 40px); line-height: 1.1; }
+  .featured-score { font-size: 96px; padding: 0 12px; }
   .featured-band { padding: 10px 24px; }
+  .featured-count b { font-size: 26px; }
 }
 
 @media (min-width: 1900px) {

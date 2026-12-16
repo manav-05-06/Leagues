@@ -28,6 +28,8 @@ def event(
                             "displayName": home[1],
                             "abbreviation": home[1][:3].upper(),
                             "logo": f"https://a.espncdn.com/i/teamlogos/soccer/500/{home[0]}.png",
+                            "color": "e20520",
+                            "alternateColor": "ffffff",
                         },
                     },
                     {
@@ -84,6 +86,8 @@ async def test_week_lists_upcoming_known_matches_with_reasons(fake_espn):
     m = data["matches"][0]
     assert m["home"]["name"] == "Arsenal" and m["away"]["name"] == "Chelsea"
     assert m["home"]["logo"].endswith("/359.png")
+    assert (m["home"]["color"], m["home"]["alt_color"]) == ("e20520", "ffffff")
+    assert (m["away"]["color"], m["away"]["alt_color"]) == ("", "")  # ESPN has none
     wp = m["win_probability"]
     assert round(wp["home"] + wp["draw"] + wp["away"], 2) == 1.0
     assert m["pick"] in ("home", "draw", "away")

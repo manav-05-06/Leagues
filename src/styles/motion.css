@@ -1,0 +1,45 @@
+/* Small movements, in one place. Each is under half a second, plays once, and
+   is off with reduced motion (src/ui/motion.js does the same for the scripts). */
+
+.count-up { display: inline-block; text-align: right; font-variant-numeric: tabular-nums; }
+
+/* The yellow line under the top bar's current page, and over the bottom bar's. */
+.topbar-nav, .bottom-tabs { --mark: 3px; }
+.topbar-nav { position: relative; }
+.sliding-mark { position: absolute; left: 0; width: 0; height: var(--mark); background: var(--accent); opacity: 0; pointer-events: none; }
+.sliding-mark.is-placed { opacity: 1; }
+.topbar-nav .sliding-mark { bottom: 0; }
+.bottom-tabs .sliding-mark { top: 0; }
+
+/* Scoreboard digits */
+.flip { position: relative; display: inline-block; perspective: 300px; }
+.flip > span { display: inline-block; }
+.flip > .flip-old { position: absolute; inset: 0; text-align: center; visibility: hidden; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .sliding-mark.is-placed { transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), width 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); }
+
+  .flip-old { transform-origin: 50% 50%; animation: flip-away 0.2s ease-in; }
+  .flip-new { transform-origin: 50% 50%; animation: flip-in 0.22s 0.2s ease-out backwards; }
+  @keyframes flip-away { from { visibility: visible; } to { visibility: visible; transform: rotateX(-90deg); } }
+  @keyframes flip-in { from { transform: rotateX(90deg); color: var(--accent); } }
+
+  /* Chances fill from the left: on Predictions when the card comes on screen, on a match when its tab opens. */
+  .fills { transition: clip-path 0.45s cubic-bezier(0.2, 0.8, 0.2, 1); clip-path: inset(0); }
+  .fills.is-waiting { clip-path: inset(0 100% 0 0); }
+  .win-prob-bar-container { animation: unroll 0.45s cubic-bezier(0.2, 0.8, 0.2, 1); }
+
+  /* The scarf unrolls along a league's heading, and along the footer. */
+  .match-group-scarf.unrolls { animation: unroll 0.45s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .site-footer::before { transition: clip-path 0.45s cubic-bezier(0.2, 0.8, 0.2, 1); clip-path: inset(0); }
+  .site-footer.is-waiting::before { clip-path: inset(0 100% 0 0); }
+  @keyframes unroll { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+
+  /* Your pick is stamped on. */
+  .bm-buttons button.is-stamped { position: relative; z-index: 1; animation: stamp 0.32s cubic-bezier(0.3, 0, 0.4, 1); }
+  @keyframes stamp {
+    from { opacity: 0.3; transform: scale(1.45) rotate(-6deg); }
+    60% { opacity: 1; transform: scale(0.95) rotate(0); }
+    to { transform: none; }
+  }
+}

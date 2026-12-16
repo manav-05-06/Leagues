@@ -19,7 +19,7 @@
     repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.025) 0 40px, transparent 40px 80px),
     var(--surface);
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--radius-m);
 }
 .cmp-crumb { margin: 0; font-size: 0.82rem; }
 .cmp-crumb a { color: var(--text-2); text-decoration: none; }

@@ -1,92 +1,59 @@
 import { Link } from 'react-router-dom';
 import { useDocumentHead } from '../hooks/useDocumentHead.js';
 import { paths } from '../routes.js';
-import { Target, Activity, Database, ShieldCheck } from 'lucide-react';
+import PageHead from '../components/layout/PageHead.jsx';
+import './AboutPage.css';
+
+const XG_PARTS = [
+  ['Distance and angle', 'How far out the shot was, and how much of the goal the player could see.'],
+  ['Shot type and body part', 'Headers against shots with the foot, volleys against controlled finishes.'],
+  ['Phase of play', 'Open play, fast counter-attacks, corners, free kicks and penalties (always 0.78 xG).'],
+];
+const MODEL_LEAGUES = ['Premier League', 'La Liga', 'Serie A', 'Bundesliga', 'Ligue 1', 'Champions League'];
 
 export default function AboutPage() {
   useDocumentHead({ kind: 'static', page: 'about' });
 
   return (
-    <div className="about-page-container" style={{ color: '#f8fafc' }}>
-      <header style={{ marginBottom: '40px', borderBottom: '1px solid rgba(255, 255, 255, 0.1)', paddingBottom: '24px' }}>
-        <h1 style={{ fontSize: '32px', fontWeight: 900, marginBottom: '12px', color: '#f8fafc' }}>
-          About Matchday Arena
-        </h1>
-        <p style={{ fontSize: '16px', color: 'var(--text-muted, #94a3b8)', lineHeight: 1.6 }}>
-          Data sources, predictive models, and how expected goals (xG) and live win probabilities are calculated.
-        </p>
-      </header>
+    <div className="about">
+      <PageHead title="About Matchday Arena" sub="Where the data comes from, and how expected goals and win chances are worked out." />
 
-      {/* 1. What is Expected Goals (xG)? */}
-      <section style={{ marginBottom: '40px' }}>
-        <h2 style={{ fontSize: '20px', fontWeight: 800, marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '10px', color: 'var(--accent-primary, #f5d90a)' }}>
-          <Target size={22} />
-          <span>How Expected Goals (xG) Works</span>
-        </h2>
-        <p style={{ lineHeight: 1.7, color: '#cbd5e1', marginBottom: '14px' }}>
-          Expected Goals (xG) measures the probability of a shot resulting in a goal based on historical outcomes from thousands of similar attempts. Each shot is assigned an xG value between <strong>0.00</strong> (impossible goal) and <strong>1.00</strong> (certain goal).
+      <section>
+        <h2>How expected goals (xG) works</h2>
+        <p>
+          Expected goals (xG) measures how likely a shot is to become a goal, based on what happened with thousands of similar
+          attempts. Each shot gets an xG value between <strong>0.00</strong> (no chance) and <strong>1.00</strong> (certain goal).
         </p>
-        <div style={{ background: 'var(--surface-2)', border: '1px solid rgba(255, 255, 255, 0.1)', borderRadius: '12px', padding: '18px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px' }}>
-          <div>
-            <strong style={{ color: '#f8fafc', display: 'block', marginBottom: '4px' }}>Distance & Angle</strong>
-            <span style={{ fontSize: '13px', color: '#94a3b8' }}>Distance to goal center and the visible target angle between the posts.</span>
-          </div>
-          <div>
-            <strong style={{ color: '#f8fafc', display: 'block', marginBottom: '4px' }}>Shot Type & Body Part</strong>
-            <span style={{ fontSize: '13px', color: '#94a3b8' }}>Headed attempts vs foot strikes; volleys vs controlled finishes.</span>
-          </div>
-          <div>
-            <strong style={{ color: '#f8fafc', display: 'block', marginBottom: '4px' }}>Phase of Play</strong>
-            <span style={{ fontSize: '13px', color: '#94a3b8' }}>Open-play build-up, fast counter-attacks, corners, free-kicks, and penalties (standardized 0.78 xG).</span>
-          </div>
-        </div>
+        <dl className="about-parts">
+          {XG_PARTS.map(([name, text]) => <div key={name}><dt>{name}</dt><dd>{text}</dd></div>)}
+        </dl>
       </section>
 
-      {/* 2. Win Chances & Predictions */}
-      <section style={{ marginBottom: '40px' }}>
-        <h2 style={{ fontSize: '20px', fontWeight: 800, marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '10px', color: 'var(--accent-secondary, #f5d90a)' }}>
-          <Activity size={22} />
-          <span>Win Probability & Live Match Analytics</span>
-        </h2>
-        <p style={{ lineHeight: 1.7, color: '#cbd5e1', marginBottom: '14px' }}>
-          Before kickoff, our model rates each team’s attack and defence from its past matches (goals and shots), with recent matches counting for more. It adds home advantage to work out the win, draw and loss chances. During live matches, the probability chart updates dynamically after every shot, goal, and card to reflect real-time game state.
+      <section>
+        <h2>Win chances and live analytics</h2>
+        <p>
+          Before kick-off, our model rates each team’s attack and defence from its past matches (goals and shots), with recent
+          matches counting for more. It adds home advantage to work out the win, draw and loss chances. During live matches,
+          the chances update after every shot, goal and card.
         </p>
-        <p style={{ lineHeight: 1.7, color: '#cbd5e1', margin: 0 }}>
-          <Link to={paths.accuracy()} style={{ color: 'var(--accent-primary, #f5d90a)', fontWeight: 600 }}>
-            See how accurate our predictions have been, league by league
-          </Link>
-        </p>
+        <p><Link to={paths.accuracy()}>See how accurate our predictions have been, league by league</Link></p>
       </section>
 
-      {/* 3. Data Sources & Transparency */}
-      <section style={{ marginBottom: '40px' }}>
-        <h2 style={{ fontSize: '20px', fontWeight: 800, marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '10px', color: '#f8fafc' }}>
-          <Database size={22} />
-          <span>Data Sources</span>
-        </h2>
-        <p style={{ lineHeight: 1.7, color: '#cbd5e1', marginBottom: '14px' }}>
-          Fixtures, live match timelines, squad rosters and league standings come from ESPN&apos;s public website data. Matchday Arena is an independent fan site, not affiliated with or endorsed by ESPN or any league or club. Deep analytics (xG, shot maps, momentum timelines) are computed through our open-source Python analytics engine for 6 primary competitions:
+      <section>
+        <h2>Where the data comes from</h2>
+        <p>
+          Fixtures, live match timelines, squads and league tables come from ESPN’s public website data. Matchday Arena is an
+          independent fan site, not affiliated with or endorsed by ESPN or any league or club. Our own open-source analytics
+          (xG, shot maps and momentum) cover six competitions:
         </p>
-        <ul style={{ lineHeight: 1.8, color: '#94a3b8', paddingLeft: '20px' }}>
-          <li><strong style={{ color: '#f8fafc' }}>English Premier League</strong></li>
-          <li><strong style={{ color: '#f8fafc' }}>Spanish La Liga</strong></li>
-          <li><strong style={{ color: '#f8fafc' }}>Italian Serie A</strong></li>
-          <li><strong style={{ color: '#f8fafc' }}>German Bundesliga</strong></li>
-          <li><strong style={{ color: '#f8fafc' }}>French Ligue 1</strong></li>
-          <li><strong style={{ color: '#f8fafc' }}>UEFA Champions League</strong></li>
-        </ul>
+        <ul>{MODEL_LEAGUES.map((name) => <li key={name}>{name}</li>)}</ul>
       </section>
 
-      {/* 4. Commitment to Accuracy */}
-      <section style={{ background: 'rgba(245, 217, 10, 0.05)', border: '1px solid rgba(245, 217, 10, 0.2)', borderRadius: '12px', padding: '24px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '10px' }}>
-          <ShieldCheck size={24} color="var(--accent-primary, #f5d90a)" />
-          <h3 style={{ fontSize: '18px', fontWeight: 800, margin: 0, color: '#f8fafc' }}>
-            Open & Honest Analytics
-          </h3>
-        </div>
-        <p style={{ lineHeight: 1.6, color: '#cbd5e1', margin: 0, fontSize: '14px' }}>
-          Matchday Arena does not publish clickbait headlines or invent stats. When match lineups are predicted or auto-picked, they are clearly marked as such. Our models and calculations are calibrated to provide fans and analysts with honest, actionable football intelligence.
+      <section>
+        <h2>Honest numbers</h2>
+        <p>
+          We don’t publish clickbait headlines or invent stats. When a line-up is predicted or picked automatically, we say so.
+          We also check our predictions against what really happened, and publish how often they were right.
         </p>
       </section>
     </div>

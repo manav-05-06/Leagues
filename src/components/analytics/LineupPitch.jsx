@@ -59,7 +59,7 @@ export default function LineupPitch({
             alignItems: 'center',
             gap: '4px',
             padding: '3px',
-            borderRadius: '10px',
+            borderRadius: 'var(--radius-m)',
             background: 'var(--surface-2)',
             border: '1px solid var(--glass-border-subtle, rgba(255, 255, 255, 0.08))',
           }}
@@ -74,7 +74,7 @@ export default function LineupPitch({
               }}
               style={{
                 padding: '6px 12px',
-                borderRadius: '8px',
+                borderRadius: 'var(--radius-m)',
                 fontSize: '12px',
                 fontWeight: 600,
                 border: 'none',
@@ -98,7 +98,7 @@ export default function LineupPitch({
           maxWidth: '440px',
           margin: '0 auto',
           aspectRatio: '100 / 120',
-          borderRadius: '12px',
+          borderRadius: 'var(--radius-m)',
           border: '1px solid var(--glass-border-subtle, rgba(255, 255, 255, 0.08))',
           background: 'rgba(10, 28, 19, 0.85)',
           overflow: 'hidden',
@@ -277,7 +277,7 @@ export default function LineupPitch({
               bottom: '12px',
               left: '12px',
               right: '12px',
-              borderRadius: '10px',
+              borderRadius: 'var(--radius-m)',
               border: '1px solid var(--glass-border-subtle, rgba(255, 255, 255, 0.12))',
               background: 'var(--surface-2)',
               padding: '12px',
@@ -310,7 +310,7 @@ export default function LineupPitch({
                   #{selectedPlayer.jersey}
                 </span>
                 <div>
-                  <h4 style={{ margin: 0, fontWeight: 700, fontSize: '13px', color: '#f8fafc' }}>
+                  <h4 style={{ margin: 0, fontWeight: 700, fontSize: '13px', color: 'var(--text)' }}>
                     {selectedPlayer.name}
                   </h4>
                   <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
@@ -330,7 +330,7 @@ export default function LineupPitch({
                     )
                   }
                   style={{
-                    borderRadius: '6px',
+                    borderRadius: 'var(--radius-m)',
                     background: 'rgba(245, 217, 10, 0.12)',
                     border: '1px solid rgba(245, 217, 10, 0.3)',
                     padding: '6px 10px',
@@ -357,7 +357,7 @@ export default function LineupPitch({
             >
               <div
                 style={{
-                  borderRadius: '6px',
+                  borderRadius: 'var(--radius-m)',
                   background: 'rgba(255, 255, 255, 0.03)',
                   padding: '6px',
                   border: '1px solid rgba(255, 255, 255, 0.05)',
@@ -372,7 +372,7 @@ export default function LineupPitch({
               </div>
               <div
                 style={{
-                  borderRadius: '6px',
+                  borderRadius: 'var(--radius-m)',
                   background: 'rgba(255, 255, 255, 0.03)',
                   padding: '6px',
                   border: '1px solid rgba(255, 255, 255, 0.05)',
@@ -381,13 +381,13 @@ export default function LineupPitch({
                 <span style={{ display: 'block', fontSize: '10px', color: 'var(--text-muted)', textTransform: 'uppercase' }}>
                   Shots
                 </span>
-                <span style={{ fontWeight: 700, color: '#f8fafc' }}>
+                <span style={{ fontWeight: 700, color: 'var(--text)' }}>
                   {selectedPlayer.shots || 0}
                 </span>
               </div>
               <div
                 style={{
-                  borderRadius: '6px',
+                  borderRadius: 'var(--radius-m)',
                   background: 'rgba(255, 255, 255, 0.03)',
                   padding: '6px',
                   border: '1px solid rgba(255, 255, 255, 0.05)',
@@ -402,7 +402,7 @@ export default function LineupPitch({
               </div>
               <div
                 style={{
-                  borderRadius: '6px',
+                  borderRadius: 'var(--radius-m)',
                   background: 'rgba(255, 255, 255, 0.03)',
                   padding: '6px',
                   border: '1px solid rgba(255, 255, 255, 0.05)',
@@ -445,7 +445,7 @@ export default function LineupPitch({
                   alignItems: 'center',
                   gap: '6px',
                   padding: '4px 8px',
-                  borderRadius: '6px',
+                  borderRadius: 'var(--radius-m)',
                   background: 'var(--surface-2)',
                   border: '1px solid var(--glass-border-subtle, rgba(255, 255, 255, 0.06))',
                   fontSize: '12px',

@@ -4,6 +4,7 @@ import { Star } from 'lucide-react';
 import { paths } from '../../routes.js';
 import { statusCell, winnerSide, countdown } from '../../ui/matchFormat.js';
 import { useAppStore } from '../../store.js';
+import { rememberFlight } from '../../ui/matchFlight.js';
 import { visible } from '../../utils/teamColors.js';
 import TableMove from '../TableMove.jsx';
 
@@ -57,7 +58,8 @@ export default function MatchRow({ match, onMatchClick, bigReason, rowRef, moves
     toggleFavorite(match.id);
   };
 
-  const handleMatchClick = () => {
+  const handleMatchClick = (e) => {
+    rememberFlight(match.id, e.currentTarget.closest('.match-row'));
     if (onMatchClick) {
       onMatchClick(match);
     }
@@ -109,6 +111,7 @@ export default function MatchRow({ match, onMatchClick, bigReason, rowRef, moves
                 <img
                   src={home.logo}
                   alt=""
+                  data-fly="home"
                   className="team-crest-img"
                   width={20}
                   height={20}
@@ -125,7 +128,7 @@ export default function MatchRow({ match, onMatchClick, bigReason, rowRef, moves
 
         {/* Column 3: Score */}
         <div className={`match-row-col match-row-score ${match.status === 'live' ? 'live' : ''} tabular-nums`}>
-          <span key={goal?.score || 'score'} className={goal ? 'score-pop' : undefined}>{scoreText}</span>
+          <span key={goal?.score || 'score'} className={goal ? 'score-pop' : undefined} data-fly={hasScore ? 'score' : undefined}>{scoreText}</span>
         </div>
 
         {/* Column 4: Away Team */}
@@ -142,6 +145,7 @@ export default function MatchRow({ match, onMatchClick, bigReason, rowRef, moves
                 <img
                   src={away.logo}
                   alt=""
+                  data-fly="away"
                   className="team-crest-img"
                   width={20}
                   height={20}

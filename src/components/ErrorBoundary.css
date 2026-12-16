@@ -30,7 +30,7 @@
   color: var(--text, #f8fafc);
   background: transparent;
   border: 1px solid var(--line, rgba(255, 255, 255, 0.16));
-  border-radius: 6px;
+  border-radius: var(--radius-m);
   cursor: pointer;
 }
 .eb-btn:hover { background: var(--surface-2, rgba(255, 255, 255, 0.06)); }

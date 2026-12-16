@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { ChevronDown } from 'lucide-react';
 import MatchRow from './MatchRow.jsx';
 import { useRowShift } from '../../hooks/useRowShift.js';
@@ -7,10 +7,16 @@ import { liveMovements } from '../../ui/leagueTable.js';
 import { isGroupCollapsed, toggleGroupCollapsed } from '../../ui/collapsedGroups.js';
 import { scarfColor } from '../../ui/leagueColors.js';
 
+// Leagues whose scarf has unrolled on this visit: coming back from a match doesn't play it again.
+const unrolled = new Set();
+
 export default function MatchGroup({ group, onMatchClick, bigReasons }) {
   const [collapsedState, setCollapsedState] = useState(() => {
     return isGroupCollapsed(group.id);
   });
+
+  const [firstSight] = useState(() => !unrolled.has(group.id));
+  useEffect(() => { unrolled.add(group.id); }, [group.id]);
 
   const liveCount = useMemo(() => {
     return (group.matches || []).filter((m) => m.status === 'live').length;
@@ -41,7 +47,7 @@ export default function MatchGroup({ group, onMatchClick, bigReasons }) {
 
   return (
     <section className="match-group-section" aria-labelledby={`group-title-${group.id}`}>
-      <span className="match-group-scarf" style={{ '--scarf': scarfColor(group.id) }} aria-hidden="true" />
+      <span className={`match-group-scarf ${firstSight ? 'unrolls' : ''}`} style={{ '--scarf': scarfColor(group.id) }} aria-hidden="true" />
       <button
         type="button"
         id={`group-title-${group.id}`}

@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { paths } from '../../routes.js';
-import { countdown, statusCell } from '../../ui/matchFormat.js';
+import { countdownParts, statusCell } from '../../ui/matchFormat.js';
 import { featuredKits } from '../../ui/kitColors.js';
 import { importanceReason } from '../../ui/importance.js';
+import { rememberFlight } from '../../ui/matchFlight.js';
+import FlipDigit from '../motion/FlipDigit.jsx';
 
-// Re-render once a minute so "Kick-off in 2h 15m" stays current.
+// Re-render once a minute so the countdown stays current.
 function useMinuteClock() {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
@@ -15,15 +17,15 @@ function useMinuteClock() {
   return now;
 }
 
-function Crest({ team }) {
+function Crest({ team, side }) {
   if (team?.logo) {
-    return <img src={team.logo} alt="" className="featured-crest" width={56} height={56} />;
+    return <img src={team.logo} alt="" data-fly={side} className="featured-crest" width={56} height={56} />;
   }
   return <span className="featured-crest featured-crest-fallback" aria-hidden="true" />;
 }
 
 /**
- * Terrace featured card: the two kit colours meet on a diagonal behind a big
+ * The match of the day, at the top of every day's matches: the two kit colours meet on a diagonal behind a big
  * scoreboard score. featuredKits() darkens kit colours just enough for white text.
  */
 export default function FeaturedMatch({ match, onMatchClick, ctx }) {
@@ -39,17 +41,13 @@ export default function FeaturedMatch({ match, onMatchClick, ctx }) {
   const hasScore = isLive || isFinished;
   const homeScore = home.score ?? match.score?.home ?? 0;
   const awayScore = away.score ?? match.score?.away ?? 0;
-  const untilKickoff = match.status === 'upcoming' ? countdown(match.kickoff, now) : null;
-
-  const tag = isLive ? status.text : isFinished ? 'Full-time' : 'Kick-off';
+  const countdown = match.status === 'upcoming' ? countdownParts(match.kickoff, now) : [];
   const reason = importanceReason(match, ctx);
   const baseBand = isLive
     ? `Live now · ${status.text}`
     : isFinished
-      ? (reason ? 'Full-time' : 'Full-time · big result of the day')
-      : untilKickoff
-        ? `Kick-off ${untilKickoff}`
-        : `Kick-off ${status.text}`;
+      ? 'Full-time'
+      : `Kick-off ${status.text}`;
   const band = reason ? `${baseBand} · ${reason}` : baseBand;
 
   const scoreLabel = hasScore
@@ -61,35 +59,46 @@ export default function FeaturedMatch({ match, onMatchClick, ctx }) {
       to={paths.match(match)}
       className={`featured-match ${isLive ? 'is-live' : ''}`}
       style={{ '--home': colors.home, '--away': colors.away }}
-      onClick={() => onMatchClick?.(match)}
-      aria-label={`Featured match: ${scoreLabel}. ${match.league || ''}`}
+      onClick={(e) => { rememberFlight(match.id, e.currentTarget); onMatchClick?.(match); }}
+      aria-label={`Match of the day: ${scoreLabel}. ${match.league || ''}`}
     >
       <span className="featured-split">
         <span className="featured-top">
-          <span className={`featured-tag ${isLive ? 'live' : ''}`}>
-            {isLive && <span className="live-pulse-dot" aria-hidden="true" />}
-            {tag}
-          </span>
+          <span className="featured-tag">Match of the day</span>
           <span className="featured-league">{match.league}</span>
         </span>
 
         <span className="featured-body">
           <span className="featured-team featured-team-home">
-            <Crest team={home} />
+            <Crest team={home} side="home" />
             <span className="featured-team-name">{home.shortName || home.name}</span>
           </span>
 
           <span className={`featured-score tabular-nums ${isLive ? 'live' : ''}`}>
-            {hasScore ? `${homeScore}–${awayScore}` : status.text}
+            {hasScore
+              ? <span data-fly="score"><FlipDigit key={`h${match.id}`} value={homeScore} />–<FlipDigit key={`a${match.id}`} value={awayScore} /></span>
+              : status.text}
           </span>
 
           <span className="featured-team featured-team-away">
-            <Crest team={away} />
+            <Crest team={away} side="away" />
             <span className="featured-team-name">{away.shortName || away.name}</span>
           </span>
         </span>
       </span>
-      <span className="featured-band">{band}</span>
+      <span className="featured-band">
+        <span className="featured-band-text">
+          {isLive && <span className="live-pulse-dot" aria-hidden="true" />}
+          {band}
+        </span>
+        {countdown.length > 0 && (
+          <span className="featured-count">
+            {countdown.map((p) => (
+              <span key={p.unit}><b><FlipDigit value={p.n} /></b>{p.unit}</span>
+            ))}
+          </span>
+        )}
+      </span>
     </Link>
   );
 }

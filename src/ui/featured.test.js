@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { pickFeatured, liveSections, groupByLeague, COVERED_LEAGUE_IDS, carriedOver, mergeMatches, withFreshDayCopies, leagueTableMoving } from './matchFormat.js';
+import { pickFeatured, countdownParts, liveSections, groupByLeague, COVERED_LEAGUE_IDS, carriedOver, mergeMatches, withFreshDayCopies, leagueTableMoving } from './matchFormat.js';
 import { teamTier, matchImportance, stageBonus, buildRankIndex, tableBonus } from './importance.js';
 
 const NOW = new Date('2026-11-29T14:00:00Z');
@@ -34,10 +34,31 @@ test('pickFeatured: soonest covered upcoming within 24 hours', () => {
   assert.equal(pickFeatured(list, NOW).id, 'soon');
 });
 
-test('pickFeatured: null when nothing qualifies or list empty', () => {
+test('pickFeatured: every day leads with a match: days ahead, then smaller leagues', () => {
+  const later = (id, league, h) => mk(id, 'upcoming', league, new Date(Date.UTC(2026, 11, 2, h)).toISOString());
+  assert.equal(pickFeatured([later('small', 'ksa.1', 12), later('fra', 'fra.1', 13), later('ucl', 'uefa.champions', 20)], NOW).id, 'ucl');
+  assert.equal(pickFeatured([mk('a', 'finished', 'ksa.1', at(12)), mk('b', 'upcoming', 'ksa.1', at(15))], NOW).id, 'b');
+  assert.equal(pickFeatured([mk('a', 'finished', 'ksa.1', at(12))], NOW).id, 'a');
+  // With no big league on: a big club's finished game beats a small one to come.
+  const barca = { ...mk('barca', 'finished', 'esp.copa_del_rey', at(12)), awayTeam: { name: 'Barcelona' } };
+  assert.equal(pickFeatured([barca, mk('b', 'upcoming', 'esp.copa_del_rey', at(15))], NOW).id, 'barca');
+  // A finished day still leads with its biggest result.
+  assert.equal(pickFeatured([mk('done', 'finished', 'eng.1', at(12)), mk('b', 'upcoming', 'ksa.1', at(15))], NOW).id, 'done');
+});
+
+test('countdownParts: two units at most, none once it has started', () => {
+  const text = (iso) => countdownParts(iso, NOW).map((p) => `${p.n} ${p.unit}`).join(' ');
+  assert.equal(text(new Date(Date.UTC(2026, 11, 1, 18)).toISOString()), '2 days 4 hrs');
+  assert.equal(text(at(15, 5)), '1 hr 5 min');
+  assert.equal(text(at(14, 45)), '45 min');
+  assert.equal(text(at(13)), '');
+  assert.equal(text(undefined), '');
+});
+
+test('pickFeatured: null when nothing is left to show', () => {
   assert.equal(pickFeatured([], NOW), null);
   assert.equal(pickFeatured(undefined, NOW), null);
-  assert.equal(pickFeatured([mk('a', 'finished', 'ksa.1', at(12)), mk('b', 'upcoming', 'ksa.1', at(15))], NOW), null);
+  assert.equal(pickFeatured([mk('x', 'postponed', 'eng.1', at(15))], NOW), null);
   const past = mk('p', 'upcoming', 'eng.1', at(13));
   assert.equal(pickFeatured([past], NOW), null);
 });

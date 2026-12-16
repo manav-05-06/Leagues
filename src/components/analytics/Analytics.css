@@ -71,7 +71,7 @@
   gap: 12px;
   background: rgba(245, 217, 10, 0.08);
   border: 1px solid rgba(245, 217, 10, 0.2);
-  border-radius: 12px;
+  border-radius: var(--radius-m);
   padding: 12px 16px;
   font-size: 13px;
   color: var(--text-main, #f8fafc);
@@ -88,7 +88,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 6px;
+  border-radius: var(--radius-m);
   transition: color 0.15s;
 }
 
@@ -100,7 +100,7 @@
 .analytics-card {
   background: var(--pitch-card);
   border: 1px solid var(--glass-border-subtle, rgba(255, 255, 255, 0.08));
-  border-radius: 12px;
+  border-radius: var(--radius-m);
   padding: 16px;
   display: flex;
   flex-direction: column;
@@ -144,7 +144,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 8px;
+  border-radius: var(--radius-m);
   transition: all 0.15s ease;
   font-size: 16px;
   font-weight: 700;
@@ -169,7 +169,7 @@
   width: 260px;
   background: var(--surface-2);
   border: 1px solid var(--glass-border-subtle, rgba(255, 255, 255, 0.12));
-  border-radius: 10px;
+  border-radius: var(--radius-m);
   padding: 12px;
   font-size: 12px;
   line-height: 1.45;
@@ -206,7 +206,7 @@
 
 .win-prob-track {
   height: 14px;
-  border-radius: 7px;
+  border-radius: var(--radius-m);
   display: flex;
   overflow: hidden;
   background: rgba(255, 255, 255, 0.05);
@@ -281,14 +281,14 @@
 .chances-bar-track {
   height: 12px;
   background: rgba(255, 255, 255, 0.06);
-  border-radius: 6px;
+  border-radius: var(--radius-m);
   overflow: hidden;
   display: flex;
 }
 
 .chances-bar-fill {
   height: 100%;
-  border-radius: 6px;
+  border-radius: var(--radius-m);
   transition: width 0.3s ease;
 }
 
@@ -419,7 +419,7 @@
 .shot-detail-card {
   background: var(--surface-2);
   border: 1px solid var(--glass-border-subtle, rgba(255, 255, 255, 0.15));
-  border-radius: 8px;
+  border-radius: var(--radius-m);
   padding: 10px 14px;
   display: flex;
   flex-direction: column;
@@ -483,7 +483,7 @@
   padding: 8px 10px;
   background: var(--surface-2);
   border: 1px solid var(--glass-border-subtle, rgba(255, 255, 255, 0.06));
-  border-radius: 8px;
+  border-radius: var(--radius-m);
   font-size: 13px;
 }
 
@@ -593,7 +593,7 @@
   color: #08170f;
   font-weight: 700;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--radius-m);
   cursor: pointer;
   align-self: flex-end;
 }
@@ -624,7 +624,7 @@
 .analytics-state-box {
   background: var(--pitch-card);
   border: 1px solid var(--glass-border-subtle, rgba(255, 255, 255, 0.08));
-  border-radius: 12px;
+  border-radius: var(--radius-m);
   padding: 32px 20px;
   text-align: center;
   display: flex;
@@ -636,7 +636,7 @@
 .analytics-retry-btn {
   min-height: 44px;
   padding: 10px 20px;
-  border-radius: 8px;
+  border-radius: var(--radius-m);
   border: none;
   background: var(--accent-primary, #f5d90a);
   color: #08170f;
@@ -652,7 +652,7 @@
 .analytics-skeleton-card {
   background: rgba(255, 255, 255, 0.03);
   border: 1px solid rgba(255, 255, 255, 0.05);
-  border-radius: 12px;
+  border-radius: var(--radius-m);
   padding: 16px;
   min-height: 120px;
   animation: skeleton-pulse 1.5s infinite ease-in-out;
@@ -703,13 +703,13 @@
 }
 
 /* Prediction card: the model's reasons */
-.prediction-why { margin-top: 10px; padding: 10px 12px; border-radius: 8px; background: rgba(255, 255, 255, 0.04); }
+.prediction-why { margin-top: 10px; padding: 10px 12px; border-radius: var(--radius-m); background: rgba(255, 255, 255, 0.04); }
 .prediction-why-verdict { margin: 0 0 6px; font-size: 13px; font-weight: 700; color: var(--text-main, #f8fafc); }
 .prediction-why ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; line-height: 1.45; color: var(--text-2, #b8b8bc); }
 .prediction-why-note { margin: 8px 0 0; font-size: 11.5px; color: var(--text-muted, #94a3b8); }
 
 /* Key players not starting (prediction card, once line-ups are out) */
-.missing-players { margin-top: 10px; padding: 10px 12px; border-radius: 8px; background: rgba(255, 255, 255, 0.04); }
+.missing-players { margin-top: 10px; padding: 10px 12px; border-radius: var(--radius-m); background: rgba(255, 255, 255, 0.04); }
 .missing-players h4 { margin: 0 0 8px; font-size: 13px; font-weight: 700; color: var(--text-main, #f8fafc); }
 .missing-players-team + .missing-players-team { margin-top: 10px; }
 .missing-players-team > p { margin: 0 0 4px; font-size: 12px; font-weight: 600; color: var(--text-muted, #94a3b8); }

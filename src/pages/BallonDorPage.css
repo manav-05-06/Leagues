@@ -39,7 +39,7 @@
 .bd-note { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
 .bd-note p { margin: 0; color: var(--text-2); }
 .bd-source { margin: 0; font-size: 0.82rem; line-height: 1.5; color: var(--text-3); }
-.bd-skel { height: 480px; background: var(--surface); border-radius: 8px; }
+.bd-skel { height: 480px; background: var(--surface); border-radius: var(--radius-m); }
 
 /* Phones: the winner only (second and third are on the year's page). */
 @media (max-width: 640px) {

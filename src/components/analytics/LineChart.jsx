@@ -135,10 +135,10 @@ export function ChartTip({ title, children }) {
       style={{
         background: 'var(--surface-2)',
         border: '1px solid rgba(255, 255, 255, 0.15)',
-        borderRadius: '8px',
+        borderRadius: 'var(--radius-m)',
         padding: '8px 10px',
         fontSize: '12px',
-        color: '#f8fafc',
+        color: 'var(--text)',
         whiteSpace: 'nowrap',
       }}
     >

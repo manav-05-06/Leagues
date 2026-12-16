@@ -1,5 +1,6 @@
 import { Link, useLocation } from 'react-router-dom';
 import { paths } from '../routes.js';
+import { useInView } from '../hooks/useInView.js';
 import { ALL_LEAGUES } from '../constants/leagues.js';
 import LogoMark from './icons/LogoMark.jsx';
 import './SiteFooter.css';
@@ -21,11 +22,12 @@ const PAGES = [
 
 export default function SiteFooter() {
   const { pathname, state } = useLocation();
+  const [ref, seen] = useInView({ threshold: 0.05 });
   // So a message can say which page it's about (kept when already on the feedback page).
   const from = pathname === paths.feedback() ? state?.from : pathname;
 
   return (
-    <footer className="site-footer">
+    <footer ref={ref} className={`site-footer ${seen ? '' : 'is-waiting'}`}>
       <div className="sf-main">
         <div className="sf-brand">
           <Link to={paths.home()} className="sf-name"><LogoMark size={40} /><span>Matchday Arena</span></Link>
