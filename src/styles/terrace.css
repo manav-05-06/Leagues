@@ -636,7 +636,7 @@ body {
   .featured-band { padding: 10px 24px; }
 }
 
-@media (min-width: 1440px) {
+@media (min-width: 1900px) {
   .match-groups-wrapper { columns: 3; }
 }
 

@@ -522,3 +522,5 @@
 
 /* Renaming a saved board */
 .saved-board-rename { width: 160px; min-height: 34px; padding: 0 10px; }
+
+@media (min-width: 1200px) { .tactics-board-page { padding-inline: 0; } }

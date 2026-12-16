@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { paths } from '../routes.js';
+import { useAppStore } from '../store.js';
 import { useDocumentHead } from '../hooks/useDocumentHead.js';
 import { useLiveWindowMatches } from '../hooks/useMatches.js';
 import MatchGroup from '../components/matches/MatchGroup.jsx';
 import MatchRow from '../components/matches/MatchRow.jsx';
+import MatchesShell from '../components/layout/MatchesShell.jsx';
 import PageHead from '../components/layout/PageHead.jsx';
 import ScoresDelayedNote from '../components/matches/ScoresDelayedNote.jsx';
 import { groupByLeague, liveSections } from '../ui/matchFormat.js';
@@ -52,12 +54,14 @@ function FlatList({ matches }) {
 export default function LivePage() {
   useDocumentHead({ kind: 'static', page: 'live' });
   const now = useMinuteClock();
+  const season = useAppStore((s) => s.selectedSeason);
   const { data: todayData, isLoading, delayed, updatedAt } = useLiveWindowMatches();
 
   const sections = useMemo(() => liveSections(todayData?.matches || [], now), [todayData, now]);
   const liveGroups = useMemo(() => groupByLeague(sections.live), [sections.live]);
 
   return (
+    <MatchesShell season={season} rail={null}>
     <div className="content-layout page-sections" style={{ paddingTop: 24, paddingBottom: 96 }}>
       <PageHead
         title="Live"
@@ -103,6 +107,12 @@ export default function LivePage() {
             </Section>
           )}
 
+          {sections.later.length > 0 && (
+            <Section title="Later today" count={sections.later.length}>
+              <FlatList matches={sections.later} />
+            </Section>
+          )}
+
           {sections.finished.length > 0 && (
             <Section title="Recently finished" count={sections.finished.length}>
               <FlatList matches={sections.finished} />
@@ -111,5 +121,6 @@ export default function LivePage() {
         </>
       )}
     </div>
+    </MatchesShell>
   );
 }

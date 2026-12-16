@@ -81,7 +81,7 @@ export default function MatchList({
   // Day View: Grouped by Competition
   if (groupByLeague) {
     // Row-first masonry: the top row reads ranks 1, 2, 3 left to right.
-    const columns = masonryColumns(leagueGroups, columnCount, (g) => groupSize(g, isGroupCollapsed(g.id)));
+    const columns = masonryColumns(leagueGroups, Math.min(columnCount, leagueGroups.length), (g) => groupSize(g, isGroupCollapsed(g.id)));
     return (
       <div className="match-groups-masonry" style={{ '--cols': columns.length }}>
         {columns.map((col, i) => (

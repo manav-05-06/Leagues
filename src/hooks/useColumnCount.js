@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 
 // Same breakpoints as the league-group columns in styles/terrace.css.
-const QUERIES = [['(min-width: 1440px)', 3], ['(min-width: 1024px)', 2]];
+const QUERIES = [['(min-width: 1900px)', 3], ['(min-width: 1024px)', 2]];
 
 function subscribe(cb) {
   if (typeof window === 'undefined' || !window.matchMedia) return () => {};

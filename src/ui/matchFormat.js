@@ -364,6 +364,7 @@ export function liveSections(matches = [], now = new Date()) {
         return t > nowMs && t - nowMs <= 2 * hour;
       })
     ),
+    later: earliestFirst(list.filter((m) => m.status === 'upcoming' && kickoffTime(m) - nowMs > 2 * hour)),
     finished: earliestFirst(
       list.filter((m) => {
         if (m.status !== 'finished') return false;

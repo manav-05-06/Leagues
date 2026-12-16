@@ -13,10 +13,12 @@ import ScoresDelayedNote from "../components/matches/ScoresDelayedNote.jsx";
 import { pickFeatured, topMatches } from "../ui/matchFormat.js";
 import TopMatches from "../components/matches/TopMatches.jsx";
 import LeagueChips from "../components/layout/LeagueChips.jsx";
+import MatchesShell from "../components/layout/MatchesShell.jsx";
 import LeaguePickerSheet from "../components/layout/LeaguePickerSheet.jsx";
 import DateStrip from "../components/layout/DateStrip.jsx";
 import { shiftDate, parseDate } from "../ui/dateStrip.js";
 import { useDayStandings } from "../hooks/useMatches";
+import { useMediaQuery, WIDE } from "../hooks/useMediaQuery.js";
 import { buildRankIndex, RANKED_LEAGUE_IDS } from "../ui/importance.js";
 import SkeletonCard from "../components/SkeletonCard";
 import { useAppStore } from "../store";
@@ -45,6 +47,7 @@ export default function MatchesLayout({
   onMatchSelect,
 }) {
   const [pickerOpen, setPickerOpen] = useState(false);
+  const wide = useMediaQuery(WIDE);
   const setSelectedSeason = useAppStore((s) => s.setSelectedSeason);
   const followedTeams = useAppStore((s) => s.followedTeams);
   const followedIds = useMemo(() => followedTeams.map((t) => t.id), [followedTeams]);
@@ -148,13 +151,15 @@ export default function MatchesLayout({
 
   if (loading) {
     return (
-      <div className="content-layout">
-        <div className="match-grid">
-          {[...Array(8)].map((_, i) => (
-            <SkeletonCard key={i} />
-          ))}
+      <MatchesShell league={selectedLeague} season={selectedSeason}>
+        <div className="content-layout">
+          <div className="match-grid">
+            {[...Array(8)].map((_, i) => (
+              <SkeletonCard key={i} />
+            ))}
+          </div>
         </div>
-      </div>
+      </MatchesShell>
     );
   }
 
@@ -199,6 +204,7 @@ export default function MatchesLayout({
   ) : null;
 
   return (
+    <MatchesShell league={selectedLeague} season={selectedSeason} aside={!panelTeam}>
     <div className="content-layout">
       {scoresBehind && !isError && <ScoresDelayedNote updatedAt={scoresAt} />}
 
@@ -244,8 +250,8 @@ export default function MatchesLayout({
         </h1>
       )}
 
-      {/* League Chips */}
-      <LeagueChips onMoreClick={() => setPickerOpen(true)} />
+      {/* League chips (wide screens have every competition down the side instead) */}
+      {!wide && <LeagueChips onMoreClick={() => setPickerOpen(true)} />}
       {/* Date Strip (only for All Matches view) */}
       {selectedLeague === 'all' && (
         <DateStrip
@@ -354,5 +360,6 @@ export default function MatchesLayout({
         )}
       </div>
     </div>
+    </MatchesShell>
   );
 }

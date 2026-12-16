@@ -7,7 +7,7 @@ export default function AboutPage() {
   useDocumentHead({ kind: 'static', page: 'about' });
 
   return (
-    <div className="about-page-container" style={{ maxWidth: '900px', margin: '0 auto', padding: '32px 20px 80px', color: '#f8fafc' }}>
+    <div className="about-page-container" style={{ color: '#f8fafc' }}>
       <header style={{ marginBottom: '40px', borderBottom: '1px solid rgba(255, 255, 255, 0.1)', paddingBottom: '24px' }}>
         <h1 style={{ fontSize: '32px', fontWeight: 900, marginBottom: '12px', color: '#f8fafc' }}>
           About Matchday Arena

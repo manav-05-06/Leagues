@@ -67,6 +67,14 @@ export function pickLabel(match) {
   return 'Draw';
 }
 
+/** The next matches still to kick off, soonest first: of one league, or of all of them. */
+export function nextPredictions(matches = [], { league = 'all', now = Date.now(), limit = 5 } = {}) {
+  return matches
+    .filter((m) => (league === 'all' || m.league === league) && Date.parse(m.kickoff) > now)
+    .sort((a, b) => a.kickoff.localeCompare(b.kickoff))
+    .slice(0, limit);
+}
+
 /** How sure the model is, for the week's headline numbers: "clear" (60%+), "lean" or "close" (under 40%). */
 export function confidence(match) {
   const wp = match.win_probability || {};
