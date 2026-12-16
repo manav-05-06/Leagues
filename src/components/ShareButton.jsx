@@ -10,12 +10,13 @@ import { trackFeature } from '../track.js';
  *
  * path: the page, e.g. paths.match(m). text: a line to go with it (src/ui/share.js).
  * iconOnly: a small round button (in card headers); label stays for screen readers.
+ * copyText: where there's no share sheet, copy the words with the link (a result, not just a page).
  * what: which button it is, for the site's stats ('match', 'prediction', 'player', 'team').
  *   Counted on the tap: browsers don't reliably say whether a share went through
  *   (iPhone often reports sharing to WhatsApp as cancelled), and links that do
  *   get opened are counted on arrival (?via=share).
  */
-export default function ShareButton({ path, title, text, what, label = 'Share', className = '', iconOnly = false }) {
+export default function ShareButton({ path, title, text, what, label = 'Share', className = '', iconOnly = false, copyText = false }) {
   const onClick = async () => {
     if (what) trackFeature(`share:${what}`);
     const url = shareUrl(path, window.location.origin);
@@ -29,8 +30,8 @@ export default function ShareButton({ path, title, text, what, label = 'Share', 
       }
     }
     try {
-      await navigator.clipboard.writeText(url);
-      toast.success('Link copied. Paste it in a chat or post: it shows a preview.', { id: 'share-copied' });
+      await navigator.clipboard.writeText(copyText ? `${text}\n${url}` : url);
+      toast.success(copyText ? 'Copied. Paste it in a chat or post.' : 'Link copied. Paste it in a chat or post: it shows a preview.', { id: 'share-copied' });
     } catch {
       toast(`Copy this link: ${url}`, { id: 'share-copied', duration: 8000 });
     }

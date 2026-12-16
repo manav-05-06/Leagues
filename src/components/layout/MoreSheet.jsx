@@ -1,5 +1,5 @@
 import { Link, useLocation } from 'react-router-dom';
-import { PlayCircle, Users, Star, Info, MessageSquare, Percent } from 'lucide-react';
+import { PlayCircle, Users, Star, Info, MessageSquare, Percent, CircleHelp } from 'lucide-react';
 import Modal from '../Modal.jsx';
 import { paths } from '../../routes.js';
 import InstallButton from '../InstallButton.jsx';
@@ -23,6 +23,16 @@ export default function MoreSheet({ isOpen, onClose }) {
         >
           <Percent size={20} className="more-sheet-icon" />
           <span>This week’s predictions</span>
+        </Link>
+
+        <Link
+          to={paths.guess()}
+          onClick={onClose}
+          className="more-sheet-link"
+          aria-current={pathname.startsWith('/guess') ? 'page' : undefined}
+        >
+          <CircleHelp size={20} className="more-sheet-icon" />
+          <span>Guess the player</span>
         </Link>
 
         <Link

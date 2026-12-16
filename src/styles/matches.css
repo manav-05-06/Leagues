@@ -551,3 +551,4 @@
 
 @media (max-width: 520px) {
 }
+.empty-state-text a { color: var(--accent); }

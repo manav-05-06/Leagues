@@ -13,7 +13,7 @@ import { useAppStore } from "./store";
 import { useShallow } from "zustand/react/shallow";
 import OfflineBar from "./components/OfflineBar.jsx";
 import InstallNudge from "./components/InstallNudge.jsx";
-import { PlayerProfileModal, TeamPage, AboutPage, ComparePage, BallonDorPage, PlayerPage, PageLoading, PrivacyPage, FeedbackPage, AccuracyPage, StatsPage, PredictionsPage } from "./app/lazyPages.jsx";
+import { PlayerProfileModal, TeamPage, AboutPage, ComparePage, BallonDorPage, PlayerPage, PageLoading, PrivacyPage, FeedbackPage, AccuracyPage, StatsPage, PredictionsPage, GuessPage } from "./app/lazyPages.jsx";
 import { HomeRoute, LeagueMatchesRoute, LeagueTableRoute, MatchModalRoute } from "./app/matchRoutes.jsx";
 import { TacticsRoute, ReplayRoute, LiveRoute, PlayersRoute, SavedRoute } from "./app/otherRoutes.jsx";
 
@@ -178,6 +178,8 @@ function App() {
           <Route path="/ballon-dor/:year" element={<BallonDorPage />} />
           <Route path="/accuracy" element={<AccuracyPage />} />
           <Route path="/predictions" element={<PredictionsPage />} />
+          <Route path="/guess" element={<GuessPage key="player" kind="player" />} />
+          <Route path="/guess/team" element={<GuessPage key="team" kind="team" />} />
           <Route path="/stats" element={<StatsPage />} />
           <Route path="*" element={<NotFound />} />
         </Routes>

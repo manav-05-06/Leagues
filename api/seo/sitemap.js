@@ -63,6 +63,8 @@ ${sitemaps
         `${siteUrl}${paths.privacy()}`,
         `${siteUrl}${paths.predictions()}`,
         `${siteUrl}${paths.accuracy()}`,
+        `${siteUrl}${paths.guess()}`,
+        `${siteUrl}${paths.guess('team')}`,
         `${siteUrl}${paths.tactics()}`,
         `${siteUrl}${paths.replay()}`,
         `${siteUrl}${paths.ballonDor()}`,

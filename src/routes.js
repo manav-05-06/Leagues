@@ -82,6 +82,8 @@ export const paths = {
   feedback: () => '/feedback',
   accuracy: () => '/accuracy',
   predictions: () => '/predictions',
+  /** The guessing game: 'player' or 'team'; today's puzzle, or practice. */
+  guess: (kind, practice) => `/guess${kind === 'team' ? '/team' : ''}${practice ? '?practice=1' : ''}`,
   siteStats: () => '/stats',
   live: () => '/live',
   players: () => '/players',

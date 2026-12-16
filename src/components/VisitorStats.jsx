@@ -20,6 +20,8 @@ const ROUTE_PATTERNS = [
   '/players',
   '/saved',
   '/stats',
+  '/guess',
+  '/guess/team',
 ];
 
 function routeFor(pathname) {

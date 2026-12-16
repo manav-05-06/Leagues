@@ -14,6 +14,7 @@ const LEAGUE_GROUPS = [
 const PAGES = [
   ['This week’s predictions', paths.predictions()],
   ['Prediction accuracy', paths.accuracy()],
+  ['Guess the player', paths.guess()],
   ['Tactics board', paths.tactics()],
   ['Match replay', paths.replay()],
   ['About and data', paths.about()],

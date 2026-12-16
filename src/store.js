@@ -4,6 +4,7 @@ import { getTodayDateKey } from './api';
 import { currentSeason } from './ui/seasons.js';
 import { addRecent } from './ui/playerSearch.js';
 import { cleanPicks, togglePick } from './ui/beatModel.js';
+import { cleanGuess } from './ui/guess.js';
 
 // Wrap our store inside `persist`
 export const useAppStore = create(
@@ -39,6 +40,9 @@ export const useAppStore = create(
 
       // --- "Beat the model" picks, by match id (saved): see src/ui/beatModel.js ---
       picks: {},
+
+      // --- The daily guessing game: today's game and the streak, for each puzzle (saved): see src/ui/guess.js ---
+      guess: cleanGuess(),
 
       // --- Actions ---
       // A new league starts on its own current season (MLS follows the calendar);
@@ -99,6 +103,7 @@ export const useAppStore = create(
         const picks = change(state.picks);
         return picks === state.picks ? state : { picks };
       }),
+      setGuess: (kind, saved) => set((state) => ({ guess: { ...state.guess, [kind]: saved } })),
       setAlertPref: (key, value) => set((state) => ({ alertPrefs: { ...state.alertPrefs, [key]: value } })),
       setPushEnabled: (on) => set({ pushEnabled: Boolean(on) }),
       addRecentPlayer: (entry) => set((state) => (entry?.id ? {
@@ -119,6 +124,7 @@ export const useAppStore = create(
         recentPlayers: state.recentPlayers,
         followedPlayers: state.followedPlayers,
         picks: state.picks,
+        guess: state.guess,
       }),
       // Older saves have no alert settings: fill in the defaults.
       merge: (saved, current) => ({
@@ -129,6 +135,7 @@ export const useAppStore = create(
         recentPlayers: Array.isArray(saved?.recentPlayers) ? saved.recentPlayers : [],
         followedPlayers: Array.isArray(saved?.followedPlayers) ? saved.followedPlayers : [],
         picks: cleanPicks(saved?.picks),
+        guess: cleanGuess(saved?.guess),
       }),
     }
   )

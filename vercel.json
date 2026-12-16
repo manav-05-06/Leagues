@@ -154,6 +154,14 @@
       "destination": "/api/seo/page?kind=static&page=predictions"
     },
     {
+      "source": "/guess",
+      "destination": "/api/seo/page?kind=static&page=guess"
+    },
+    {
+      "source": "/guess/team",
+      "destination": "/api/seo/page?kind=static&page=guess-team"
+    },
+    {
       "source": "/accuracy",
       "destination": "/api/seo/page?kind=static&page=accuracy"
     },

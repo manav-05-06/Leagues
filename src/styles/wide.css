@@ -108,3 +108,6 @@
 @media (min-width: 768px) and (max-width: 1023px) {
   .topbar .topbar-brand-name, .topbar .install-btn-label { display: none; }
 }
+
+/* Tablets and small laptops: the top bar has no room for the daily game (it's under More and in the footer). */
+@media (max-width: 1099px) { .topbar-nav .topbar-nav-guess { display: none; } }

@@ -20,6 +20,7 @@ export default function BottomTabs({ liveCount = 0 }) {
   const isTacticsActive = pathname === '/tactics';
   const isMoreActive =
     pathname === '/predictions' ||
+    pathname.startsWith('/guess') ||
     pathname === '/replay' ||
     pathname === '/players' ||
     pathname === '/saved' ||

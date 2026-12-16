@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom';
+import { paths } from '../../routes.js';
 import { isTodayKey } from '../../api.js';
 import { shiftDate, toIsoDateKey, parseDate } from '../../ui/dateStrip.js';
 
@@ -74,6 +76,7 @@ export default function EmptyDay({ mode = 'day', statusFilter = 'all', selectedD
           </button>
         </div>
       )}
+      <p className="empty-state-text">While you wait: <Link to={paths.guess()}>guess today’s player</Link>.</p>
     </div>
   );
 }
