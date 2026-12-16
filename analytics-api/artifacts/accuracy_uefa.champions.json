@@ -16,9 +16,9 @@
   "hit_rate": 0.6063,
   "always_home_hit_rate": 0.4882,
   "dixon_coles": {
-    "rps": 0.2038,
-    "brier": 0.1828,
-    "log_loss": 0.9368
+    "rps": 0.2039,
+    "brier": 0.1829,
+    "log_loss": 0.9372
   },
   "baselines": {
     "league_base_rate": {
@@ -41,23 +41,23 @@
     {
       "bin": "0-20%",
       "count": 31,
-      "predicted": 0.137,
+      "predicted": 0.138,
       "observed": 0.258,
       "error": 0.121
     },
     {
       "bin": "20-40%",
-      "count": 66,
-      "predicted": 0.311,
-      "observed": 0.242,
-      "error": -0.068
+      "count": 67,
+      "predicted": 0.312,
+      "observed": 0.254,
+      "error": -0.058
     },
     {
       "bin": "40-60%",
-      "count": 73,
-      "predicted": 0.494,
-      "observed": 0.521,
-      "error": 0.026
+      "count": 72,
+      "predicted": 0.495,
+      "observed": 0.514,
+      "error": 0.019
     },
     {
       "bin": "60-80%",

@@ -18,7 +18,7 @@
   "dixon_coles": {
     "rps": 0.2039,
     "brier": 0.1973,
-    "log_loss": 0.9952
+    "log_loss": 0.9951
   },
   "baselines": {
     "league_base_rate": {
