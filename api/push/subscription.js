@@ -4,9 +4,9 @@
 //   DELETE { endpoint }            -> remove
 import { redis, SUBS_KEY, subId, vapidConfig, jsonBody, overDailyLimit } from './_lib.js';
 
-// New devices one network can add in a day (a home or office has a few phones;
+// New devices one network can add in a day (a college's Wi-Fi can have hundreds;
 // updating an existing subscription, e.g. following a team, doesn't count).
-export const NEW_SUBS_PER_IP_DAILY = 20;
+export const NEW_SUBS_PER_IP_DAILY = 200;
 import { sanitizeSubscription } from '../../src/ui/pushTick.js';
 
 export default async function handler(req, res) {

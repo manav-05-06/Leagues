@@ -7,7 +7,7 @@ import TopBar from "./components/layout/TopBar";
 import BottomTabs from "./components/layout/BottomTabs";
 import SiteFooter from "./components/SiteFooter";
 import NotFound from "./components/NotFound";
-import { useMatches, useLiveWindowMatches, useFavoriteMatches, scoresDelayed, scoresUpdatedAt } from "./hooks/useMatches";
+import { useMatches, useLiveWindowMatches, useFavoriteMatches, useScoresCatchUp, scoresDelayed, scoresUpdatedAt } from "./hooks/useMatches";
 import { useAppStore } from "./store";
 import { useShallow } from "zustand/react/shallow";
 import OfflineBar from "./components/OfflineBar.jsx";
@@ -86,6 +86,7 @@ function App() {
 
   // Alerts for followed teams and starred matches (kick-off, goals, red cards, full time).
   useMatchAlerts();
+  useScoresCatchUp(location.pathname);
 
   const liveMatchesCount = useMemo(() => {
     return todayMatches.filter((m) => m.status === "live").length;

@@ -17,7 +17,7 @@ function saveBaseline(b) {
  * league's matches in play added and the rows re-sorted. A match that has
  * just finished stays in until the official table counts it, so the table
  * doesn't jump back to the pre-match order at full time. Scores come from the
- * day scoreboards (today's and yesterday's), polled every 30 s while live.
+ * day scoreboards (today's and yesterday's), polled every minute while live.
  *
  * @returns the useStandings result with `data` adjusted, and `isLive` and
  *   `scoresBehind` set

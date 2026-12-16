@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useQuery, useQueries, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import {
   fetchDayMatches,
@@ -25,6 +25,7 @@ import {
 } from '../api';
 import { carriedOver, mergeMatches, withFreshDayCopies, leagueTableMoving } from '../ui/matchFormat.js';
 import { usesHeadToHead } from '../ui/leagueTable.js';
+import { dayReuseMs, liveScoresInterval, matchPageOpen, IDLE_SCORES_MS, LIVE_SCORES_MS } from '../espn/scoresPolling.js';
 
 const hasLiveMatch = (data) => Boolean(data?.matches?.some((m) => m.status === 'live'));
 
@@ -45,10 +46,6 @@ export function scoresUpdatedAt(query) {
   return Number.isFinite(at) ? at : query?.dataUpdatedAt || null;
 }
 
-// ESPN's days are shared between neighbouring local days (today and yesterday
-// both need ESPN's yesterday): fetched once, reused for this long.
-const ESPN_DAY_SHARE_MS = 15 * 1000;
-
 export function useDayMatches(dateKey, options = {}) {
   const key = normalizeDateKey(dateKey);
   const isToday = isTodayKey(key);
@@ -58,10 +55,11 @@ export function useDayMatches(dateKey, options = {}) {
   return useQuery({
     queryKey: ['matches', 'day', key],
     // The visitor's own day, put together from the ESPN days that overlap it.
+    // Neighbouring local days share those, and one with nothing on is reused for minutes.
     queryFn: () => fetchLocalDayMatches(key, (espnKey) => queryClient.fetchQuery({
       queryKey: ['matches', 'espnDay', espnKey],
       queryFn: () => fetchDayMatches(espnKey),
-      staleTime: ESPN_DAY_SHARE_MS,
+      staleTime: (query) => dayReuseMs(query.state.data),
     })),
     placeholderData: keepPreviousData,
     // One retry, but none while ESPN is refusing us: asking again extends the block.
@@ -71,11 +69,11 @@ export function useDayMatches(dateKey, options = {}) {
     staleTime: (query) => (isPast && !hasLiveMatch(query.state.data) ? Infinity : 30 * 1000),
     refetchInterval: (query) => {
       if (hasLiveMatch(query.state.data)) {
-        return 30 * 1000; // 30s only while a match is live
+        return liveScoresInterval(); // every minute, only while a match is live
       }
       if (isPast) return false;
       if (isToday) {
-        return 5 * 60 * 1000; // 5m for today otherwise
+        return IDLE_SCORES_MS; // 5m for today otherwise
       }
       return false; // never for other/past days
     },
@@ -124,6 +122,23 @@ export function useLiveWindowMatches(options = {}) {
   return { data, isLoading: today.isLoading || yesterday.isLoading, delayed, updatedAt };
 }
 
+/** Scores are asked for less often under a match page: catch up when it closes. */
+export function useScoresCatchUp(pathname) {
+  const queryClient = useQueryClient();
+  const open = matchPageOpen(pathname);
+  const wasOpen = useRef(open);
+  useEffect(() => {
+    if (wasOpen.current && !open) {
+      queryClient.refetchQueries({
+        queryKey: ['matches', 'day'],
+        type: 'active',
+        predicate: (q) => hasLiveMatch(q.state.data) && Date.now() - q.state.dataUpdatedAt > LIVE_SCORES_MS,
+      });
+    }
+    wasOpen.current = open;
+  }, [open, queryClient]);
+}
+
 export function useMatches({ league = 'all', season, dateKey = null, options = {} } = {}) {
   const isAll = league === 'all';
   const effectiveDate = dateKey || getTodayDateKey();
@@ -155,7 +170,7 @@ export function useMatches({ league = 'all', season, dateKey = null, options = {
 
   // A league's season list is cached for minutes and never polled: take live
   // scores from the day scoreboards (today's and yesterday's, so a match still
-  // on after midnight keeps moving), which poll every 30 s while a match is on.
+  // on after midnight keeps moving), which poll every minute while a match is on.
   const windowData = useLiveWindowMatches({ enabled: !isAll });
   const seasonData = seasonQuery.data;
   const windowMatches = windowData.data?.matches;
@@ -179,7 +194,7 @@ export function useFavoriteMatches(favoriteIds = []) {
       staleTime: 60 * 1000,
       // Keep a saved match's score moving while it is in play.
       refetchInterval: (query) =>
-        query.state.data?.header?.competitions?.[0]?.status?.type?.state === 'in' ? 30 * 1000 : false,
+        query.state.data?.header?.competitions?.[0]?.status?.type?.state === 'in' ? LIVE_SCORES_MS : false,
     })),
   });
 
